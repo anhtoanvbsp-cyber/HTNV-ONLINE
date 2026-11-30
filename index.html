@@ -359,7 +359,10 @@
 
         <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
           <span>🔒 Dữ liệu riêng tư PGD</span>
-          <span id="loginOfflineCacheHint" class="text-emerald-700 font-semibold hidden">📦 Có bản offline trên máy</span>
+          <button type="button" onclick="openForgotPasswordModal()" class="text-emerald-700 hover:text-emerald-900 font-extrabold underline cursor-pointer">🔑 Quên mật khẩu?</button>
+        </div>
+        <div class="text-right">
+          <span id="loginOfflineCacheHint" class="text-[11px] text-emerald-700 font-semibold hidden">📦 Có bản offline trên máy</span>
         </div>
 
         <div id="pwaInstallBanner" class="hidden pt-1">
@@ -413,6 +416,10 @@
           <button onclick="syncSnapshotFromCloud(true)" title="Cập nhật dữ liệu mới nhất từ Cloud"
             class="px-2.5 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 border border-white/25 text-xs font-bold flex items-center gap-1 cursor-pointer transition">
             <span>🔄</span><span class="hidden sm:inline">Cập nhật</span>
+          </button>
+          <button onclick="openChangePasswordModal()" title="Đổi mật khẩu & cài Email/SĐT khôi phục"
+            class="px-2.5 py-1.5 rounded-lg bg-amber-500/90 hover:bg-amber-500 text-xs font-bold flex items-center gap-1 cursor-pointer shadow-sm transition">
+            <span>🔑</span><span class="hidden sm:inline">Đổi MK</span>
           </button>
           <button onclick="handleLogout()" title="Đăng xuất"
             class="px-2.5 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-xs font-bold cursor-pointer shadow-sm transition">
@@ -665,7 +672,7 @@
               </select>
             </div>
           </div>
-          <form onsubmit="saveOfficerAccount(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+          <form onsubmit="saveOfficerAccount(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <input id="admUser" type="text" required placeholder="Mã cán bộ đăng nhập (VD: cb006305_1)" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-mono" />
             <input id="admName" type="text" required placeholder="Họ tên cán bộ" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
             <input id="admPass" type="password" placeholder="Mật khẩu (bỏ trống nếu giữ cũ)" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
@@ -675,6 +682,8 @@
               </select>
               <input id="admUnitCodeCustom" type="text" placeholder="Nhập mã PGD (VD: 006309)" class="hidden w-full px-2.5 py-1.5 rounded-lg border border-amber-300 text-xs font-mono font-bold bg-amber-50/40" />
             </div>
+            <input id="admEmail" type="email" placeholder="Email khôi phục MK (VD: canbo@gmail.com)" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
+            <input id="admPhone" type="tel" placeholder="Số điện thoại (VD: 0944064422)" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
             <select id="admRole" onchange="onAdmRoleChange()" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold">
               <option value="user">Cán bộ tra cứu (1 PGD)</option>
               <option value="admin">Quản trị viên (Admin)</option>
@@ -682,6 +691,35 @@
             <button type="submit" class="px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản</button>
           </form>
           <div id="adminUsersList" class="divide-y divide-slate-100 border border-emerald-200 rounded-xl overflow-hidden"></div>
+        </div>
+
+        <!-- PHÂN QUYỀN QUẢN TRỊ XEM TOÀN TỈNH (CHỈ QUẢN TRỊ TỔNG) -->
+        <div id="adminProvinceAccessCard" class="hidden bg-white/95 rounded-2xl border border-purple-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-purple-950">🌐 Phân quyền Quản trị viên xem toàn tỉnh (Tất cả các PGD)</h2>
+              <p class="text-[11px] text-slate-600 mt-0.5">Chỉ những tài khoản trong danh sách dưới đây mới có bộ chọn chuyển PGD để xem toàn Chi nhánh tỉnh Điện Biên. Các cán bộ khác bị khóa cứng chỉ xem đúng PGD của mình.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="admProvUserSelect" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-purple-200 text-xs font-semibold bg-purple-50/30">
+              <option value="">-- Chọn tài khoản cần cấp quyền xem toàn tỉnh --</option>
+            </select>
+            <button type="button" onclick="grantProvinceAccessSelected()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer">🌐 Cấp quyền xem toàn tỉnh</button>
+          </div>
+          <div id="adminProvinceUsersList" class="divide-y divide-slate-100 border border-purple-200 rounded-xl overflow-hidden"></div>
+        </div>
+
+        <!-- MÃ OTP QUÊN MẬT KHẨU ĐANG CHỜ (HỖ TRỢ GỬI QUA ZALO/SĐT) -->
+        <div id="adminPendingOtpCard" class="hidden bg-white/95 rounded-2xl border border-sky-200 shadow-sm p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-sky-950">📩 Mã OTP Quên mật khẩu đang chờ kích hoạt (Hiệu lực 10 phút)</h2>
+              <p class="text-[11px] text-slate-600 mt-0.5">Khi cán bộ yêu cầu quên mật khẩu qua Số điện thoại (hoặc Email chưa nhận được), mã 6 số sẽ hiện ngay tại đây để bạn copy gửi qua Zalo/SMS.</p>
+            </div>
+            <button type="button" onclick="loadAdminUsers()" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold cursor-pointer">🔄 Làm mới</button>
+          </div>
+          <div id="adminPendingOtpList" class="divide-y divide-slate-100 border border-sky-200 rounded-xl overflow-hidden"></div>
         </div>
 
         <!-- KIỂM SOÁT KHÓA / MỞ QUYỀN DÙNG HTNV DESKTOP TỪ XA THEO PGD (CHỈ QUẢN TRỊ TỔNG) -->
@@ -908,6 +946,84 @@
 
   <!-- Hidden File Input for Importing Local HTML Tools -->
   <input id="toolHtmlFileInput" type="file" accept=".html,.htm" class="hidden" onchange="handleToolHtmlFileSelected(event)" />
+
+  <!-- MODAL ĐỔI MẬT KHẨU & CẬP NHẬT EMAIL / SĐT KHÔI PHỤC -->
+  <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-emerald-200 overflow-hidden">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between">
+        <div class="font-extrabold text-sm">🔑 Đổi mật khẩu &amp; Thông tin khôi phục</div>
+        <button type="button" onclick="closeChangePasswordModal()" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="submitChangePassword(event)" class="p-4 space-y-2.5 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Mật khẩu hiện tại</label>
+          <input id="chgOldPw" type="password" required class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Mật khẩu mới (tối thiểu 4 ký tự)</label>
+          <input id="chgNewPw" type="password" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nhập lại mật khẩu mới</label>
+          <input id="chgNewPw2" type="password" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Email nhận mã khi quên MK</label>
+            <input id="chgEmail" type="email" placeholder="canbo@gmail.com" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">SĐT nhận mã qua Zalo/SMS</label>
+            <input id="chgPhone" type="tel" placeholder="09xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:outline-none" />
+          </div>
+        </div>
+        <div id="chgPwFeedback" class="hidden p-2 rounded-xl text-xs font-bold"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeChangePasswordModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Đóng</button>
+          <button id="btnChgPwSubmit" type="submit" class="px-4 py-2 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">💾 Lưu mật khẩu mới</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL QUÊN MẬT KHẨU (KÍCH HOẠT QUA EMAIL HOẶC SỐ ĐIỆN THOẠI) -->
+  <div id="forgotPasswordModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-emerald-200 overflow-hidden">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between">
+        <div class="font-extrabold text-sm">🔑 Quên mật khẩu — Kích hoạt qua Email / SĐT</div>
+        <button type="button" onclick="closeForgotPasswordModal()" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="space-y-2">
+          <div class="font-extrabold text-emerald-900">Bước 1: Yêu cầu mã xác nhận 6 số (OTP)</div>
+          <input id="fpUser" type="text" placeholder="Nhập Tên đăng nhập (VD: cb006305_1)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 font-mono" />
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/40 cursor-pointer font-bold text-emerald-900">
+              <input type="radio" name="fpChannel" value="email" checked onchange="onFpChannelChange()" /> 📧 Qua Email
+            </label>
+            <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/40 cursor-pointer font-bold text-emerald-900">
+              <input type="radio" name="fpChannel" value="phone" onchange="onFpChannelChange()" /> 📱 Qua Số điện thoại
+            </label>
+          </div>
+          <input id="fpContact" type="text" placeholder="Nhập Email đã đăng ký (VD: canbo@gmail.com)" class="w-full px-3 py-2 rounded-xl border border-emerald-200" />
+          <button id="btnFpSendOtp" type="button" onclick="requestForgotPasswordOtp()" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold cursor-pointer">📨 Gửi mã kích hoạt (OTP 6 số)</button>
+        </div>
+
+        <div id="fpFeedback" class="hidden p-2.5 rounded-xl text-xs font-semibold leading-relaxed"></div>
+
+        <form onsubmit="submitForgotPasswordReset(event)" class="space-y-2 pt-2 border-t border-slate-200">
+          <div class="font-extrabold text-emerald-900">Bước 2: Nhập mã OTP 6 số &amp; Mật khẩu mới</div>
+          <input id="fpOtp" type="text" inputmode="numeric" maxlength="6" required placeholder="Nhập mã OTP 6 chữ số" class="w-full px-3 py-2 rounded-xl border border-emerald-200 font-mono font-extrabold text-center tracking-widest text-sm" />
+          <input id="fpNewPw" type="password" required minlength="4" placeholder="Mật khẩu mới (tối thiểu 4 ký tự)" class="w-full px-3 py-2 rounded-xl border border-emerald-200" />
+          <input id="fpNewPw2" type="password" required minlength="4" placeholder="Nhập lại mật khẩu mới" class="w-full px-3 py-2 rounded-xl border border-emerald-200" />
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="closeForgotPasswordModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Đóng</button>
+            <button id="btnFpResetSubmit" type="submit" class="px-4 py-2 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">✅ Đặt lại mật khẩu</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <!-- TOAST -->
   <div id="toastBox" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 max-w-sm bg-emerald-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-emerald-500/40"></div>
@@ -2257,17 +2373,21 @@
         const lockBadge = !isActive
           ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">🔒 Đã khóa</span>`
           : "";
+        const contactTxt = [u.email ? `📧 ${u.email}` : "", u.phone ? `📱 ${u.phone}` : ""].filter(Boolean).join(" · ");
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
-          <div class="flex flex-wrap items-center gap-1">
-            <span class="font-mono font-extrabold text-slate-800">@${escapeHtml(u.username)}</span>
-            <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${u.role === 'admin' ? 'Admin' : 'Cán bộ'}</span>
-            ${ucBadge}
-            ${lockBadge}
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="font-mono font-extrabold text-slate-800">@${escapeHtml(u.username)}</span>
+              <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${u.role === 'admin' ? 'Admin' : 'Cán bộ'}</span>
+              ${ucBadge}
+              ${lockBadge}
+            </div>
+            ${contactTxt ? `<div class="text-[10.5px] text-slate-500">${escapeHtml(contactTxt)}</div>` : ""}
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
+            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
             ${u.username !== "admin" ? `<button onclick="toggleOfficerActive('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', ${isActive ? "false" : "true"})" class="px-2 py-1 rounded ${isActive ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'} font-bold cursor-pointer">${isActive ? '🔒 Khóa TK' : '🔓 Mở TK'}</button>` : ""}
             ${u.username !== "admin" ? `<button onclick="deleteOfficerAccount('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold cursor-pointer">🗑️ Xoá</button>` : ""}
           </div>
@@ -2302,6 +2422,8 @@
         populateAdminUnitDropdown();
         cachedAdminUsers = res.users || [];
         renderAdminUsersList();
+        renderAdminProvinceAccess();
+        renderAdminPendingOtps(res.pendingOtps || []);
         loadAdminDesktopLicenses();
       } catch (err) {
         box.innerHTML = `<div class="p-3 text-xs text-rose-700 font-semibold">❌ ${escapeHtml(err.message)}</div>`;
@@ -2487,11 +2609,15 @@
       }
     }
 
-    function fillEditUser(u, fn, role, uc) {
+    function fillEditUser(u, fn, role, uc, email, phone) {
       document.getElementById("admUser").value = u;
       document.getElementById("admName").value = fn;
       document.getElementById("admRole").value = role;
       populateAdminUnitDropdown(uc || "006310");
+      const emEl = document.getElementById("admEmail");
+      const phEl = document.getElementById("admPhone");
+      if (emEl) emEl.value = email || "";
+      if (phEl) phEl.value = phone || "";
       document.getElementById("admPass").value = "";
       document.getElementById("admPass").focus();
     }
@@ -2503,6 +2629,8 @@
       const fn = document.getElementById("admName").value.trim();
       const pw = document.getElementById("admPass").value;
       const r = document.getElementById("admRole").value;
+      const em = (document.getElementById("admEmail")?.value || "").trim();
+      const ph = (document.getElementById("admPhone")?.value || "").trim();
       const ucSel = document.getElementById("admUnitCode");
       const ucCustom = document.getElementById("admUnitCodeCustom");
       let uc = ucSel ? ucSel.value : (activeUnitCode || "006310");
@@ -2516,15 +2644,249 @@
         return;
       }
       try {
-        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, uc }, 12000);
+        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, uc, em, ph }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Lỗi lưu tài khoản.");
         showToast("✅ " + res.message);
         document.getElementById("admUser").value = "";
         document.getElementById("admName").value = "";
         document.getElementById("admPass").value = "";
+        if (document.getElementById("admEmail")) document.getElementById("admEmail").value = "";
+        if (document.getElementById("admPhone")) document.getElementById("admPhone").value = "";
         loadAdminUsers();
       } catch (err) {
         showToast("❌ " + err.message);
+      }
+    }
+
+    // ---- PHÂN QUYỀN QUẢN TRỊ XEM TOÀN TỈNH ----
+    function renderAdminProvinceAccess() {
+      const card = document.getElementById("adminProvinceAccessCard");
+      const listEl = document.getElementById("adminProvinceUsersList");
+      const selEl = document.getElementById("admProvUserSelect");
+      if (!card || !listEl || !selEl) return;
+      const isSuperAdmin = sessionState && sessionState.user && sessionState.user.role === "admin" && sessionState.user.unitCode === "*";
+      if (!isSuperAdmin) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      const provUsers = (cachedAdminUsers || []).filter(u => u.role === "admin" && u.unitCode === "*");
+      const nonProvUsers = (cachedAdminUsers || []).filter(u => !(u.role === "admin" && u.unitCode === "*"));
+
+      selEl.innerHTML = `<option value="">-- Chọn tài khoản cần cấp quyền xem toàn tỉnh --</option>` +
+        nonProvUsers.map(u => `<option value="${escapeHtml(u.username)}">@${escapeHtml(u.username)} — ${escapeHtml(u.fullname)} (${escapeHtml(u.unitCode || '006310')})</option>`).join("");
+
+      listEl.innerHTML = provUsers.map(u => `
+        <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs bg-white">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-mono font-extrabold text-purple-900">@${escapeHtml(u.username)}</span>
+            <span class="font-bold text-slate-800">— ${escapeHtml(u.fullname)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">🌐 Xem toàn tỉnh</span>
+          </div>
+          <div>
+            ${u.username === "admin"
+              ? `<span class="text-[11px] font-bold text-slate-400">Quản trị gốc</span>`
+              : `<button type="button" onclick="setUserProvinceAccess('${escapeHtml(u.username)}', false)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-[11px] cursor-pointer">🔒 Thu hồi (về 1 PGD)</button>`}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function grantProvinceAccessSelected() {
+      const sel = document.getElementById("admProvUserSelect");
+      const uname = sel ? sel.value.trim() : "";
+      if (!uname) {
+        showToast("⚠️ Vui lòng chọn một tài khoản để cấp quyền xem toàn tỉnh.");
+        return;
+      }
+      await setUserProvinceAccess(uname, true);
+    }
+
+    async function setUserProvinceAccess(username, grant) {
+      let fallbackUc = "006310";
+      if (!grant) {
+        const entered = prompt(`Nhập mã PGD cố định cho tài khoản @${username} sau khi thu hồi quyền toàn tỉnh (VD: 006310, 006305):`, "006310");
+        if (entered === null) return;
+        fallbackUc = entered.trim() || "006310";
+      }
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "user_set_province",
+          tk: sessionState.token,
+          u: username,
+          grant: grant ? "1" : "0",
+          uc: fallbackUc
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không cập nhật được quyền xem toàn tỉnh.");
+        showToast(res.message);
+        loadAdminUsers();
+      } catch (err) {
+        showToast("❌ " + err.message);
+      }
+    }
+
+    // ---- MÃ OTP QUÊN MẬT KHẨU ĐANG CHỜ ----
+    function renderAdminPendingOtps(otps) {
+      const card = document.getElementById("adminPendingOtpCard");
+      const box = document.getElementById("adminPendingOtpList");
+      if (!card || !box) return;
+      if (!Array.isArray(otps) || otps.length === 0) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      box.innerHTML = otps.map(o => `
+        <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs bg-white">
+          <div class="space-y-0.5">
+            <div><span class="font-mono font-extrabold text-slate-800">@${escapeHtml(o.username)}</span> — ${escapeHtml(o.fullname)} <span class="text-slate-500">(${escapeHtml(o.unitCode || '')})</span></div>
+            <div class="text-[11px] text-slate-600">Kênh: <strong>${o.channel === 'email' ? '📧 Email' : '📱 SĐT'}</strong> · ${escapeHtml(o.contact)} · Còn <strong>${o.expiresMin} phút</strong></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <code class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-extrabold text-sm tracking-widest">${escapeHtml(o.code)}</code>
+            <button type="button" onclick="navigator.clipboard?.writeText('${escapeHtml(o.code)}'); showToast('📋 Đã copy mã OTP ${escapeHtml(o.code)} gửi Zalo!');" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] cursor-pointer">📋 Copy</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ---- ĐỔI MẬT KHẨU ----
+    function openChangePasswordModal() {
+      const modal = document.getElementById("changePasswordModal");
+      if (!modal) return;
+      document.getElementById("chgOldPw").value = "";
+      document.getElementById("chgNewPw").value = "";
+      document.getElementById("chgNewPw2").value = "";
+      const fb = document.getElementById("chgPwFeedback");
+      if (fb) fb.classList.add("hidden");
+      modal.classList.remove("hidden");
+    }
+
+    function closeChangePasswordModal() {
+      const modal = document.getElementById("changePasswordModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    async function submitChangePassword(ev) {
+      ev.preventDefault();
+      const oldpw = document.getElementById("chgOldPw").value;
+      const newpw = document.getElementById("chgNewPw").value;
+      const newpw2 = document.getElementById("chgNewPw2").value;
+      const em = (document.getElementById("chgEmail")?.value || "").trim();
+      const ph = (document.getElementById("chgPhone")?.value || "").trim();
+      const fb = document.getElementById("chgPwFeedback");
+      const btn = document.getElementById("btnChgPwSubmit");
+      if (newpw !== newpw2) {
+        fb.className = "p-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200";
+        fb.textContent = "❌ Mật khẩu mới nhập lại không khớp.";
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "⏳ Đang lưu...";
+      try {
+        const params = { api: "change_password", tk: sessionState.token, oldpw, newpw };
+        if (em) params.em = em;
+        if (ph) params.ph = ph;
+        const res = await jsonpCall(getApiUrl(), params, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Đổi mật khẩu thất bại.");
+        fb.className = "p-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200";
+        fb.textContent = res.message;
+        showToast(res.message);
+        setTimeout(closeChangePasswordModal, 1200);
+      } catch (err) {
+        fb.className = "p-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200";
+        fb.textContent = "❌ " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 Lưu mật khẩu mới";
+      }
+    }
+
+    // ---- QUÊN MẬT KHẨU (KÍCH HOẠT QUA EMAIL / SĐT) ----
+    function openForgotPasswordModal() {
+      const modal = document.getElementById("forgotPasswordModal");
+      if (!modal) return;
+      const curU = (document.getElementById("loginUsername")?.value || "").trim();
+      if (curU) document.getElementById("fpUser").value = curU;
+      document.getElementById("fpOtp").value = "";
+      document.getElementById("fpNewPw").value = "";
+      document.getElementById("fpNewPw2").value = "";
+      const fb = document.getElementById("fpFeedback");
+      if (fb) fb.classList.add("hidden");
+      onFpChannelChange();
+      modal.classList.remove("hidden");
+    }
+
+    function closeForgotPasswordModal() {
+      const modal = document.getElementById("forgotPasswordModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function onFpChannelChange() {
+      const ch = document.querySelector('input[name="fpChannel"]:checked')?.value || "email";
+      const inp = document.getElementById("fpContact");
+      if (!inp) return;
+      inp.placeholder = ch === "email"
+        ? "Nhập Email đã đăng ký (VD: canbo@gmail.com)"
+        : "Nhập Số điện thoại đã đăng ký (VD: 0944064422)";
+    }
+
+    async function requestForgotPasswordOtp() {
+      const u = (document.getElementById("fpUser")?.value || "").trim();
+      const ch = document.querySelector('input[name="fpChannel"]:checked')?.value || "email";
+      const contact = (document.getElementById("fpContact")?.value || "").trim();
+      const fb = document.getElementById("fpFeedback");
+      const btn = document.getElementById("btnFpSendOtp");
+      if (!u || !contact) {
+        fb.className = "p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200";
+        fb.textContent = "⚠️ Vui lòng nhập Tên đăng nhập và Email hoặc Số điện thoại đã đăng ký.";
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "⏳ Đang gửi mã OTP...";
+      try {
+        const res = await jsonpCall(getApiUrl(), { api: "forgot_password_request", u, ch, contact }, 15000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi được mã OTP.");
+        fb.className = "p-2.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200";
+        fb.textContent = res.message;
+        document.getElementById("fpOtp").focus();
+      } catch (err) {
+        fb.className = "p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200";
+        fb.textContent = "❌ " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📨 Gửi mã kích hoạt (OTP 6 số)";
+      }
+    }
+
+    async function submitForgotPasswordReset(ev) {
+      ev.preventDefault();
+      const u = (document.getElementById("fpUser")?.value || "").trim();
+      const otp = (document.getElementById("fpOtp")?.value || "").trim();
+      const newpw = document.getElementById("fpNewPw").value;
+      const newpw2 = document.getElementById("fpNewPw2").value;
+      const fb = document.getElementById("fpFeedback");
+      const btn = document.getElementById("btnFpResetSubmit");
+      if (newpw !== newpw2) {
+        fb.className = "p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200";
+        fb.textContent = "❌ Mật khẩu mới nhập lại không khớp.";
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "⏳ Đang đặt lại...";
+      try {
+        const res = await jsonpCall(getApiUrl(), { api: "forgot_password_reset", u, otp, newpw }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Đặt lại mật khẩu thất bại.");
+        fb.className = "p-2.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200";
+        fb.textContent = res.message;
+        showToast(res.message);
+        document.getElementById("loginUsername").value = u;
+        setTimeout(closeForgotPasswordModal, 1400);
+      } catch (err) {
+        fb.className = "p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200";
+        fb.textContent = "❌ " + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✅ Đặt lại mật khẩu";
       }
     }
 
@@ -3140,15 +3502,226 @@ function doGet(e) {
           fullname: a.fullname,
           role: a.role || "user",
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+          email: a.email || "",
+          phone: a.phone || "",
           active: a.active !== false
         };
       });
+    var otpPending = [];
+    try {
+      var otpMapRaw = PropertiesService.getScriptProperties().getProperty("HTNV_OTP_MAP_JSON");
+      if (otpMapRaw) {
+        var otpMap = JSON.parse(otpMapRaw) || {};
+        var nowMs = Date.now();
+        var oKeys = Object.keys(otpMap);
+        for (var oi = 0; oi < oKeys.length; oi++) {
+          var rec = otpMap[oKeys[oi]];
+          if (rec && rec.expiresAt > nowMs) {
+            if (sList.unitCode === "*" || rec.unitCode === sList.unitCode) {
+              otpPending.push({
+                username: oKeys[oi],
+                fullname: rec.fullname || oKeys[oi],
+                unitCode: rec.unitCode || "",
+                channel: rec.channel || "phone",
+                contact: rec.contact || "",
+                code: rec.code,
+                expiresMin: Math.max(1, Math.ceil((rec.expiresAt - nowMs) / 60000))
+              });
+            }
+          }
+        }
+      }
+    } catch (eOtp) {}
     return outputJsonOrJsonp({
       status: "ok",
       users: list,
+      pendingOtps: otpPending,
       branchUnits: getBranchUnitsList(),
       adminUnitCode: sList.unitCode
     }, cb);
+  }
+
+  if (p.api === "user_set_province") {
+    var sProv = verifySessionToken(p.tk);
+    if (!sProv || sProv.role !== "admin" || sProv.unitCode !== "*") {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên toàn tỉnh mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
+    }
+    var pUser = String(p.u || "").trim().toLowerCase();
+    var grantProv = String(p.grant || "1") === "1";
+    var fallbackUc = sanitizeUnitCode(p.uc || HTNV_DEFAULT_UNIT_CODE) || HTNV_DEFAULT_UNIT_CODE;
+    if (!pUser || pUser === "admin") {
+      return outputJsonOrJsonp({ status: "error", message: "Không thể thay đổi quyền tài khoản admin gốc." }, cb);
+    }
+    var provAccs = getAccountsList();
+    var pFound = -1;
+    for (var pi = 0; pi < provAccs.length; pi++) {
+      if (String(provAccs[pi].username || "").toLowerCase() === pUser) { pFound = pi; break; }
+    }
+    if (pFound < 0) {
+      return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản @" + pUser + "." }, cb);
+    }
+    if (grantProv) {
+      provAccs[pFound].role = "admin";
+      provAccs[pFound].unitCode = "*";
+    } else {
+      provAccs[pFound].unitCode = (fallbackUc === "*") ? HTNV_DEFAULT_UNIT_CODE : fallbackUc;
+    }
+    saveAccountsList(provAccs);
+    return outputJsonOrJsonp({
+      status: "ok",
+      message: grantProv
+        ? ("🌐 Đã cấp quyền Quản trị xem toàn tỉnh cho @" + pUser)
+        : ("🔒 Đã chuyển @" + pUser + " về chỉ xem PGD " + provAccs[pFound].unitCode)
+    }, cb);
+  }
+
+  if (p.api === "change_password") {
+    var sChg = verifySessionToken(p.tk);
+    if (!sChg) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var oldPw = String(p.oldpw || "");
+    var newPw = String(p.newpw || "");
+    var newEm = String(p.em || "").trim().toLowerCase();
+    var newPh = String(p.ph || "").trim();
+    if (!oldPw || !newPw || newPw.length < 4) {
+      return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập mật khẩu cũ và mật khẩu mới (tối thiểu 4 ký tự)." }, cb);
+    }
+    var chgAccs = getAccountsList();
+    var chgIdx = -1;
+    for (var ci = 0; ci < chgAccs.length; ci++) {
+      if (String(chgAccs[ci].username || "").toLowerCase() === String(sChg.username || "").toLowerCase()) { chgIdx = ci; break; }
+    }
+    if (chgIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản." }, cb);
+    if (chgAccs[chgIdx].passHash !== hashPasswordSimple(chgAccs[chgIdx].username, oldPw)) {
+      return outputJsonOrJsonp({ status: "error", message: "Mật khẩu hiện tại không đúng." }, cb);
+    }
+    chgAccs[chgIdx].passHash = hashPasswordSimple(chgAccs[chgIdx].username, newPw);
+    if (p.em !== undefined) chgAccs[chgIdx].email = newEm;
+    if (p.ph !== undefined) chgAccs[chgIdx].phone = newPh;
+    saveAccountsList(chgAccs);
+    return outputJsonOrJsonp({ status: "ok", message: "✅ Đổi mật khẩu thành công!" }, cb);
+  }
+
+  if (p.api === "forgot_password_request") {
+    var fUser = String(p.u || "").trim().toLowerCase();
+    var fChannel = (String(p.ch || "email").toLowerCase() === "phone") ? "phone" : "email";
+    var fContact = String(p.contact || "").trim();
+    if (!fUser || !fContact) {
+      return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập tên đăng nhập và Email hoặc Số điện thoại đã đăng ký." }, cb);
+    }
+    var fAccs = getAccountsList();
+    var fAcc = null;
+    for (var fi = 0; fi < fAccs.length; fi++) {
+      if (String(fAccs[fi].username || "").toLowerCase() === fUser) { fAcc = fAccs[fi]; break; }
+    }
+    if (!fAcc || fAcc.active === false) {
+      return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản hoạt động @" + fUser + "." }, cb);
+    }
+    var normPhone = function(s) { return String(s || "").replace(/[^0-9]/g, ""); };
+    if (fChannel === "email") {
+      if (!fAcc.email || String(fAcc.email).trim().toLowerCase() !== fContact.toLowerCase()) {
+        return outputJsonOrJsonp({ status: "error", message: "Email không khớp với Email đã đăng ký của tài khoản @" + fUser + " (hoặc chưa cài đặt Email)." }, cb);
+      }
+    } else {
+      if (!fAcc.phone || normPhone(fAcc.phone) !== normPhone(fContact)) {
+        return outputJsonOrJsonp({ status: "error", message: "Số điện thoại không khớp với SĐT đã đăng ký của tài khoản @" + fUser + " (hoặc chưa cài đặt SĐT)." }, cb);
+      }
+    }
+
+    var otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    var propsOtp = PropertiesService.getScriptProperties();
+    var otpStore = {};
+    try { otpStore = JSON.parse(propsOtp.getProperty("HTNV_OTP_MAP_JSON") || "{}") || {}; } catch (e0) { otpStore = {}; }
+    var nowT = Date.now();
+    // Dọn OTP hết hạn
+    Object.keys(otpStore).forEach(function(k) { if (!otpStore[k] || otpStore[k].expiresAt <= nowT) delete otpStore[k]; });
+    otpStore[fUser] = {
+      code: otpCode,
+      fullname: fAcc.fullname || fUser,
+      unitCode: fAcc.unitCode || "",
+      channel: fChannel,
+      contact: fContact,
+      expiresAt: nowT + 10 * 60 * 1000
+    };
+    propsOtp.setProperty("HTNV_OTP_MAP_JSON", JSON.stringify(otpStore));
+
+    var mailSent = false;
+    var mailErr = "";
+    if (fChannel === "email" && fAcc.email) {
+      try {
+        MailApp.sendEmail({
+          to: fAcc.email,
+          subject: "[HTNV Online - NHCSXH Điện Biên] Mã kích hoạt đặt lại mật khẩu: " + otpCode,
+          body: "Xin chào " + (fAcc.fullname || fUser) + ",\n\n" +
+                "Mã xác nhận (OTP) để đặt lại mật khẩu tài khoản @" + fUser + " trên HTNV Online là:\n\n" +
+                "    " + otpCode + "\n\n" +
+                "Mã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu đổi mật khẩu, vui lòng bỏ qua email này.\n\n" +
+                "HTNV Online — NHCSXH Chi nhánh tỉnh Điện Biên."
+        });
+        mailSent = true;
+      } catch (eMail) {
+        mailErr = String(eMail);
+      }
+    } else if (fChannel === "phone") {
+      // Nếu tài khoản admin gốc có cài email thì gửi luôn thông báo mã OTP về mail quản trị
+      try {
+        var adminEmail = "";
+        for (var ai = 0; ai < fAccs.length; ai++) {
+          if (String(fAccs[ai].username || "").toLowerCase() === "admin" && fAccs[ai].email) {
+            adminEmail = fAccs[ai].email;
+            break;
+          }
+        }
+        if (adminEmail) {
+          MailApp.sendEmail({
+            to: adminEmail,
+            subject: "[HTNV Online] Cán bộ @" + fUser + " yêu cầu mã OTP qua SĐT " + fContact,
+            body: "Cán bộ " + (fAcc.fullname || fUser) + " (@" + fUser + ", PGD " + (fAcc.unitCode || "") + ") vừa yêu cầu đặt lại mật khẩu qua SĐT " + fContact + ".\n\nMã OTP 6 số (hiệu lực 10 phút): " + otpCode + "\n\nBạn có thể gửi mã này qua Zalo/SMS cho cán bộ."
+          });
+        }
+      } catch (eAdmMail) {}
+    }
+
+    if (fChannel === "email") {
+      if (mailSent) {
+        return outputJsonOrJsonp({ status: "ok", channel: "email", message: "✅ Đã gửi mã OTP 6 số tới Email " + fAcc.email + ". Vui lòng kiểm tra hộp thư (kể cả Spam) và nhập mã trong 10 phút." }, cb);
+      }
+      return outputJsonOrJsonp({ status: "ok", channel: "email_fallback", message: "⚠️ Chưa gửi được Email tự động (" + mailErr + "). Mã OTP đã được chuyển tới mục Quản trị để Admin cấp qua Zalo (hiệu lực 10 phút)." }, cb);
+    }
+    return outputJsonOrJsonp({
+      status: "ok",
+      channel: "phone",
+      message: "✅ Đã tạo mã kích hoạt 6 số cho SĐT " + fContact + " (hiệu lực 10 phút). Vui lòng liên hệ Quản trị viên (Toàn Anh - 0944064422) để nhận mã OTP kích hoạt qua Zalo/SMS."
+    }, cb);
+  }
+
+  if (p.api === "forgot_password_reset") {
+    var rUser = String(p.u || "").trim().toLowerCase();
+    var rOtp = String(p.otp || "").trim();
+    var rNewPw = String(p.newpw || "");
+    if (!rUser || !rOtp || !rNewPw || rNewPw.length < 4) {
+      return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập đầy đủ Tên đăng nhập, Mã OTP 6 số và Mật khẩu mới (tối thiểu 4 ký tự)." }, cb);
+    }
+    var propsR = PropertiesService.getScriptProperties();
+    var otpStoreR = {};
+    try { otpStoreR = JSON.parse(propsR.getProperty("HTNV_OTP_MAP_JSON") || "{}") || {}; } catch (e1) { otpStoreR = {}; }
+    var recR = otpStoreR[rUser];
+    if (!recR || recR.expiresAt < Date.now()) {
+      return outputJsonOrJsonp({ status: "error", message: "Mã OTP không tồn tại hoặc đã hết hạn 10 phút. Vui lòng yêu cầu gửi lại mã." }, cb);
+    }
+    if (String(recR.code) !== rOtp) {
+      return outputJsonOrJsonp({ status: "error", message: "Mã OTP 6 số không đúng. Vui lòng kiểm tra lại." }, cb);
+    }
+    var rAccs = getAccountsList();
+    var rIdx = -1;
+    for (var ri = 0; ri < rAccs.length; ri++) {
+      if (String(rAccs[ri].username || "").toLowerCase() === rUser) { rIdx = ri; break; }
+    }
+    if (rIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản @" + rUser + "." }, cb);
+    rAccs[rIdx].passHash = hashPasswordSimple(rAccs[rIdx].username, rNewPw);
+    saveAccountsList(rAccs);
+    delete otpStoreR[rUser];
+    propsR.setProperty("HTNV_OTP_MAP_JSON", JSON.stringify(otpStoreR));
+    return outputJsonOrJsonp({ status: "ok", message: "✅ Đặt lại mật khẩu thành công cho @" + rUser + "! Hãy đăng nhập bằng mật khẩu mới." }, cb);
   }
 
   if (p.api === "user_save") {
@@ -3160,6 +3733,8 @@ function doGet(e) {
     var fname = String(p.fn || "").trim();
     var role = (p.r === "admin") ? "admin" : "user";
     var pwNew = String(p.pw || "");
+    var uEmail = String(p.em || "").trim().toLowerCase();
+    var uPhone = String(p.ph || "").trim();
     var targetUnitCode = (sSave.unitCode === "*")
       ? sanitizeUnitCode(p.uc || (role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE))
       : sSave.unitCode;
@@ -3183,6 +3758,8 @@ function doGet(e) {
       accs[foundIdx].role = (uname === "admin") ? "admin" : role;
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
       accs[foundIdx].active = p.act !== "0";
+      if (p.em !== undefined) accs[foundIdx].email = uEmail;
+      if (p.ph !== undefined) accs[foundIdx].phone = uPhone;
       if (pwNew) accs[foundIdx].passHash = hashPasswordSimple(uname, pwNew);
     } else {
       if (!pwNew || pwNew.length < 4) {
@@ -3193,6 +3770,8 @@ function doGet(e) {
         fullname: fname || uname,
         role: role,
         unitCode: targetUnitCode,
+        email: uEmail,
+        phone: uPhone,
         active: true,
         passHash: hashPasswordSimple(uname, pwNew)
       });

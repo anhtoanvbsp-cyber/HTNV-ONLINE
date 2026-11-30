@@ -503,15 +503,226 @@ function doGet(e) {
           fullname: a.fullname,
           role: a.role || "user",
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+          email: a.email || "",
+          phone: a.phone || "",
           active: a.active !== false
         };
       });
+    var otpPending = [];
+    try {
+      var otpMapRaw = PropertiesService.getScriptProperties().getProperty("HTNV_OTP_MAP_JSON");
+      if (otpMapRaw) {
+        var otpMap = JSON.parse(otpMapRaw) || {};
+        var nowMs = Date.now();
+        var oKeys = Object.keys(otpMap);
+        for (var oi = 0; oi < oKeys.length; oi++) {
+          var rec = otpMap[oKeys[oi]];
+          if (rec && rec.expiresAt > nowMs) {
+            if (sList.unitCode === "*" || rec.unitCode === sList.unitCode) {
+              otpPending.push({
+                username: oKeys[oi],
+                fullname: rec.fullname || oKeys[oi],
+                unitCode: rec.unitCode || "",
+                channel: rec.channel || "phone",
+                contact: rec.contact || "",
+                code: rec.code,
+                expiresMin: Math.max(1, Math.ceil((rec.expiresAt - nowMs) / 60000))
+              });
+            }
+          }
+        }
+      }
+    } catch (eOtp) {}
     return outputJsonOrJsonp({
       status: "ok",
       users: list,
+      pendingOtps: otpPending,
       branchUnits: getBranchUnitsList(),
       adminUnitCode: sList.unitCode
     }, cb);
+  }
+
+  if (p.api === "user_set_province") {
+    var sProv = verifySessionToken(p.tk);
+    if (!sProv || sProv.role !== "admin" || sProv.unitCode !== "*") {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên toàn tỉnh mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
+    }
+    var pUser = String(p.u || "").trim().toLowerCase();
+    var grantProv = String(p.grant || "1") === "1";
+    var fallbackUc = sanitizeUnitCode(p.uc || HTNV_DEFAULT_UNIT_CODE) || HTNV_DEFAULT_UNIT_CODE;
+    if (!pUser || pUser === "admin") {
+      return outputJsonOrJsonp({ status: "error", message: "Không thể thay đổi quyền tài khoản admin gốc." }, cb);
+    }
+    var provAccs = getAccountsList();
+    var pFound = -1;
+    for (var pi = 0; pi < provAccs.length; pi++) {
+      if (String(provAccs[pi].username || "").toLowerCase() === pUser) { pFound = pi; break; }
+    }
+    if (pFound < 0) {
+      return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản @" + pUser + "." }, cb);
+    }
+    if (grantProv) {
+      provAccs[pFound].role = "admin";
+      provAccs[pFound].unitCode = "*";
+    } else {
+      provAccs[pFound].unitCode = (fallbackUc === "*") ? HTNV_DEFAULT_UNIT_CODE : fallbackUc;
+    }
+    saveAccountsList(provAccs);
+    return outputJsonOrJsonp({
+      status: "ok",
+      message: grantProv
+        ? ("🌐 Đã cấp quyền Quản trị xem toàn tỉnh cho @" + pUser)
+        : ("🔒 Đã chuyển @" + pUser + " về chỉ xem PGD " + provAccs[pFound].unitCode)
+    }, cb);
+  }
+
+  if (p.api === "change_password") {
+    var sChg = verifySessionToken(p.tk);
+    if (!sChg) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var oldPw = String(p.oldpw || "");
+    var newPw = String(p.newpw || "");
+    var newEm = String(p.em || "").trim().toLowerCase();
+    var newPh = String(p.ph || "").trim();
+    if (!oldPw || !newPw || newPw.length < 4) {
+      return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập mật khẩu cũ và mật khẩu mới (tối thiểu 4 ký tự)." }, cb);
+    }
+    var chgAccs = getAccountsList();
+    var chgIdx = -1;
+    for (var ci = 0; ci < chgAccs.length; ci++) {
+      if (String(chgAccs[ci].username || "").toLowerCase() === String(sChg.username || "").toLowerCase()) { chgIdx = ci; break; }
+    }
+    if (chgIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản." }, cb);
+    if (chgAccs[chgIdx].passHash !== hashPasswordSimple(chgAccs[chgIdx].username, oldPw)) {
+      return outputJsonOrJsonp({ status: "error", message: "Mật khẩu hiện tại không đúng." }, cb);
+    }
+    chgAccs[chgIdx].passHash = hashPasswordSimple(chgAccs[chgIdx].username, newPw);
+    if (p.em !== undefined) chgAccs[chgIdx].email = newEm;
+    if (p.ph !== undefined) chgAccs[chgIdx].phone = newPh;
+    saveAccountsList(chgAccs);
+    return outputJsonOrJsonp({ status: "ok", message: "✅ Đổi mật khẩu thành công!" }, cb);
+  }
+
+  if (p.api === "forgot_password_request") {
+    var fUser = String(p.u || "").trim().toLowerCase();
+    var fChannel = (String(p.ch || "email").toLowerCase() === "phone") ? "phone" : "email";
+    var fContact = String(p.contact || "").trim();
+    if (!fUser || !fContact) {
+      return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập tên đăng nhập và Email hoặc Số điện thoại đã đăng ký." }, cb);
+    }
+    var fAccs = getAccountsList();
+    var fAcc = null;
+    for (var fi = 0; fi < fAccs.length; fi++) {
+      if (String(fAccs[fi].username || "").toLowerCase() === fUser) { fAcc = fAccs[fi]; break; }
+    }
+    if (!fAcc || fAcc.active === false) {
+      return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản hoạt động @" + fUser + "." }, cb);
+    }
+    var normPhone = function(s) { return String(s || "").replace(/[^0-9]/g, ""); };
+    if (fChannel === "email") {
+      if (!fAcc.email || String(fAcc.email).trim().toLowerCase() !== fContact.toLowerCase()) {
+        return outputJsonOrJsonp({ status: "error", message: "Email không khớp với Email đã đăng ký của tài khoản @" + fUser + " (hoặc chưa cài đặt Email)." }, cb);
+      }
+    } else {
+      if (!fAcc.phone || normPhone(fAcc.phone) !== normPhone(fContact)) {
+        return outputJsonOrJsonp({ status: "error", message: "Số điện thoại không khớp với SĐT đã đăng ký của tài khoản @" + fUser + " (hoặc chưa cài đặt SĐT)." }, cb);
+      }
+    }
+
+    var otpCode = String(Math.floor(100000 + Math.random() * 900000));
+    var propsOtp = PropertiesService.getScriptProperties();
+    var otpStore = {};
+    try { otpStore = JSON.parse(propsOtp.getProperty("HTNV_OTP_MAP_JSON") || "{}") || {}; } catch (e0) { otpStore = {}; }
+    var nowT = Date.now();
+    // Dọn OTP hết hạn
+    Object.keys(otpStore).forEach(function(k) { if (!otpStore[k] || otpStore[k].expiresAt <= nowT) delete otpStore[k]; });
+    otpStore[fUser] = {
+      code: otpCode,
+      fullname: fAcc.fullname || fUser,
+      unitCode: fAcc.unitCode || "",
+      channel: fChannel,
+      contact: fContact,
+      expiresAt: nowT + 10 * 60 * 1000
+    };
+    propsOtp.setProperty("HTNV_OTP_MAP_JSON", JSON.stringify(otpStore));
+
+    var mailSent = false;
+    var mailErr = "";
+    if (fChannel === "email" && fAcc.email) {
+      try {
+        MailApp.sendEmail({
+          to: fAcc.email,
+          subject: "[HTNV Online - NHCSXH Điện Biên] Mã kích hoạt đặt lại mật khẩu: " + otpCode,
+          body: "Xin chào " + (fAcc.fullname || fUser) + ",\n\n" +
+                "Mã xác nhận (OTP) để đặt lại mật khẩu tài khoản @" + fUser + " trên HTNV Online là:\n\n" +
+                "    " + otpCode + "\n\n" +
+                "Mã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu đổi mật khẩu, vui lòng bỏ qua email này.\n\n" +
+                "HTNV Online — NHCSXH Chi nhánh tỉnh Điện Biên."
+        });
+        mailSent = true;
+      } catch (eMail) {
+        mailErr = String(eMail);
+      }
+    } else if (fChannel === "phone") {
+      // Nếu tài khoản admin gốc có cài email thì gửi luôn thông báo mã OTP về mail quản trị
+      try {
+        var adminEmail = "";
+        for (var ai = 0; ai < fAccs.length; ai++) {
+          if (String(fAccs[ai].username || "").toLowerCase() === "admin" && fAccs[ai].email) {
+            adminEmail = fAccs[ai].email;
+            break;
+          }
+        }
+        if (adminEmail) {
+          MailApp.sendEmail({
+            to: adminEmail,
+            subject: "[HTNV Online] Cán bộ @" + fUser + " yêu cầu mã OTP qua SĐT " + fContact,
+            body: "Cán bộ " + (fAcc.fullname || fUser) + " (@" + fUser + ", PGD " + (fAcc.unitCode || "") + ") vừa yêu cầu đặt lại mật khẩu qua SĐT " + fContact + ".\n\nMã OTP 6 số (hiệu lực 10 phút): " + otpCode + "\n\nBạn có thể gửi mã này qua Zalo/SMS cho cán bộ."
+          });
+        }
+      } catch (eAdmMail) {}
+    }
+
+    if (fChannel === "email") {
+      if (mailSent) {
+        return outputJsonOrJsonp({ status: "ok", channel: "email", message: "✅ Đã gửi mã OTP 6 số tới Email " + fAcc.email + ". Vui lòng kiểm tra hộp thư (kể cả Spam) và nhập mã trong 10 phút." }, cb);
+      }
+      return outputJsonOrJsonp({ status: "ok", channel: "email_fallback", message: "⚠️ Chưa gửi được Email tự động (" + mailErr + "). Mã OTP đã được chuyển tới mục Quản trị để Admin cấp qua Zalo (hiệu lực 10 phút)." }, cb);
+    }
+    return outputJsonOrJsonp({
+      status: "ok",
+      channel: "phone",
+      message: "✅ Đã tạo mã kích hoạt 6 số cho SĐT " + fContact + " (hiệu lực 10 phút). Vui lòng liên hệ Quản trị viên (Toàn Anh - 0944064422) để nhận mã OTP kích hoạt qua Zalo/SMS."
+    }, cb);
+  }
+
+  if (p.api === "forgot_password_reset") {
+    var rUser = String(p.u || "").trim().toLowerCase();
+    var rOtp = String(p.otp || "").trim();
+    var rNewPw = String(p.newpw || "");
+    if (!rUser || !rOtp || !rNewPw || rNewPw.length < 4) {
+      return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập đầy đủ Tên đăng nhập, Mã OTP 6 số và Mật khẩu mới (tối thiểu 4 ký tự)." }, cb);
+    }
+    var propsR = PropertiesService.getScriptProperties();
+    var otpStoreR = {};
+    try { otpStoreR = JSON.parse(propsR.getProperty("HTNV_OTP_MAP_JSON") || "{}") || {}; } catch (e1) { otpStoreR = {}; }
+    var recR = otpStoreR[rUser];
+    if (!recR || recR.expiresAt < Date.now()) {
+      return outputJsonOrJsonp({ status: "error", message: "Mã OTP không tồn tại hoặc đã hết hạn 10 phút. Vui lòng yêu cầu gửi lại mã." }, cb);
+    }
+    if (String(recR.code) !== rOtp) {
+      return outputJsonOrJsonp({ status: "error", message: "Mã OTP 6 số không đúng. Vui lòng kiểm tra lại." }, cb);
+    }
+    var rAccs = getAccountsList();
+    var rIdx = -1;
+    for (var ri = 0; ri < rAccs.length; ri++) {
+      if (String(rAccs[ri].username || "").toLowerCase() === rUser) { rIdx = ri; break; }
+    }
+    if (rIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản @" + rUser + "." }, cb);
+    rAccs[rIdx].passHash = hashPasswordSimple(rAccs[rIdx].username, rNewPw);
+    saveAccountsList(rAccs);
+    delete otpStoreR[rUser];
+    propsR.setProperty("HTNV_OTP_MAP_JSON", JSON.stringify(otpStoreR));
+    return outputJsonOrJsonp({ status: "ok", message: "✅ Đặt lại mật khẩu thành công cho @" + rUser + "! Hãy đăng nhập bằng mật khẩu mới." }, cb);
   }
 
   if (p.api === "user_save") {
@@ -523,6 +734,8 @@ function doGet(e) {
     var fname = String(p.fn || "").trim();
     var role = (p.r === "admin") ? "admin" : "user";
     var pwNew = String(p.pw || "");
+    var uEmail = String(p.em || "").trim().toLowerCase();
+    var uPhone = String(p.ph || "").trim();
     var targetUnitCode = (sSave.unitCode === "*")
       ? sanitizeUnitCode(p.uc || (role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE))
       : sSave.unitCode;
@@ -546,6 +759,8 @@ function doGet(e) {
       accs[foundIdx].role = (uname === "admin") ? "admin" : role;
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
       accs[foundIdx].active = p.act !== "0";
+      if (p.em !== undefined) accs[foundIdx].email = uEmail;
+      if (p.ph !== undefined) accs[foundIdx].phone = uPhone;
       if (pwNew) accs[foundIdx].passHash = hashPasswordSimple(uname, pwNew);
     } else {
       if (!pwNew || pwNew.length < 4) {
@@ -556,6 +771,8 @@ function doGet(e) {
         fullname: fname || uname,
         role: role,
         unitCode: targetUnitCode,
+        email: uEmail,
+        phone: uPhone,
         active: true,
         passHash: hashPasswordSimple(uname, pwNew)
       });
