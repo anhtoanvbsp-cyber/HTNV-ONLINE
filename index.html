@@ -278,78 +278,6 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 text-sm font-medium bg-emerald-50/25 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
         </div>
 
-        <details id="loginConfigDetails" class="text-xs text-slate-500 bg-emerald-50/50 rounded-xl p-2.5 border border-emerald-200/70">
-          <summary class="cursor-pointer font-semibold text-emerald-800 select-none">⚙️ Cấu hình đường dẫn máy chủ Apps Script</summary>
-          <div class="mt-2 space-y-2.5">
-            <div class="space-y-1.5">
-              <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
-                class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-mono text-slate-800 bg-white" />
-              <p class="text-[11px] text-slate-500">Dán URL Web App của dự án <strong>HTNV_Online.gs</strong> (chỉ cần nhập 1 lần, máy tự nhớ).</p>
-            </div>
-
-            <!-- KHO COPY NHANH HTML & HTNV.GS (KHÓA ADMIN) -->
-            <div class="pt-2 border-t border-emerald-200/80 space-y-2">
-              <div id="adminDeployLocked" class="space-y-2">
-                <button type="button" onclick="toggleAdminUnlockPrompt()"
-                  class="w-full px-3 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-between gap-2 cursor-pointer transition shadow-2xs">
-                  <span>🔐 Copy nhanh HTML &amp; HTNV.gs</span>
-                  <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">Khóa Admin</span>
-                </button>
-
-                <div id="adminUnlockFormWrap" class="hidden p-2.5 rounded-xl bg-white border border-emerald-200 space-y-2 shadow-xs">
-                  <div class="text-[11px] font-bold text-emerald-900">Nhập tài khoản &amp; mật khẩu Admin để mở khóa:</div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    <input id="adminUnlockUser" type="text" value="admin" autocomplete="off" placeholder="Tài khoản admin"
-                      class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-medium text-slate-800 bg-emerald-50/20 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500" />
-                    <input id="adminUnlockPass" type="password" autocomplete="off" placeholder="Mật khẩu Admin..."
-                      onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdminUnlock();}"
-                      class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-medium text-slate-800 bg-emerald-50/20 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500" />
-                  </div>
-                  <div id="adminUnlockError" class="hidden text-[11px] font-semibold text-rose-600"></div>
-                  <div class="flex items-center justify-end gap-1.5">
-                    <button type="button" onclick="toggleAdminUnlockPrompt(false)"
-                      class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer">Hủy</button>
-                    <button id="btnVerifyAdminUnlock" type="button" onclick="verifyAdminUnlock()"
-                      class="px-3 py-1 rounded-lg btn-fresh-green text-white text-[11px] font-bold cursor-pointer">🔓 Mở khóa</button>
-                  </div>
-                </div>
-              </div>
-
-              <div id="adminDeployUnlocked" class="hidden p-2.5 rounded-xl bg-white border border-emerald-300 space-y-2 shadow-xs">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-extrabold text-emerald-800">🔓 Đã mở khóa Admin — Copy nhanh mã nguồn</span>
-                  <button type="button" onclick="lockAdminDeployBox()"
-                    class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-[10px] font-bold cursor-pointer">🔒 Khóa lại</button>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="copyQuickHtmlSource()"
-                    class="px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer shadow-xs transition">
-                    <span>📋</span><span>Copy HTML</span>
-                  </button>
-                  <button type="button" onclick="copyQuickGsSource()"
-                    class="px-2.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer shadow-xs transition">
-                    <span>📋</span><span>Copy HTNV.gs</span>
-                  </button>
-                </div>
-                <div id="adminCopyFeedback" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 text-center"></div>
-                <details class="text-[11px] text-slate-600">
-                  <summary class="cursor-pointer font-semibold text-emerald-700 hover:underline select-none">✏️ Xem / Cập nhật nội dung HTNV.gs lưu sẵn</summary>
-                  <div class="mt-1.5 space-y-1.5">
-                    <textarea id="adminGsEditor" rows="5" spellcheck="false"
-                      class="w-full p-2 rounded-lg border border-emerald-200 font-mono text-[10.5px] text-slate-800 bg-slate-50 focus:bg-white focus:outline-none"></textarea>
-                    <div class="flex items-center justify-between gap-2">
-                      <button type="button" onclick="resetGsEditorDefault()"
-                        class="text-[10.5px] text-slate-500 hover:text-slate-800 underline cursor-pointer">Khôi phục mẫu gốc</button>
-                      <button type="button" onclick="saveCustomGsSource()"
-                        class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10.5px] font-bold cursor-pointer">💾 Lưu HTNV.gs</button>
-                    </div>
-                  </div>
-                </details>
-              </div>
-            </div>
-          </div>
-        </details>
-
         <div id="loginErrorBox" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
 
         <button id="btnLoginSubmit" type="submit"
@@ -768,6 +696,85 @@
             <code id="admOffCodeResult" class="text-sm sm:text-base font-extrabold text-rose-700 tracking-wider select-all">---</code>
             <span id="admOffCodeHint" class="text-[11px] font-semibold text-amber-800"></span>
           </div>
+        </div>
+
+        <!-- CẤU HÌNH ĐƯỜNG DẪN MÁY CHỦ APPS SCRIPT & COPY MÃ NGUỒN (CHỈ ADMIN) -->
+        <div id="adminServerConfigCard" class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
+          <details id="loginConfigDetails" class="text-xs text-slate-600">
+            <summary class="cursor-pointer font-extrabold text-sm text-emerald-950 select-none">⚙️ Cấu hình đường dẫn máy chủ Apps Script &amp; Copy mã nguồn (Chỉ Admin)</summary>
+            <div class="mt-3 space-y-3">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                    class="flex-1 min-w-[240px] px-3 py-2 rounded-xl border border-emerald-300 text-xs font-mono text-slate-800 bg-white" />
+                  <button type="button" onclick="localStorage.setItem(LS_API_URL_KEY, (document.getElementById('apiUrlInput').value||'').trim()); showToast('✅ Đã lưu đường dẫn máy chủ Apps Script!');"
+                    class="px-3.5 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu đường dẫn</button>
+                </div>
+                <p class="text-[11px] text-slate-500">URL Web App của dự án <strong>HTNV_Online.gs</strong> (máy tự nhớ sau khi lưu).</p>
+              </div>
+
+              <!-- KHO COPY NHANH HTML & HTNV.GS (KHÓA ADMIN) -->
+              <div class="pt-2 border-t border-emerald-200/80 space-y-2">
+                <div id="adminDeployLocked" class="space-y-2">
+                  <button type="button" onclick="toggleAdminUnlockPrompt()"
+                    class="w-full px-3 py-2 rounded-lg bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-between gap-2 cursor-pointer transition shadow-2xs">
+                    <span>🔐 Copy nhanh HTML &amp; HTNV.gs</span>
+                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">Xác thực Admin</span>
+                  </button>
+
+                  <div id="adminUnlockFormWrap" class="hidden p-2.5 rounded-xl bg-white border border-emerald-200 space-y-2 shadow-xs">
+                    <div class="text-[11px] font-bold text-emerald-900">Nhập mật khẩu Admin để mở khóa copy mã nguồn:</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      <input id="adminUnlockUser" type="text" value="admin" autocomplete="off" placeholder="Tài khoản admin"
+                        class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-medium text-slate-800 bg-emerald-50/20 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+                      <input id="adminUnlockPass" type="password" autocomplete="off" placeholder="Mật khẩu Admin..."
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdminUnlock();}"
+                        class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-medium text-slate-800 bg-emerald-50/20 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+                    </div>
+                    <div id="adminUnlockError" class="hidden text-[11px] font-semibold text-rose-600"></div>
+                    <div class="flex items-center justify-end gap-1.5">
+                      <button type="button" onclick="toggleAdminUnlockPrompt(false)"
+                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer">Hủy</button>
+                      <button id="btnVerifyAdminUnlock" type="button" onclick="verifyAdminUnlock()"
+                        class="px-3 py-1 rounded-lg btn-fresh-green text-white text-[11px] font-bold cursor-pointer">🔓 Mở khóa</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="adminDeployUnlocked" class="hidden p-2.5 rounded-xl bg-white border border-emerald-300 space-y-2 shadow-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold text-emerald-800">🔓 Đã mở khóa Admin — Copy nhanh mã nguồn</span>
+                    <button type="button" onclick="lockAdminDeployBox()"
+                      class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-[10px] font-bold cursor-pointer">🔒 Khóa lại</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="copyQuickHtmlSource()"
+                      class="px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer shadow-xs transition">
+                      <span>📋</span><span>Copy HTML</span>
+                    </button>
+                    <button type="button" onclick="copyQuickGsSource()"
+                      class="px-2.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer shadow-xs transition">
+                      <span>📋</span><span>Copy HTNV.gs</span>
+                    </button>
+                  </div>
+                  <div id="adminCopyFeedback" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 text-center"></div>
+                  <details class="text-[11px] text-slate-600">
+                    <summary class="cursor-pointer font-semibold text-emerald-700 hover:underline select-none">✏️ Xem / Cập nhật nội dung HTNV.gs lưu sẵn</summary>
+                    <div class="mt-1.5 space-y-1.5">
+                      <textarea id="adminGsEditor" rows="5" spellcheck="false"
+                        class="w-full p-2 rounded-lg border border-emerald-200 font-mono text-[10.5px] text-slate-800 bg-slate-50 focus:bg-white focus:outline-none"></textarea>
+                      <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="resetGsEditorDefault()"
+                          class="text-[10.5px] text-slate-500 hover:text-slate-800 underline cursor-pointer">Khôi phục mẫu gốc</button>
+                        <button type="button" onclick="saveCustomGsSource()"
+                          class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10.5px] font-bold cursor-pointer">💾 Lưu HTNV.gs</button>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            </div>
+          </details>
         </div>
       </section>
 
