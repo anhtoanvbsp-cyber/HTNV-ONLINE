@@ -1,0 +1,650 @@
+// =========================================================================
+// HTNV ONLINE - GOOGLE APPS SCRIPT BACKEND (v2.0 - ĐA PGD / MULTI-TENANT)
+// Phục vụ tra cứu Khách hàng, Món vay, Tổng hợp Dư nợ, Nợ quá hạn & Kế hoạch
+// trên Điện thoại thông minh & Laptop (Nhúng Google Sites vượt CORS bằng JSONP)
+//
+// CƠ CHẾ ĐA PGD AN TOÀN:
+//   1. Mỗi PGD lưu 1 file nén riêng trên Google Drive: htnv_snapshot_<MaPGD>.gz.b64
+//      -> PGD nào đẩy dữ liệu lên chỉ cập nhật đúng file của PGD đó, KHÔNG BAO GIỜ ghi đè PGD khác!
+//   2. Mỗi tài khoản cán bộ gắn 1 Mã PGD (unitCode):
+//      - Cán bộ PGD (VD: unitCode = "006310"): chỉ tải & xem được duy nhất dữ liệu PGD 006310.
+//      - Quản trị tổng (role = "admin", unitCode = "*"): xem/chuyển được mọi PGD & cấp tài khoản cho từng PGD.
+// =========================================================================
+var HTNV_ONLINE_SYNC_TOKEN = "HTNV_ONLINE_2026";
+var HTNV_DRIVE_FOLDER_NAME = "HTNV_Online_Private_Data";
+var HTNV_LEGACY_FILE_NAME = "htnv_online_snapshot.gz.b64";
+var HTNV_DEFAULT_UNIT_CODE = "006310";
+var HTNV_CHUNK_SIZE = 220000; // ~220KB / gói JSONP
+
+function outputJsonOrJsonp(obj, callbackName) {
+  var jsonText = JSON.stringify(obj);
+  if (callbackName && /^[a-zA-Z0-9_$.]+$/.test(callbackName)) {
+    return ContentService.createTextOutput(callbackName + "(" + jsonText + ");")
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(jsonText)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function sanitizeUnitCode(code) {
+  var s = String(code || "").trim();
+  if (s === "*") return "*";
+  return s.replace(/[^a-zA-Z0-9_-]/g, "");
+}
+
+function hashPasswordSimple(username, password) {
+  var raw = String(username || "").trim().toLowerCase() + "::HTNV_VBSP::" + String(password || "");
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8);
+  var hex = [];
+  for (var i = 0; i < digest.length; i++) {
+    var b = (digest[i] < 0 ? digest[i] + 256 : digest[i]).toString(16);
+    hex.push(b.length === 1 ? "0" + b : b);
+  }
+  return hex.join("");
+}
+
+function getAccountsList() {
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty("HTNV_ACCOUNTS_JSON");
+  if (raw) {
+    try {
+      var parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Tự chuẩn hoá unitCode cho các tài khoản cũ từ v1.0
+        for (var i = 0; i < parsed.length; i++) {
+          if (!parsed[i].unitCode) {
+            parsed[i].unitCode = (parsed[i].role === "admin") ? "*" : HTNV_DEFAULT_UNIT_CODE;
+          }
+        }
+        return parsed;
+      }
+    } catch (e) {}
+  }
+  var defaults = [
+    {
+      username: "admin",
+      fullname: "Quản trị viên tổng (Toàn tỉnh)",
+      role: "admin",
+      unitCode: "*",
+      active: true,
+      passHash: hashPasswordSimple("admin", "vbsp2026")
+    }
+  ];
+  props.setProperty("HTNV_ACCOUNTS_JSON", JSON.stringify(defaults));
+  return defaults;
+}
+
+function saveAccountsList(list) {
+  PropertiesService.getScriptProperties().setProperty("HTNV_ACCOUNTS_JSON", JSON.stringify(list));
+}
+
+function createSessionForUser(acc) {
+  var props = PropertiesService.getScriptProperties();
+  var token = Utilities.getUuid().replace(/-/g, "") + "_" + Date.now().toString(36);
+  var uCode = sanitizeUnitCode(acc.unitCode || (acc.role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
+  var sessionObj = {
+    username: acc.username,
+    fullname: acc.fullname,
+    role: acc.role || "user",
+    unitCode: uCode,
+    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
+  };
+  props.setProperty("SESS_" + token, JSON.stringify(sessionObj));
+  return {
+    token: token,
+    user: {
+      username: acc.username,
+      fullname: acc.fullname,
+      role: sessionObj.role,
+      unitCode: sessionObj.unitCode
+    }
+  };
+}
+
+function verifySessionToken(token) {
+  if (!token) return null;
+  var raw = PropertiesService.getScriptProperties().getProperty("SESS_" + String(token).trim());
+  if (!raw) return null;
+  try {
+    var s = JSON.parse(raw);
+    if (!s || !s.username || (s.expiresAt && s.expiresAt < Date.now())) return null;
+    if (!s.unitCode) s.unitCode = (s.role === "admin") ? "*" : HTNV_DEFAULT_UNIT_CODE;
+    return s;
+  } catch (e) {
+    return null;
+  }
+}
+
+function getOrCreatePrivateFolder() {
+  var it = DriveApp.getFoldersByName(HTNV_DRIVE_FOLDER_NAME);
+  if (it.hasNext()) return it.next();
+  return DriveApp.createFolder(HTNV_DRIVE_FOLDER_NAME);
+}
+
+function getUnitsIndexObj() {
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty("HTNV_UNITS_INDEX");
+  var idx = {};
+  if (raw) {
+    try { idx = JSON.parse(raw) || {}; } catch (e) { idx = {}; }
+  }
+  // Tương thích ngược v1.0: nếu chưa có index nhưng đã có bản lưu cũ thì tự nhận diện
+  if (Object.keys(idx).length === 0) {
+    var legacyRaw = props.getProperty("HTNV_SNAPSHOT_META");
+    if (legacyRaw) {
+      try {
+        var lm = JSON.parse(legacyRaw);
+        if (lm && lm.unitCode) {
+          var lc = sanitizeUnitCode(lm.unitCode);
+          if (lc && lc !== "*") {
+            idx[lc] = {
+              unitCode: lc,
+              unitName: lm.unitName || ("PGD " + lc),
+              snapshotDate: lm.snapshotDate || "",
+              syncedAt: lm.syncedAt || lm.uploadedAt || "",
+              loanCount: lm.loanCount || 0
+            };
+          }
+        }
+      } catch (e2) {}
+    }
+  }
+  return idx;
+}
+
+function getBranchUnitsList() {
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty("HTNV_BRANCH_UNITS_JSON");
+  var map = {};
+  if (raw) {
+    try {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        for (var i = 0; i < arr.length; i++) {
+          var c = sanitizeUnitCode(arr[i] && arr[i].unitCode);
+          if (c && c !== "*") {
+            map[c] = { unitCode: c, unitName: String(arr[i].unitName || ("PGD " + c)).trim() };
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  // Gộp thêm các PGD đã từng đồng bộ trong HTNV_UNITS_INDEX
+  var idx = getUnitsIndexObj();
+  var idxKeys = Object.keys(idx);
+  for (var j = 0; j < idxKeys.length; j++) {
+    var u = idx[idxKeys[j]];
+    if (u && u.unitCode && u.unitCode !== "*") {
+      map[u.unitCode] = {
+        unitCode: u.unitCode,
+        unitName: u.unitName || (map[u.unitCode] ? map[u.unitCode].unitName : ("PGD " + u.unitCode)),
+        synced: true,
+        snapshotDate: u.snapshotDate || "",
+        loanCount: u.loanCount || 0
+      };
+    }
+  }
+  if (!map[HTNV_DEFAULT_UNIT_CODE]) {
+    map[HTNV_DEFAULT_UNIT_CODE] = { unitCode: HTNV_DEFAULT_UNIT_CODE, unitName: "PGD Điện Biên Đông" };
+  }
+  return Object.keys(map).sort().map(function(k) { return map[k]; });
+}
+
+function getAvailableUnitsArray(session) {
+  var idx = getUnitsIndexObj();
+  var keys = Object.keys(idx).sort();
+  var out = [];
+  for (var i = 0; i < keys.length; i++) {
+    var u = idx[keys[i]];
+    if (session.unitCode === "*" || session.unitCode === u.unitCode) {
+      out.push(u);
+    }
+  }
+  return out;
+}
+
+function resolveAuthorizedUnit(session, requestedUnit) {
+  if (!session) return "";
+  // Cán bộ / Quản trị riêng 1 PGD: khoá cứng theo unitCode của tài khoản
+  if (session.unitCode && session.unitCode !== "*") {
+    return session.unitCode;
+  }
+  // Quản trị tổng (unitCode === "*"): được chọn PGD bất kỳ
+  var req = sanitizeUnitCode(requestedUnit);
+  if (req && req !== "*") return req;
+  var avail = getAvailableUnitsArray(session);
+  for (var i = 0; i < avail.length; i++) {
+    if (avail[i].unitCode === HTNV_DEFAULT_UNIT_CODE) return HTNV_DEFAULT_UNIT_CODE;
+  }
+  return avail.length > 0 ? avail[0].unitCode : HTNV_DEFAULT_UNIT_CODE;
+}
+
+function getSnapshotMetaForUnit(unitCode) {
+  var uCode = sanitizeUnitCode(unitCode);
+  if (!uCode || uCode === "*") return null;
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty("HTNV_SNAPSHOT_META_" + uCode);
+  if (raw) {
+    try { return JSON.parse(raw); } catch (e) {}
+  }
+  // Fallback v1.0 nếu đúng mã PGD của bản cũ
+  var legacyRaw = props.getProperty("HTNV_SNAPSHOT_META");
+  if (legacyRaw) {
+    try {
+      var lm = JSON.parse(legacyRaw);
+      if (lm && sanitizeUnitCode(lm.unitCode) === uCode) return lm;
+    } catch (e2) {}
+  }
+  return null;
+}
+
+function saveSnapshotTextForUnit(unitCode, base64GzipText) {
+  var uCode = sanitizeUnitCode(unitCode);
+  var fileName = "htnv_snapshot_" + uCode + ".gz.b64";
+  var folder = getOrCreatePrivateFolder();
+  var files = folder.getFilesByName(fileName);
+  var file;
+  if (files.hasNext()) {
+    file = files.next();
+    file.setContent(base64GzipText);
+  } else {
+    file = folder.createFile(fileName, base64GzipText, MimeType.PLAIN_TEXT);
+  }
+  return file.getId();
+}
+
+function readSnapshotTextForUnit(unitCode) {
+  var uCode = sanitizeUnitCode(unitCode);
+  if (!uCode || uCode === "*") return "";
+  var props = PropertiesService.getScriptProperties();
+  var fileId = props.getProperty("HTNV_SNAPSHOT_FILE_ID_" + uCode);
+  try {
+    if (fileId) return DriveApp.getFileById(fileId).getBlob().getDataAsString("UTF-8");
+  } catch (e) {}
+
+  var folder = getOrCreatePrivateFolder();
+  var fileName = "htnv_snapshot_" + uCode + ".gz.b64";
+  var files = folder.getFilesByName(fileName);
+  if (files.hasNext()) {
+    var f = files.next();
+    props.setProperty("HTNV_SNAPSHOT_FILE_ID_" + uCode, f.getId());
+    return f.getBlob().getDataAsString("UTF-8");
+  }
+
+  // Fallback đọc file v1.0 nếu trùng unitCode
+  var legacyMeta = getSnapshotMetaForUnit(uCode);
+  if (legacyMeta) {
+    var legacyId = props.getProperty("HTNV_SNAPSHOT_FILE_ID");
+    try {
+      if (legacyId) return DriveApp.getFileById(legacyId).getBlob().getDataAsString("UTF-8");
+    } catch (e2) {}
+    var legacyFiles = folder.getFilesByName(HTNV_LEGACY_FILE_NAME);
+    if (legacyFiles.hasNext()) {
+      return legacyFiles.next().getBlob().getDataAsString("UTF-8");
+    }
+  }
+  return "";
+}
+
+function getDesktopLicensesObj() {
+  var raw = PropertiesService.getScriptProperties().getProperty("HTNV_DESKTOP_LICENSES_JSON");
+  if (raw) {
+    try { return JSON.parse(raw) || {}; } catch (e) {}
+  }
+  return {};
+}
+
+function saveDesktopLicensesObj(obj) {
+  PropertiesService.getScriptProperties().setProperty("HTNV_DESKTOP_LICENSES_JSON", JSON.stringify(obj || {}));
+}
+
+function getDesktopHeartbeatsObj() {
+  var raw = PropertiesService.getScriptProperties().getProperty("HTNV_DESKTOP_HEARTBEATS_JSON");
+  if (raw) {
+    try { return JSON.parse(raw) || {}; } catch (e) {}
+  }
+  return {};
+}
+
+function recordDesktopHeartbeat(unitCode, ver, pc) {
+  try {
+    var hb = getDesktopHeartbeatsObj();
+    hb[unitCode] = {
+      unitCode: unitCode,
+      lastSeen: Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm"),
+      version: String(ver || "").substring(0, 30),
+      pc: String(pc || "").substring(0, 40)
+    };
+    PropertiesService.getScriptProperties().setProperty("HTNV_DESKTOP_HEARTBEATS_JSON", JSON.stringify(hb));
+  } catch (e) {}
+}
+
+function doGet(e) {
+  var p = (e && e.parameter) ? e.parameter : {};
+  var cb = p.callback || "";
+
+  if (p.api === "desktop_check") {
+    var dUnit = sanitizeUnitCode(p.unit || HTNV_DEFAULT_UNIT_CODE) || HTNV_DEFAULT_UNIT_CODE;
+    recordDesktopHeartbeat(dUnit, p.ver || "", p.pc || "");
+    var lics = getDesktopLicensesObj();
+    var rule = lics[dUnit] || (dUnit !== HTNV_DEFAULT_UNIT_CODE ? lics["*"] : null);
+    var allowed = !(rule && rule.allowed === false);
+    var msg = (rule && rule.message) ? String(rule.message) : (allowed ? "" : "Phần mềm HTNV Desktop tại đơn vị (" + dUnit + ") đang tạm khóa. Vui lòng liên hệ Toàn Anh - 0944064422.");
+    return outputJsonOrJsonp({
+      status: "ok",
+      unitCode: dUnit,
+      allowed: allowed,
+      message: msg
+    }, cb);
+  }
+
+  if (p.api === "desktop_licenses") {
+    var sLic = verifySessionToken(p.tk);
+    if (!sLic || sLic.role !== "admin" || sLic.unitCode !== "*") {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị tổng toàn Chi nhánh mới được quản lý khóa App Desktop." }, cb);
+    }
+    return outputJsonOrJsonp({
+      status: "ok",
+      licenses: getDesktopLicensesObj(),
+      heartbeats: getDesktopHeartbeatsObj(),
+      branchUnits: getBranchUnitsList()
+    }, cb);
+  }
+
+  if (p.api === "desktop_set_license") {
+    var sSet = verifySessionToken(p.tk);
+    if (!sSet || sSet.role !== "admin" || sSet.unitCode !== "*") {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị tổng toàn Chi nhánh mới được khóa/mở App Desktop." }, cb);
+    }
+    var targetUc = sanitizeUnitCode(p.uc || "");
+    if (!targetUc) {
+      return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cần khóa/mở." }, cb);
+    }
+    var allowBool = String(p.allow || "1") !== "0";
+    var customMsg = String(p.msg || "").trim();
+    var licsObj = getDesktopLicensesObj();
+    if (allowBool) {
+      licsObj[targetUc] = {
+        allowed: true,
+        message: "",
+        updatedAt: Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm")
+      };
+    } else {
+      licsObj[targetUc] = {
+        allowed: false,
+        message: customMsg || ("Phần mềm HTNV Desktop tại đơn vị (" + targetUc + ") đã tạm khóa. Vui lòng liên hệ Toàn Anh - 0944064422."),
+        updatedAt: Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm")
+      };
+    }
+    saveDesktopLicensesObj(licsObj);
+    return outputJsonOrJsonp({
+      status: "ok",
+      unitCode: targetUc,
+      allowed: allowBool,
+      message: allowBool ? ("🔓 Đã MỞ KHÓA HTNV Desktop cho " + (targetUc === "*" ? "tất cả các PGD khác" : ("PGD " + targetUc))) : ("🔒 Đã KHÓA HTNV Desktop cho " + (targetUc === "*" ? "tất cả các PGD khác" : ("PGD " + targetUc)))
+    }, cb);
+  }
+
+  if (p.api === "ping") {
+    var idxPing = getUnitsIndexObj();
+    var unitCodes = Object.keys(idxPing).sort();
+    return outputJsonOrJsonp({
+      status: "ok",
+      version: "v2.0-multi-pgd",
+      service: "HTNV_ONLINE",
+      unitCount: unitCodes.length,
+      units: unitCodes
+    }, cb);
+  }
+
+  if (p.api === "login") {
+    var u = String(p.u || "").trim().toLowerCase();
+    var pw = String(p.p || "");
+    if (!u || !pw) {
+      return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập đầy đủ tài khoản và mật khẩu." }, cb);
+    }
+    var accounts = getAccountsList();
+    var targetHash = hashPasswordSimple(u, pw);
+    var matched = null;
+    for (var i = 0; i < accounts.length; i++) {
+      if (String(accounts[i].username || "").toLowerCase() === u && accounts[i].active !== false) {
+        if (accounts[i].passHash === targetHash) matched = accounts[i];
+        break;
+      }
+    }
+    if (!matched) {
+      return outputJsonOrJsonp({ status: "error", message: "Sai tài khoản hoặc mật khẩu (hoặc tài khoản đã bị khoá)." }, cb);
+    }
+    var sess = createSessionForUser(matched);
+    var activeUnit = resolveAuthorizedUnit(sess.user, p.unit || "");
+    return outputJsonOrJsonp({
+      status: "ok",
+      token: sess.token,
+      user: sess.user,
+      activeUnit: activeUnit,
+      availableUnits: getAvailableUnitsArray(sess.user),
+      branchUnits: sess.user.role === "admin" ? getBranchUnitsList() : [],
+      meta: getSnapshotMetaForUnit(activeUnit)
+    }, cb);
+  }
+
+  if (p.api === "meta") {
+    var sMeta = verifySessionToken(p.tk);
+    if (!sMeta) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
+    return outputJsonOrJsonp({
+      status: "ok",
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, unitCode: sMeta.unitCode },
+      activeUnit: activeUnitM,
+      availableUnits: getAvailableUnitsArray(sMeta),
+      branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
+      meta: getSnapshotMetaForUnit(activeUnitM)
+    }, cb);
+  }
+
+  if (p.api === "chunk") {
+    var sChunk = verifySessionToken(p.tk);
+    if (!sChunk) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var activeUnitC = resolveAuthorizedUnit(sChunk, p.unit || "");
+    var idx = parseInt(p.i || "0", 10);
+    if (isNaN(idx) || idx < 0) idx = 0;
+    var text = readSnapshotTextForUnit(activeUnitC);
+    if (!text) {
+      return outputJsonOrJsonp({ status: "error", message: "Chưa có dữ liệu đồng bộ cho PGD " + activeUnitC + "." }, cb);
+    }
+    var totalChunks = Math.ceil(text.length / HTNV_CHUNK_SIZE);
+    var start = idx * HTNV_CHUNK_SIZE;
+    var slice = text.substring(start, start + HTNV_CHUNK_SIZE);
+    return outputJsonOrJsonp({
+      status: "ok",
+      unitCode: activeUnitC,
+      i: idx,
+      totalChunks: totalChunks,
+      data: slice
+    }, cb);
+  }
+
+  if (p.api === "users_list") {
+    var sList = verifySessionToken(p.tk);
+    if (!sList || sList.role !== "admin") {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới xem được danh sách tài khoản." }, cb);
+    }
+    var list = getAccountsList()
+      .filter(function(a) { return sList.unitCode === "*" || a.unitCode === sList.unitCode; })
+      .map(function(a) {
+        return {
+          username: a.username,
+          fullname: a.fullname,
+          role: a.role || "user",
+          unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+          active: a.active !== false
+        };
+      });
+    return outputJsonOrJsonp({
+      status: "ok",
+      users: list,
+      branchUnits: getBranchUnitsList(),
+      adminUnitCode: sList.unitCode
+    }, cb);
+  }
+
+  if (p.api === "user_save") {
+    var sSave = verifySessionToken(p.tk);
+    if (!sSave || sSave.role !== "admin") {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới được thêm/sửa tài khoản." }, cb);
+    }
+    var uname = String(p.u || "").trim().toLowerCase();
+    var fname = String(p.fn || "").trim();
+    var role = (p.r === "admin") ? "admin" : "user";
+    var pwNew = String(p.pw || "");
+    var targetUnitCode = (sSave.unitCode === "*")
+      ? sanitizeUnitCode(p.uc || (role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE))
+      : sSave.unitCode;
+    if (!targetUnitCode) targetUnitCode = HTNV_DEFAULT_UNIT_CODE;
+    if (role !== "admin" && targetUnitCode === "*") {
+      return outputJsonOrJsonp({ status: "error", message: "Tài khoản cán bộ phải chọn đúng Phòng giao dịch cụ thể (không được chọn Toàn chi nhánh *)." }, cb);
+    }
+    if (!uname || !/^[a-z0-9._-]{3,32}$/.test(uname)) {
+      return outputJsonOrJsonp({ status: "error", message: "Tên đăng nhập không hợp lệ (3-32 ký tự chữ/số/._-)." }, cb);
+    }
+    var accs = getAccountsList();
+    var foundIdx = -1;
+    for (var j = 0; j < accs.length; j++) {
+      if (String(accs[j].username || "").toLowerCase() === uname) { foundIdx = j; break; }
+    }
+    if (foundIdx >= 0) {
+      if (sSave.unitCode !== "*" && String(accs[foundIdx].unitCode || "") !== sSave.unitCode) {
+        return outputJsonOrJsonp({ status: "error", message: "Bạn chỉ có quyền quản lý tài khoản thuộc PGD " + sSave.unitCode + "." }, cb);
+      }
+      if (fname) accs[foundIdx].fullname = fname;
+      accs[foundIdx].role = (uname === "admin") ? "admin" : role;
+      accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
+      accs[foundIdx].active = p.act !== "0";
+      if (pwNew) accs[foundIdx].passHash = hashPasswordSimple(uname, pwNew);
+    } else {
+      if (!pwNew || pwNew.length < 4) {
+        return outputJsonOrJsonp({ status: "error", message: "Mật khẩu tài khoản mới tối thiểu 4 ký tự." }, cb);
+      }
+      accs.push({
+        username: uname,
+        fullname: fname || uname,
+        role: role,
+        unitCode: targetUnitCode,
+        active: true,
+        passHash: hashPasswordSimple(uname, pwNew)
+      });
+    }
+    saveAccountsList(accs);
+    return outputJsonOrJsonp({ status: "ok", message: "Đã lưu tài khoản @" + uname + " (PGD: " + targetUnitCode + ")" }, cb);
+  }
+
+  if (p.api === "user_delete") {
+    var sDel = verifySessionToken(p.tk);
+    if (!sDel || sDel.role !== "admin") {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới được xoá tài khoản." }, cb);
+    }
+    var targetU = String(p.u || "").trim().toLowerCase();
+    if (!targetU || targetU === "admin" || targetU === sDel.username) {
+      return outputJsonOrJsonp({ status: "error", message: "Không thể xoá tài khoản quản trị đang đăng nhập hoặc tài khoản admin gốc." }, cb);
+    }
+    var allAccs = getAccountsList();
+    for (var d = 0; d < allAccs.length; d++) {
+      if (String(allAccs[d].username || "").toLowerCase() === targetU) {
+        if (sDel.unitCode !== "*" && String(allAccs[d].unitCode || "") !== sDel.unitCode) {
+          return outputJsonOrJsonp({ status: "error", message: "Bạn chỉ có quyền xoá tài khoản thuộc PGD " + sDel.unitCode + "." }, cb);
+        }
+        break;
+      }
+    }
+    var accsDel = allAccs.filter(function(a) {
+      return String(a.username || "").toLowerCase() !== targetU;
+    });
+    saveAccountsList(accsDel);
+    return outputJsonOrJsonp({ status: "ok", deleted: targetU }, cb);
+  }
+
+  return HtmlService.createHtmlOutputFromFile("Index")
+    .setTitle("HTNV Online — Tra cứu Khách hàng & Báo cáo PGD")
+    .addMetaTag("viewport", "width=device-width, initial-scale=1, maximum-scale=1")
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return outputJsonOrJsonp({ status: "error", message: "Thiếu dữ liệu gửi lên." }, "");
+    }
+    var payload = JSON.parse(e.postData.contents);
+    if (!payload || String(payload.token || "") !== HTNV_ONLINE_SYNC_TOKEN) {
+      return outputJsonOrJsonp({ status: "error", message: "Sai mã bảo mật đồng bộ HTNV Online." }, "");
+    }
+
+    if (payload.action === "uploadSnapshot") {
+      var gzB64 = String(payload.gzipBase64 || "");
+      var meta = payload.meta || {};
+      var uCode = sanitizeUnitCode(meta.unitCode || "");
+      if (!uCode || uCode === "*") {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cụ thể (không cho phép đẩy gói toàn tỉnh '*')." }, "");
+      }
+      if (!gzB64 || gzB64.length < 20) {
+        return outputJsonOrJsonp({ status: "error", message: "Dữ liệu gói đồng bộ rỗng." }, "");
+      }
+
+      var lock = LockService.getScriptLock();
+      lock.waitLock(25000);
+      try {
+        var fileId = saveSnapshotTextForUnit(uCode, gzB64);
+        var chunkCount = Math.ceil(gzB64.length / HTNV_CHUNK_SIZE);
+        meta.unitCode = uCode;
+        meta.chunkCount = chunkCount;
+        meta.payloadBytes = gzB64.length;
+        meta.versionHash = uCode + "_" + Utilities.getUuid().substring(0, 10);
+        meta.uploadedAt = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+
+        var props = PropertiesService.getScriptProperties();
+        props.setProperty("HTNV_SNAPSHOT_FILE_ID_" + uCode, fileId);
+        props.setProperty("HTNV_SNAPSHOT_META_" + uCode, JSON.stringify(meta));
+
+        var unitsIdx = getUnitsIndexObj();
+        unitsIdx[uCode] = {
+          unitCode: uCode,
+          unitName: meta.unitName || ("PGD " + uCode),
+          snapshotDate: meta.snapshotDate || "",
+          syncedAt: meta.syncedAt || meta.uploadedAt,
+          loanCount: meta.loanCount || 0
+        };
+        props.setProperty("HTNV_UNITS_INDEX", JSON.stringify(unitsIdx));
+
+        if (Array.isArray(payload.branchUnits) && payload.branchUnits.length > 0) {
+          var cleanBranch = [];
+          for (var b = 0; b < payload.branchUnits.length; b++) {
+            var bu = payload.branchUnits[b];
+            var bc = sanitizeUnitCode(bu && bu.unitCode);
+            if (bc && bc !== "*") {
+              cleanBranch.push({ unitCode: bc, unitName: String(bu.unitName || ("PGD " + bc)).trim() });
+            }
+          }
+          if (cleanBranch.length > 0) {
+            props.setProperty("HTNV_BRANCH_UNITS_JSON", JSON.stringify(cleanBranch));
+          }
+        }
+
+        return outputJsonOrJsonp({
+          status: "ok",
+          version: "v2.0-multi-pgd",
+          unitCode: uCode,
+          chunkCount: chunkCount,
+          payloadBytes: gzB64.length,
+          uploadedAt: meta.uploadedAt,
+          versionHash: meta.versionHash
+        }, "");
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
+    return outputJsonOrJsonp({ status: "error", message: "Hành động không hỗ trợ." }, "");
+  } catch (err) {
+    return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
+  }
+}
