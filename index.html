@@ -1309,11 +1309,18 @@
       showToast("Đã đăng xuất an toàn.");
     }
 
+    function isRootAdminUser() {
+      return !!(sessionState && sessionState.user && String(sessionState.user.username || "").toLowerCase() === "admin" && sessionState.user.role === "admin");
+    }
+
+    function canSwitchAllUnits() {
+      return isRootAdminUser() || !!(sessionState && sessionState.user && sessionState.user.unitCode === "*");
+    }
+
     function renderUnitSwitcher() {
       const sel = document.getElementById("hdrUnitSwitcher");
       if (!sel) return;
-      const isSuperAdmin = sessionState && sessionState.user && sessionState.user.role === "admin" && (sessionState.user.unitCode === "*" || !sessionState.user.unitCode);
-      if (!isSuperAdmin || !Array.isArray(availableUnits) || availableUnits.length === 0) {
+      if (!canSwitchAllUnits() || !Array.isArray(availableUnits) || availableUnits.length === 0) {
         sel.classList.add("hidden");
         return;
       }
@@ -1326,8 +1333,7 @@
     }
 
     async function onSwitchOnlineUnit(newUnitCode) {
-      const isSuperAdmin = sessionState && sessionState.user && sessionState.user.role === "admin" && sessionState.user.unitCode === "*";
-      if (!isSuperAdmin) {
+      if (!canSwitchAllUnits()) {
         showToast("🔒 Tài khoản của bạn chỉ được phép xem dữ liệu đúng PGD được phân quyền.");
         renderUnitSwitcher();
         return;
@@ -1346,7 +1352,8 @@
     function enterAppShell() {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
-      const isAdmin = sessionState && sessionState.user && sessionState.user.role === "admin";
+      // CHỈ DUY NHẤT tài khoản admin gốc mới thấy và vào được mục Quản trị TK
+      const isAdmin = isRootAdminUser();
       const lockedUserUnit = (sessionState && sessionState.user && sessionState.user.unitCode && sessionState.user.unitCode !== "*")
         ? sessionState.user.unitCode
         : "";
@@ -1361,7 +1368,7 @@
       }
       const uBadge = lockedUserUnit
         ? ` [🔒 ${getUnitDisplayLabel(lockedUserUnit)}]`
-        : " [🌐 Toàn Chi nhánh]";
+        : " [🌐 Xem toàn tỉnh]";
       document.getElementById("hdrUserName").textContent = (sessionState && sessionState.user ? sessionState.user.fullname : "Đăng xuất") + uBadge + " · Thoát";
       document.getElementById("navDesktopAdmin").classList.toggle("hidden", !isAdmin);
       document.getElementById("navMobileAdmin").classList.toggle("hidden", !isAdmin);
@@ -2658,20 +2665,19 @@
       }
     }
 
-    // ---- PHÂN QUYỀN QUẢN TRỊ XEM TOÀN TỈNH ----
+    // ---- PHÂN QUYỀN XEM TOÀN TỈNH (KHÔNG VÀO QUẢN TRỊ TK) ----
     function renderAdminProvinceAccess() {
       const card = document.getElementById("adminProvinceAccessCard");
       const listEl = document.getElementById("adminProvinceUsersList");
       const selEl = document.getElementById("admProvUserSelect");
       if (!card || !listEl || !selEl) return;
-      const isSuperAdmin = sessionState && sessionState.user && sessionState.user.role === "admin" && sessionState.user.unitCode === "*";
-      if (!isSuperAdmin) {
+      if (!isRootAdminUser()) {
         card.classList.add("hidden");
         return;
       }
       card.classList.remove("hidden");
-      const provUsers = (cachedAdminUsers || []).filter(u => u.role === "admin" && u.unitCode === "*");
-      const nonProvUsers = (cachedAdminUsers || []).filter(u => !(u.role === "admin" && u.unitCode === "*"));
+      const provUsers = (cachedAdminUsers || []).filter(u => u.unitCode === "*");
+      const nonProvUsers = (cachedAdminUsers || []).filter(u => u.unitCode !== "*");
 
       selEl.innerHTML = `<option value="">-- Chọn tài khoản cần cấp quyền xem toàn tỉnh --</option>` +
         nonProvUsers.map(u => `<option value="${escapeHtml(u.username)}">@${escapeHtml(u.username)} — ${escapeHtml(u.fullname)} (${escapeHtml(u.unitCode || '006310')})</option>`).join("");
@@ -2681,7 +2687,7 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="font-mono font-extrabold text-purple-900">@${escapeHtml(u.username)}</span>
             <span class="font-bold text-slate-800">— ${escapeHtml(u.fullname)}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">🌐 Xem toàn tỉnh</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">${u.username === "admin" ? "👑 Admin gốc (Toàn quyền)" : "🌐 Xem toàn tỉnh (Không vào Quản trị TK)"}</span>
           </div>
           <div>
             ${u.username === "admin"
@@ -2904,6 +2910,10 @@
 
     // ==================== NAVIGATION ====================
     function switchTab(tab) {
+      if (tab === "admin" && !isRootAdminUser()) {
+        showToast("🔒 Chỉ tài khoản admin mới được truy cập mục Quản trị tài khoản.");
+        tab = "lookup";
+      }
       currentTab = tab;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
       const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", plan: "tabPlan", tools: "tabTools", admin: "tabAdmin" };
@@ -3081,11 +3091,13 @@ function saveAccountsList(list) {
 function createSessionForUser(acc) {
   var props = PropertiesService.getScriptProperties();
   var token = Utilities.getUuid().replace(/-/g, "") + "_" + Date.now().toString(36);
-  var uCode = sanitizeUnitCode(acc.unitCode || (acc.role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
+  var isRootAdmin = String(acc.username || "").trim().toLowerCase() === "admin";
+  var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
+  if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
-    role: acc.role || "user",
+    role: isRootAdmin ? "admin" : "user",
     unitCode: uCode,
     expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
   };
@@ -3124,16 +3136,18 @@ function verifySessionToken(token) {
       return null;
     }
     s.fullname = acc.fullname || s.fullname;
-    s.role = (acc.role === "admin") ? "admin" : "user";
-    var liveUnit = sanitizeUnitCode(acc.unitCode || (s.role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
-    if (s.role !== "admin" && (!liveUnit || liveUnit === "*")) {
-      liveUnit = HTNV_DEFAULT_UNIT_CODE;
-    }
+    s.role = (uname === "admin") ? "admin" : "user";
+    var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
+    if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
     return s;
   } catch (e) {
     return null;
   }
+}
+
+function isRootAdminSession(s) {
+  return !!(s && String(s.username || "").trim().toLowerCase() === "admin" && s.role === "admin");
 }
 
 function getOrCreatePrivateFolder() {
@@ -3361,8 +3375,8 @@ function doGet(e) {
 
   if (p.api === "desktop_licenses") {
     var sLic = verifySessionToken(p.tk);
-    if (!sLic || sLic.role !== "admin" || sLic.unitCode !== "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị tổng toàn Chi nhánh mới được quản lý khóa App Desktop." }, cb);
+    if (!isRootAdminSession(sLic)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được quản lý khóa App Desktop." }, cb);
     }
     return outputJsonOrJsonp({
       status: "ok",
@@ -3374,8 +3388,8 @@ function doGet(e) {
 
   if (p.api === "desktop_set_license") {
     var sSet = verifySessionToken(p.tk);
-    if (!sSet || sSet.role !== "admin" || sSet.unitCode !== "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị tổng toàn Chi nhánh mới được khóa/mở App Desktop." }, cb);
+    if (!isRootAdminSession(sSet)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được khóa/mở App Desktop." }, cb);
     }
     var targetUc = sanitizeUnitCode(p.uc || "");
     if (!targetUc) {
@@ -3491,8 +3505,8 @@ function doGet(e) {
 
   if (p.api === "users_list") {
     var sList = verifySessionToken(p.tk);
-    if (!sList || sList.role !== "admin") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới xem được danh sách tài khoản." }, cb);
+    if (!isRootAdminSession(sList)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xem và quản trị tài khoản." }, cb);
     }
     var list = getAccountsList()
       .filter(function(a) { return sList.unitCode === "*" || a.unitCode === sList.unitCode; })
@@ -3543,8 +3557,8 @@ function doGet(e) {
 
   if (p.api === "user_set_province") {
     var sProv = verifySessionToken(p.tk);
-    if (!sProv || sProv.role !== "admin" || sProv.unitCode !== "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên toàn tỉnh mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
+    if (!isRootAdminSession(sProv)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
     }
     var pUser = String(p.u || "").trim().toLowerCase();
     var grantProv = String(p.grant || "1") === "1";
@@ -3560,8 +3574,9 @@ function doGet(e) {
     if (pFound < 0) {
       return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản @" + pUser + "." }, cb);
     }
+    // Giữ nguyên role = "user" để người được xem toàn tỉnh tuyệt đối KHÔNG vào được mục Quản trị TK
+    provAccs[pFound].role = "user";
     if (grantProv) {
-      provAccs[pFound].role = "admin";
       provAccs[pFound].unitCode = "*";
     } else {
       provAccs[pFound].unitCode = (fallbackUc === "*") ? HTNV_DEFAULT_UNIT_CODE : fallbackUc;
@@ -3570,7 +3585,7 @@ function doGet(e) {
     return outputJsonOrJsonp({
       status: "ok",
       message: grantProv
-        ? ("🌐 Đã cấp quyền Quản trị xem toàn tỉnh cho @" + pUser)
+        ? ("🌐 Đã cấp quyền xem toàn tỉnh (không vào Quản trị TK) cho @" + pUser)
         : ("🔒 Đã chuyển @" + pUser + " về chỉ xem PGD " + provAccs[pFound].unitCode)
     }, cb);
   }
@@ -3726,22 +3741,18 @@ function doGet(e) {
 
   if (p.api === "user_save") {
     var sSave = verifySessionToken(p.tk);
-    if (!sSave || sSave.role !== "admin") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới được thêm/sửa tài khoản." }, cb);
+    if (!isRootAdminSession(sSave)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được thêm/sửa tài khoản." }, cb);
     }
     var uname = String(p.u || "").trim().toLowerCase();
     var fname = String(p.fn || "").trim();
-    var role = (p.r === "admin") ? "admin" : "user";
+    // Chỉ duy nhất tài khoản "admin" mới có role = "admin" để vào Quản trị TK
+    var role = (uname === "admin") ? "admin" : "user";
     var pwNew = String(p.pw || "");
     var uEmail = String(p.em || "").trim().toLowerCase();
     var uPhone = String(p.ph || "").trim();
-    var targetUnitCode = (sSave.unitCode === "*")
-      ? sanitizeUnitCode(p.uc || (role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE))
-      : sSave.unitCode;
+    var targetUnitCode = sanitizeUnitCode(p.uc || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!targetUnitCode) targetUnitCode = HTNV_DEFAULT_UNIT_CODE;
-    if (role !== "admin" && targetUnitCode === "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Tài khoản cán bộ phải chọn đúng Phòng giao dịch cụ thể (không được chọn Toàn chi nhánh *)." }, cb);
-    }
     if (!uname || !/^[a-z0-9._-]{3,32}$/.test(uname)) {
       return outputJsonOrJsonp({ status: "error", message: "Tên đăng nhập không hợp lệ (3-32 ký tự chữ/số/._-)." }, cb);
     }
@@ -3782,8 +3793,8 @@ function doGet(e) {
 
   if (p.api === "user_delete") {
     var sDel = verifySessionToken(p.tk);
-    if (!sDel || sDel.role !== "admin") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới được xoá tài khoản." }, cb);
+    if (!isRootAdminSession(sDel)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xoá tài khoản." }, cb);
     }
     var targetU = String(p.u || "").trim().toLowerCase();
     if (!targetU || targetU === "admin" || targetU === sDel.username) {

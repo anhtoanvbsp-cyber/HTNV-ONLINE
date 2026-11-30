@@ -82,11 +82,13 @@ function saveAccountsList(list) {
 function createSessionForUser(acc) {
   var props = PropertiesService.getScriptProperties();
   var token = Utilities.getUuid().replace(/-/g, "") + "_" + Date.now().toString(36);
-  var uCode = sanitizeUnitCode(acc.unitCode || (acc.role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
+  var isRootAdmin = String(acc.username || "").trim().toLowerCase() === "admin";
+  var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
+  if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
-    role: acc.role || "user",
+    role: isRootAdmin ? "admin" : "user",
     unitCode: uCode,
     expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
   };
@@ -125,16 +127,18 @@ function verifySessionToken(token) {
       return null;
     }
     s.fullname = acc.fullname || s.fullname;
-    s.role = (acc.role === "admin") ? "admin" : "user";
-    var liveUnit = sanitizeUnitCode(acc.unitCode || (s.role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
-    if (s.role !== "admin" && (!liveUnit || liveUnit === "*")) {
-      liveUnit = HTNV_DEFAULT_UNIT_CODE;
-    }
+    s.role = (uname === "admin") ? "admin" : "user";
+    var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
+    if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
     return s;
   } catch (e) {
     return null;
   }
+}
+
+function isRootAdminSession(s) {
+  return !!(s && String(s.username || "").trim().toLowerCase() === "admin" && s.role === "admin");
 }
 
 function getOrCreatePrivateFolder() {
@@ -362,8 +366,8 @@ function doGet(e) {
 
   if (p.api === "desktop_licenses") {
     var sLic = verifySessionToken(p.tk);
-    if (!sLic || sLic.role !== "admin" || sLic.unitCode !== "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị tổng toàn Chi nhánh mới được quản lý khóa App Desktop." }, cb);
+    if (!isRootAdminSession(sLic)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được quản lý khóa App Desktop." }, cb);
     }
     return outputJsonOrJsonp({
       status: "ok",
@@ -375,8 +379,8 @@ function doGet(e) {
 
   if (p.api === "desktop_set_license") {
     var sSet = verifySessionToken(p.tk);
-    if (!sSet || sSet.role !== "admin" || sSet.unitCode !== "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị tổng toàn Chi nhánh mới được khóa/mở App Desktop." }, cb);
+    if (!isRootAdminSession(sSet)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được khóa/mở App Desktop." }, cb);
     }
     var targetUc = sanitizeUnitCode(p.uc || "");
     if (!targetUc) {
@@ -492,8 +496,8 @@ function doGet(e) {
 
   if (p.api === "users_list") {
     var sList = verifySessionToken(p.tk);
-    if (!sList || sList.role !== "admin") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới xem được danh sách tài khoản." }, cb);
+    if (!isRootAdminSession(sList)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xem và quản trị tài khoản." }, cb);
     }
     var list = getAccountsList()
       .filter(function(a) { return sList.unitCode === "*" || a.unitCode === sList.unitCode; })
@@ -544,8 +548,8 @@ function doGet(e) {
 
   if (p.api === "user_set_province") {
     var sProv = verifySessionToken(p.tk);
-    if (!sProv || sProv.role !== "admin" || sProv.unitCode !== "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên toàn tỉnh mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
+    if (!isRootAdminSession(sProv)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
     }
     var pUser = String(p.u || "").trim().toLowerCase();
     var grantProv = String(p.grant || "1") === "1";
@@ -561,8 +565,9 @@ function doGet(e) {
     if (pFound < 0) {
       return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản @" + pUser + "." }, cb);
     }
+    // Giữ nguyên role = "user" để người được xem toàn tỉnh tuyệt đối KHÔNG vào được mục Quản trị TK
+    provAccs[pFound].role = "user";
     if (grantProv) {
-      provAccs[pFound].role = "admin";
       provAccs[pFound].unitCode = "*";
     } else {
       provAccs[pFound].unitCode = (fallbackUc === "*") ? HTNV_DEFAULT_UNIT_CODE : fallbackUc;
@@ -571,7 +576,7 @@ function doGet(e) {
     return outputJsonOrJsonp({
       status: "ok",
       message: grantProv
-        ? ("🌐 Đã cấp quyền Quản trị xem toàn tỉnh cho @" + pUser)
+        ? ("🌐 Đã cấp quyền xem toàn tỉnh (không vào Quản trị TK) cho @" + pUser)
         : ("🔒 Đã chuyển @" + pUser + " về chỉ xem PGD " + provAccs[pFound].unitCode)
     }, cb);
   }
@@ -727,22 +732,18 @@ function doGet(e) {
 
   if (p.api === "user_save") {
     var sSave = verifySessionToken(p.tk);
-    if (!sSave || sSave.role !== "admin") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới được thêm/sửa tài khoản." }, cb);
+    if (!isRootAdminSession(sSave)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được thêm/sửa tài khoản." }, cb);
     }
     var uname = String(p.u || "").trim().toLowerCase();
     var fname = String(p.fn || "").trim();
-    var role = (p.r === "admin") ? "admin" : "user";
+    // Chỉ duy nhất tài khoản "admin" mới có role = "admin" để vào Quản trị TK
+    var role = (uname === "admin") ? "admin" : "user";
     var pwNew = String(p.pw || "");
     var uEmail = String(p.em || "").trim().toLowerCase();
     var uPhone = String(p.ph || "").trim();
-    var targetUnitCode = (sSave.unitCode === "*")
-      ? sanitizeUnitCode(p.uc || (role === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE))
-      : sSave.unitCode;
+    var targetUnitCode = sanitizeUnitCode(p.uc || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!targetUnitCode) targetUnitCode = HTNV_DEFAULT_UNIT_CODE;
-    if (role !== "admin" && targetUnitCode === "*") {
-      return outputJsonOrJsonp({ status: "error", message: "Tài khoản cán bộ phải chọn đúng Phòng giao dịch cụ thể (không được chọn Toàn chi nhánh *)." }, cb);
-    }
     if (!uname || !/^[a-z0-9._-]{3,32}$/.test(uname)) {
       return outputJsonOrJsonp({ status: "error", message: "Tên đăng nhập không hợp lệ (3-32 ký tự chữ/số/._-)." }, cb);
     }
@@ -783,8 +784,8 @@ function doGet(e) {
 
   if (p.api === "user_delete") {
     var sDel = verifySessionToken(p.tk);
-    if (!sDel || sDel.role !== "admin") {
-      return outputJsonOrJsonp({ status: "error", message: "Chỉ Quản trị viên mới được xoá tài khoản." }, cb);
+    if (!isRootAdminSession(sDel)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xoá tài khoản." }, cb);
     }
     var targetU = String(p.u || "").trim().toLowerCase();
     if (!targetU || targetU === "admin" || targetU === sDel.username) {
