@@ -650,6 +650,40 @@
           <div id="adminPendingOtpList" class="divide-y divide-slate-100 border border-sky-200 rounded-xl overflow-hidden"></div>
         </div>
 
+        <!-- GIÁM SÁT & NHẬT KÝ CÁN BỘ ĐANG / ĐÃ ĐĂNG NHẬP -->
+        <div id="adminLoginActivityCard" class="bg-white/95 rounded-2xl border border-teal-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-teal-950">📊 Giám sát Cán bộ Đang &amp; Đã đăng nhập (theo ngày giờ)</h2>
+              <p class="text-[11px] text-slate-600 mt-0.5">Theo dõi chính xác thời điểm đăng nhập, hoạt động gần nhất và thiết bị của từng mã cán bộ trong Chi nhánh.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnActModeUsers" type="button" onclick="setAdminActivityMode('users')" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-bold cursor-pointer">👤 Theo cán bộ</button>
+              <button id="btnActModeLogs" type="button" onclick="setAdminActivityMode('logs')" class="px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 text-[11px] font-bold cursor-pointer">🕒 Nhật ký theo giờ</button>
+              <button type="button" onclick="loadAdminUsers()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">🔄 Làm mới</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[10.5px] font-bold text-emerald-700">🟢 Đang hoạt động (30p)</div>
+              <div id="statActOnline" class="text-base font-extrabold text-emerald-900">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-teal-50 border border-teal-200">
+              <div class="text-[10.5px] font-bold text-teal-700">👤 Mã CB đã đăng nhập</div>
+              <div id="statActLoggedUsers" class="text-base font-extrabold text-teal-900">0</div>
+            </div>
+            <div class="p-2 rounded-xl bg-sky-50 border border-sky-200">
+              <div class="text-[10.5px] font-bold text-sky-700">🕒 Lượt gần đây</div>
+              <div id="statActTotalLogs" class="text-base font-extrabold text-sky-900">0</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="admActSearch" type="search" oninput="renderAdminLoginActivity()" placeholder="🔍 Lọc theo mã CB, họ tên, PGD, ngày (VD: 01/12/2026)..."
+              class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl border border-teal-200 text-xs bg-teal-50/20 focus:bg-white focus:outline-none" />
+          </div>
+          <div id="adminLoginActivityList" class="max-h-80 overflow-y-auto scroll-thin divide-y divide-slate-100 border border-teal-200 rounded-xl"></div>
+        </div>
+
         <!-- KIỂM SOÁT KHÓA / MỞ QUYỀN DÙNG HTNV DESKTOP TỪ XA THEO PGD (CHỈ QUẢN TRỊ TỔNG) -->
         <div id="adminDesktopControlCard" class="hidden bg-white/95 rounded-2xl border border-rose-200 shadow-sm p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -713,39 +747,11 @@
                 <p class="text-[11px] text-slate-500">URL Web App của dự án <strong>HTNV_Online.gs</strong> (máy tự nhớ sau khi lưu).</p>
               </div>
 
-              <!-- KHO COPY NHANH HTML & HTNV.GS (KHÓA ADMIN) -->
+              <!-- KHO COPY NHANH HTML & HTNV.GS (MỞ SẴN TRONG TAB ADMIN, KHÔNG CẦN NHẬP LẠI MẬT KHẨU) -->
               <div class="pt-2 border-t border-emerald-200/80 space-y-2">
-                <div id="adminDeployLocked" class="space-y-2">
-                  <button type="button" onclick="toggleAdminUnlockPrompt()"
-                    class="w-full px-3 py-2 rounded-lg bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-between gap-2 cursor-pointer transition shadow-2xs">
-                    <span>🔐 Copy nhanh HTML &amp; HTNV.gs</span>
-                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">Xác thực Admin</span>
-                  </button>
-
-                  <div id="adminUnlockFormWrap" class="hidden p-2.5 rounded-xl bg-white border border-emerald-200 space-y-2 shadow-xs">
-                    <div class="text-[11px] font-bold text-emerald-900">Nhập mật khẩu Admin để mở khóa copy mã nguồn:</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      <input id="adminUnlockUser" type="text" value="admin" autocomplete="off" placeholder="Tài khoản admin"
-                        class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-medium text-slate-800 bg-emerald-50/20 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500" />
-                      <input id="adminUnlockPass" type="password" autocomplete="off" placeholder="Mật khẩu Admin..."
-                        onkeydown="if(event.key==='Enter'){event.preventDefault();verifyAdminUnlock();}"
-                        class="px-2.5 py-1.5 rounded-lg border border-emerald-300 text-xs font-medium text-slate-800 bg-emerald-50/20 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500" />
-                    </div>
-                    <div id="adminUnlockError" class="hidden text-[11px] font-semibold text-rose-600"></div>
-                    <div class="flex items-center justify-end gap-1.5">
-                      <button type="button" onclick="toggleAdminUnlockPrompt(false)"
-                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold cursor-pointer">Hủy</button>
-                      <button id="btnVerifyAdminUnlock" type="button" onclick="verifyAdminUnlock()"
-                        class="px-3 py-1 rounded-lg btn-fresh-green text-white text-[11px] font-bold cursor-pointer">🔓 Mở khóa</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div id="adminDeployUnlocked" class="hidden p-2.5 rounded-xl bg-white border border-emerald-300 space-y-2 shadow-xs">
+                <div id="adminDeployUnlocked" class="p-2.5 rounded-xl bg-white border border-emerald-300 space-y-2 shadow-xs">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-extrabold text-emerald-800">🔓 Đã mở khóa Admin — Copy nhanh mã nguồn</span>
-                    <button type="button" onclick="lockAdminDeployBox()"
-                      class="px-2 py-0.5 rounded bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-[10px] font-bold cursor-pointer">🔒 Khóa lại</button>
+                    <span class="text-[11px] font-extrabold text-emerald-800">📋 Copy nhanh mã nguồn triển khai (Google Sites / Apps Script)</span>
                   </div>
                   <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="copyQuickHtmlSource()"
@@ -1066,6 +1072,20 @@
     let availableUnits = [];
     let branchUnitsCatalog = [];
     let cachedAdminUsers = [];
+    let cachedUserActivity = {};
+    let cachedLoginLogs = [];
+    let cachedServerNowMs = Date.now();
+    let adminActivityMode = "users";
+
+    function getShortDeviceLabel() {
+      const ua = navigator.userAgent || "";
+      if (/iphone/i.test(ua)) return "iPhone";
+      if (/ipad/i.test(ua)) return "iPad";
+      if (/android/i.test(ua)) return "Android";
+      if (/windows/i.test(ua)) return "Laptop Windows";
+      if (/macintosh|mac os/i.test(ua)) return "Mac";
+      return "Web";
+    }
     let currentTab = "lookup";
     let currentSummaryGroup = "xa";
     let currentOverdueMode = "QH";
@@ -1276,7 +1296,7 @@
       btn.textContent = "⏳ Đang xác thực...";
 
       try {
-        const res = await jsonpCall(url, { api: "login", u, p }, 15000);
+        const res = await jsonpCall(url, { api: "login", u, p, dev: getShortDeviceLabel() }, 15000);
         if (!res || res.status !== "ok" || !res.token) {
           throw new Error((res && res.message) || "Đăng nhập thất bại.");
         }
@@ -1313,6 +1333,11 @@
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
       document.getElementById("loginPassword").value = "";
+      const btn = document.getElementById("btnLoginSubmit");
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "🔐 Đăng nhập tra cứu";
+      }
       showToast("Đã đăng xuất an toàn.");
     }
 
@@ -1409,7 +1434,7 @@
       try {
         let meta = preloadedMeta;
         if (!meta || forceDownload) {
-          const metaRes = await jsonpCall(url, { api: "meta", tk: sessionState.token, unit: targetUnit }, 12000);
+          const metaRes = await jsonpCall(url, { api: "meta", tk: sessionState.token, unit: targetUnit, dev: getShortDeviceLabel() }, 12000);
           if (metaRes && metaRes.status === "auth_required") {
             handleLogout();
             showToast("Phiên đăng nhập đã hết hạn hoặc tài khoản đã bị khóa, vui lòng đăng nhập lại.");
@@ -2387,6 +2412,14 @@
         const lockBadge = !isActive
           ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">🔒 Đã khóa</span>`
           : "";
+        const act = cachedUserActivity[String(u.username || "").toLowerCase()];
+        const isOnlineNow = act && act.lastSeenMs && (cachedServerNowMs - act.lastSeenMs) <= 30 * 60 * 1000;
+        const onlineBadge = isOnlineNow
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">🟢 Đang online</span>`
+          : "";
+        const actLine = act && (act.lastLoginAt || act.lastSeenAt)
+          ? `🕒 Đăng nhập gần nhất: <strong>${escapeHtml(act.lastLoginAt || act.lastSeenAt)}</strong>${act.device ? " · " + escapeHtml(act.device) : ""}${act.loginCount ? " · " + act.loginCount + " lượt" : ""}`
+          : "";
         const contactTxt = [u.email ? `📧 ${u.email}` : "", u.phone ? `📱 ${u.phone}` : ""].filter(Boolean).join(" · ");
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
@@ -2396,9 +2429,11 @@
               <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
               <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${u.role === 'admin' ? 'Admin' : 'Cán bộ'}</span>
               ${ucBadge}
+              ${onlineBadge}
               ${lockBadge}
             </div>
             ${contactTxt ? `<div class="text-[10.5px] text-slate-500">${escapeHtml(contactTxt)}</div>` : ""}
+            ${actLine ? `<div class="text-[10.5px] text-teal-700">${actLine}</div>` : ""}
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
             <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
@@ -2435,9 +2470,13 @@
         }
         populateAdminUnitDropdown();
         cachedAdminUsers = res.users || [];
+        cachedUserActivity = res.userActivity || {};
+        cachedLoginLogs = Array.isArray(res.loginLogs) ? res.loginLogs : [];
+        cachedServerNowMs = Number(res.serverNowMs) || Date.now();
         renderAdminUsersList();
         renderAdminProvinceAccess();
         renderAdminPendingOtps(res.pendingOtps || []);
+        renderAdminLoginActivity();
         loadAdminDesktopLicenses();
       } catch (err) {
         box.innerHTML = `<div class="p-3 text-xs text-rose-700 font-semibold">❌ ${escapeHtml(err.message)}</div>`;
@@ -2738,6 +2777,105 @@
       }
     }
 
+    // ---- GIÁM SÁT & NHẬT KÝ CÁN BỘ ĐANG / ĐÃ ĐĂNG NHẬP ----
+    function setAdminActivityMode(mode) {
+      adminActivityMode = mode === "logs" ? "logs" : "users";
+      const bU = document.getElementById("btnActModeUsers");
+      const bL = document.getElementById("btnActModeLogs");
+      if (bU && bL) {
+        if (adminActivityMode === "users") {
+          bU.className = "px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-bold cursor-pointer";
+          bL.className = "px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 text-[11px] font-bold cursor-pointer";
+        } else {
+          bL.className = "px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-bold cursor-pointer";
+          bU.className = "px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-900 border border-teal-200 text-[11px] font-bold cursor-pointer";
+        }
+      }
+      renderAdminLoginActivity();
+    }
+
+    function renderAdminLoginActivity() {
+      const box = document.getElementById("adminLoginActivityList");
+      if (!box) return;
+      const nowMs = cachedServerNowMs || Date.now();
+      const onlineWindowMs = 30 * 60 * 1000;
+      const allAct = Object.values(cachedUserActivity || {});
+      const onlineCount = allAct.filter(a => a && a.lastSeenMs && (nowMs - a.lastSeenMs) <= onlineWindowMs).length;
+
+      const sOn = document.getElementById("statActOnline");
+      const sUs = document.getElementById("statActLoggedUsers");
+      const sLg = document.getElementById("statActTotalLogs");
+      if (sOn) sOn.textContent = String(onlineCount);
+      if (sUs) sUs.textContent = String(allAct.length);
+      if (sLg) sLg.textContent = String((cachedLoginLogs || []).length);
+
+      const q = normVn((document.getElementById("admActSearch")?.value) || "");
+
+      if (adminActivityMode === "logs") {
+        const logs = (cachedLoginLogs || []).filter(l => {
+          if (!q) return true;
+          return normVn(`${l.username} ${l.fullname} ${l.unitCode} ${l.time} ${l.device}`).includes(q);
+        });
+        if (logs.length === 0) {
+          box.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">Chưa có lượt đăng nhập nào được ghi nhận (hãy cập nhật Code.gs v2.6).</div>`;
+          return;
+        }
+        box.innerHTML = logs.map((l, idx) => `
+          <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs bg-white hover:bg-teal-50/40">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[10px] font-bold text-slate-400">#${idx + 1}</span>
+              <span class="font-mono font-extrabold text-teal-900">@${escapeHtml(l.username)}</span>
+              <span class="font-semibold text-slate-800">— ${escapeHtml(l.fullname || l.username)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(getUnitDisplayLabel(l.unitCode || '006310'))}</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${escapeHtml(l.device || 'Web')}</span>
+              <span class="font-mono font-extrabold text-sky-800">🕒 ${escapeHtml(l.time || '')}</span>
+            </div>
+          </div>
+        `).join("");
+        return;
+      }
+
+      // Mode: users (sắp xếp người mới hoạt động lên đầu)
+      const sorted = allAct
+        .filter(a => {
+          if (!q) return true;
+          return normVn(`${a.username} ${a.fullname} ${a.unitCode} ${a.lastLoginAt} ${a.lastSeenAt} ${a.device}`).includes(q);
+        })
+        .sort((a, b) => (b.lastSeenMs || b.lastLoginMs || 0) - (a.lastSeenMs || a.lastLoginMs || 0));
+
+      if (sorted.length === 0) {
+        box.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">Chưa có cán bộ nào đăng nhập được ghi nhận (hãy Deploy Code.gs v2.6 để bắt đầu thống kê).</div>`;
+        return;
+      }
+      box.innerHTML = sorted.map(a => {
+        const isOnline = a.lastSeenMs && (nowMs - a.lastSeenMs) <= onlineWindowMs;
+        const badge = isOnline
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">🟢 Đang hoạt động</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">⚪ Đã đăng nhập</span>`;
+        return `
+          <div class="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isOnline ? 'bg-emerald-50/35' : 'bg-white'}">
+            <div class="space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono font-extrabold text-slate-900">@${escapeHtml(a.username)}</span>
+                <span class="font-bold text-slate-700">— ${escapeHtml(a.fullname || a.username)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">${escapeHtml(getUnitDisplayLabel(a.unitCode || '006310'))}</span>
+                ${badge}
+              </div>
+              <div class="text-[11px] text-slate-600">
+                Đăng nhập gần nhất: <strong class="font-mono text-sky-900">${escapeHtml(a.lastLoginAt || '—')}</strong>
+                · Hoạt động cuối: <strong class="font-mono text-emerald-900">${escapeHtml(a.lastSeenAt || '—')}</strong>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${escapeHtml(a.device || 'Web')}</span>
+              <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-extrabold">${Number(a.loginCount) || 0} lượt</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
     // ---- MÃ OTP QUÊN MẬT KHẨU ĐANG CHỜ ----
     function renderAdminPendingOtps(otps) {
       const card = document.getElementById("adminPendingOtpCard");
@@ -2935,6 +3073,16 @@
 
     // ==================== BOOT ====================
     async function bootHtnvOnline() {
+      const btnLogin = document.getElementById("btnLoginSubmit");
+      if (btnLogin) {
+        btnLogin.disabled = false;
+        btnLogin.textContent = "🔐 Đăng nhập tra cứu";
+      }
+      const toast = document.getElementById("toastBox");
+      if (toast) toast.classList.add("hidden");
+      const errBox = document.getElementById("loginErrorBox");
+      if (errBox) errBox.classList.add("hidden");
+
       const savedUrl = localStorage.getItem(LS_API_URL_KEY) || DEFAULT_API_URL;
       const inp = document.getElementById("apiUrlInput");
       if (inp && savedUrl) inp.value = savedUrl;
@@ -3361,6 +3509,76 @@ function recordDesktopHeartbeat(unitCode, ver, pc) {
   } catch (e) {}
 }
 
+function getUserActivityObj() {
+  var raw = PropertiesService.getScriptProperties().getProperty("HTNV_USER_ACTIVITY_JSON");
+  if (raw) {
+    try { return JSON.parse(raw) || {}; } catch (e) {}
+  }
+  return {};
+}
+
+function getLoginLogsArray() {
+  var raw = PropertiesService.getScriptProperties().getProperty("HTNV_LOGIN_LOGS_JSON");
+  if (raw) {
+    try {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr;
+    } catch (e) {}
+  }
+  return [];
+}
+
+function recordUserActivity(userObj, deviceLabel, isLoginEvent) {
+  try {
+    if (!userObj || !userObj.username) return;
+    var uname = String(userObj.username).trim().toLowerCase();
+    var now = new Date();
+    var nowStr = Utilities.formatDate(now, "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
+    var nowMs = now.getTime();
+    var dev = String(deviceLabel || "").trim().substring(0, 40);
+
+    var props = PropertiesService.getScriptProperties();
+    var act = getUserActivityObj();
+    var cur = act[uname] || {
+      username: uname,
+      fullname: userObj.fullname || uname,
+      unitCode: userObj.unitCode || "",
+      loginCount: 0,
+      lastLoginAt: "",
+      lastLoginMs: 0,
+      lastSeenAt: "",
+      lastSeenMs: 0,
+      device: ""
+    };
+    cur.fullname = userObj.fullname || cur.fullname;
+    cur.unitCode = userObj.unitCode || cur.unitCode;
+    cur.lastSeenAt = nowStr;
+    cur.lastSeenMs = nowMs;
+    if (dev) cur.device = dev;
+    if (isLoginEvent) {
+      cur.loginCount = (Number(cur.loginCount) || 0) + 1;
+      cur.lastLoginAt = nowStr;
+      cur.lastLoginMs = nowMs;
+    }
+    act[uname] = cur;
+    props.setProperty("HTNV_USER_ACTIVITY_JSON", JSON.stringify(act));
+
+    if (isLoginEvent) {
+      var logs = getLoginLogsArray();
+      logs.unshift({
+        username: uname,
+        fullname: cur.fullname,
+        unitCode: cur.unitCode,
+        time: nowStr,
+        ts: nowMs,
+        device: cur.device || "Web"
+      });
+      if (logs.length > 80) logs = logs.slice(0, 80);
+      props.setProperty("HTNV_LOGIN_LOGS_JSON", JSON.stringify(logs));
+    }
+  } catch (e) {}
+}
+
 function doGet(e) {
   var p = (e && e.parameter) ? e.parameter : {};
   var cb = p.callback || "";
@@ -3458,6 +3676,7 @@ function doGet(e) {
       return outputJsonOrJsonp({ status: "error", message: "Sai tài khoản hoặc mật khẩu (hoặc tài khoản đã bị khoá)." }, cb);
     }
     var sess = createSessionForUser(matched);
+    recordUserActivity(sess.user, p.dev || "", true);
     var activeUnit = resolveAuthorizedUnit(sess.user, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
@@ -3473,6 +3692,7 @@ function doGet(e) {
   if (p.api === "meta") {
     var sMeta = verifySessionToken(p.tk);
     if (!sMeta) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    recordUserActivity(sMeta, p.dev || "", false);
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
@@ -3557,6 +3777,9 @@ function doGet(e) {
       status: "ok",
       users: list,
       pendingOtps: otpPending,
+      userActivity: getUserActivityObj(),
+      loginLogs: getLoginLogsArray(),
+      serverNowMs: Date.now(),
       branchUnits: getBranchUnitsList(),
       adminUnitCode: sList.unitCode
     }, cb);
@@ -4058,22 +4281,29 @@ function doPost(e) {
       clone.querySelectorAll("head style").forEach(st => {
         if (st.id !== "htnvMainStyle") st.remove();
       });
-      // Đưa giao diện trong bản copy về trạng thái sạch ban đầu (đang khóa Admin & ở màn hình đăng nhập)
+      // Đưa giao diện trong bản copy về trạng thái sạch ban đầu (không kẹt nút Đang xác thực / Toast / dữ liệu cũ)
       const ls = clone.querySelector("#loginScreen");
       const as = clone.querySelector("#appShell");
       if (ls) ls.classList.remove("hidden");
       if (as) as.classList.add("hidden");
+      const btnLogin = clone.querySelector("#btnLoginSubmit");
+      if (btnLogin) {
+        btnLogin.removeAttribute("disabled");
+        btnLogin.textContent = "🔐 Đăng nhập tra cứu";
+      }
+      const errBox = clone.querySelector("#loginErrorBox");
+      if (errBox) { errBox.classList.add("hidden"); errBox.textContent = ""; }
+      const toast = clone.querySelector("#toastBox");
+      if (toast) { toast.classList.add("hidden"); toast.textContent = ""; }
       const det = clone.querySelector("#loginConfigDetails");
       if (det) det.removeAttribute("open");
-      const locked = clone.querySelector("#adminDeployLocked");
-      const unlocked = clone.querySelector("#adminDeployUnlocked");
-      const uWrap = clone.querySelector("#adminUnlockFormWrap");
-      if (locked) locked.classList.remove("hidden");
-      if (unlocked) unlocked.classList.add("hidden");
-      if (uWrap) uWrap.classList.add("hidden");
-      ["loginUsername", "loginPassword", "adminUnlockPass", "apiUrlInput"].forEach(id => {
+      ["loginUsername", "loginPassword", "apiUrlInput", "admUser", "admName", "admPass", "admEmail", "admPhone"].forEach(id => {
         const el = clone.querySelector("#" + id);
         if (el) el.removeAttribute("value");
+      });
+      ["lookupList", "adminUsersList", "adminProvinceUsersList", "adminPendingOtpList", "adminLoginActivityList", "adminDesktopLicensesList"].forEach(id => {
+        const el = clone.querySelector("#" + id);
+        if (el) el.innerHTML = "";
       });
       const ed = clone.querySelector("#adminGsEditor");
       if (ed) ed.textContent = "";
