@@ -19,6 +19,10 @@
     window.chrome.webview = {
       postMessage: function (payload) {
         try {
+          if (payload && typeof payload === "object" && /^export.*pdf$/i.test(String(payload.type || ""))) {
+            window.print();
+            return;
+          }
           window.parent.postMessage({
             __htnvBridge: true,
             toolId: toolId,

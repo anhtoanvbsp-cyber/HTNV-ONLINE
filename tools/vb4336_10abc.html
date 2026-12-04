@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script>window.__HTNV_TOOL_ID = 'vb4336_10abc';</script>
+  <script src="./htnv-online-bridge.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biên bản họp Tổ TK&VV (Mẫu 10A, 10B, 10C/TD) — VB4336</title>
+<style>
+  :root {
+    --green: #006939;
+    --green-dark: #004f2a;
+    --green-soft: #ecfdf5;
+    --blue: #1d4ed8;
+    --slate-bg: #f1f5f9;
+    --border: #cbd5e1;
+    --ink: #0f172a;
+    --muted: #475569;
+    --red: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--slate-bg); color: var(--ink);
+    font-size: 13px;
+  }
+
+  /* Top toolbar styled like 02/TGTT */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: linear-gradient(90deg, #005c31 0%, #00743f 100%);
+    color: #fff;
+    padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+    flex-wrap: wrap;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand-title { font-weight: 700; font-size: 14.5px; letter-spacing: 0.2px; }
+  .brand-sub { font-size: 11.5px; opacity: 0.88; }
+
+  .template-tabs {
+    display: inline-flex; background: rgba(255,255,255,0.14);
+    border-radius: 8px; padding: 3px; gap: 3px;
+  }
+  .tab-btn {
+    border: none; background: transparent; color: #e2e8f0;
+    font-weight: 600; font-size: 12.5px; padding: 6px 13px;
+    border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .tab-btn.active { background: #fff; color: var(--green-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+
+  .topbar-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 6px; padding: 6px 12px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.15s;
+  }
+  .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+  .btn-light:hover { background: rgba(255,255,255,0.26); }
+  .btn-light.active-mode { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .btn-white { background: #fff; color: var(--green-dark); }
+  .btn-white:hover { background: #f0fdf4; }
+  .btn-pdf { background: #f59e0b; color: #1e293b; }
+  .btn-pdf:hover { background: #fbbf24; }
+  .btn-word { background: #2563eb; color: #fff; }
+  .btn-word:hover { background: #1d4ed8; }
+  .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 5px; }
+  .btn-outline { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+  .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover { background: var(--green-dark); }
+  .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+  .btn-danger:hover { background: #fecaca; }
+
+  /* Main split workspace (left form + right A4 live preview, identical to 02/TGTT) */
+  .workspace {
+    display: grid;
+    grid-template-columns: 455px 1fr;
+    height: calc(100vh - 52px);
+    overflow: hidden;
+  }
+
+  .sidebar {
+    background: #fff;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 11px;
+  }
+
+  .card {
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #ffffff;
+    overflow: visible;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+  }
+  .card-head {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 7px 11px;
+    font-weight: 700; font-size: 12.5px; color: var(--green-dark);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card-body { padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 11.5px; font-weight: 600; color: #334155; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid #cbd5e1; border-radius: 6px;
+    padding: 5px 8px; font-family: inherit; font-size: 12.5px; color: var(--ink);
+    background: #fff; outline: none; transition: border-color 0.12s, box-shadow 0.12s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,105,57,0.14);
+  }
+  .field textarea { resize: vertical; min-height: 54px; }
+
+  .oracle-bar {
+    background: var(--green-soft); border: 1px solid #bbf7d0; border-radius: 7px;
+    padding: 7px 9px; font-size: 11.8px; color: #166534;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+
+  /* Member picker table in sidebar */
+  .member-box {
+    border: 1px solid #cbd5e1; border-radius: 7px; overflow: hidden;
+    max-height: 235px; overflow-y: auto; background: #fff;
+  }
+  .member-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .member-table th {
+    position: sticky; top: 0; background: #f1f5f9; z-index: 2;
+    padding: 5px 4px; border-bottom: 1px solid #cbd5e1; text-align: center;
+    font-weight: 700; color: #334155; font-size: 11px;
+  }
+  .member-table th.left, .member-table td.left { text-align: left; padding-left: 6px; }
+  .member-table td { padding: 4px; border-bottom: 1px solid #f1f5f9; text-align: center; }
+  .member-table tr:hover td { background: #f8fafc; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .check-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 12px; cursor: pointer; background: #fff; user-select: none;
+  }
+  .check-pill input { width: auto; margin: 0; }
+
+  .sub-list-item {
+    border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px;
+    background: #f8fafc; display: flex; flex-direction: column; gap: 6px;
+  }
+
+  /* Right preview pane */
+  .preview-pane {
+    overflow-y: auto;
+    padding: 18px 24px 40px 24px;
+    background: #e2e8f0;
+  }
+  .paper-wrap {
+    width: 210mm;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
+  /* Exact A4 document sheet */
+  .a4-sheet {
+    background: #fff;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto 18px auto;
+    padding: 14mm 16mm 14mm 18mm;
+    box-shadow: 0 10px 26px rgba(15,23,42,0.16);
+    border-radius: 3px;
+    font-family: 'Times New Roman', Times, Georgia, serif;
+    font-size: 12.5pt;
+    line-height: 1.42;
+    color: #000;
+  }
+  .a4-sheet p { margin: 0 0 5pt 0; text-align: justify; }
+  .a4-sheet .no-indent { text-indent: 0; }
+  .a4-sheet .indent { text-indent: 24pt; }
+
+  .doc-header-grid {
+    display: grid;
+    grid-template-columns: 1fr 148px;
+    align-items: start;
+    gap: 8px;
+    margin-bottom: 8pt;
+  }
+  .national-motto { text-align: center; }
+  .national-motto .line1 { font-weight: bold; font-size: 12.2pt; text-transform: uppercase; }
+  .national-motto .line2 {
+    font-weight: bold; font-size: 12.5pt; display: inline-block;
+    border-bottom: 1px solid #000; padding-bottom: 2px;
+  }
+  .form-code-box {
+    border: none;
+    padding: 0;
+    font-size: 10pt;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .form-code-box .code-title { font-weight: bold; text-align: left; display: block; }
+
+  /* Bảng danh sách tổ viên Mẫu 10A không đóng khung ô, dùng dòng chấm điền tên */
+  .member-dots-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Times New Roman', Times, Georgia, serif;
+    font-size: 12pt;
+    margin: 4pt 0 8pt 0;
+    table-layout: fixed;
+  }
+  .member-dots-table td {
+    border: none;
+    padding: 2.5pt 4pt 2.5pt 0;
+    vertical-align: bottom;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  .member-dots-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .member-dots-table td.stt-dot { width: 26px; text-align: left; padding-right: 2pt; }
+  .member-dots-table td.name-dot { padding-right: 14pt; }
+  .member-dots-table td.name-dot-right { padding-right: 0; }
+  .dot-line-fill {
+    display: block;
+    width: 100%;
+    min-height: 15pt;
+    border-bottom: 1px dotted #333;
+    padding: 0 2pt 1pt 2pt;
+    line-height: 1.32;
+  }
+
+  .doc-title {
+    text-align: center;
+    margin: 6pt 0 10pt 0;
+  }
+  .doc-title .main { font-weight: bold; font-size: 14pt; text-transform: uppercase; }
+  .doc-title .sub { font-weight: bold; font-size: 12.5pt; margin-top: 2pt; }
+
+  .sec-title {
+    font-weight: bold; font-size: 12.5pt;
+    margin: 9pt 0 5pt 0;
+    page-break-after: avoid;
+  }
+
+  /* Tables inside A4 that expand smoothly when rows overflow */
+  .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Times New Roman', Times, Georgia, serif;
+    font-size: 11.8pt;
+    margin: 4pt 0 8pt 0;
+    table-layout: fixed;
+  }
+  .doc-table th, .doc-table td {
+    border: 1px solid #000;
+    padding: 3.5pt 5pt;
+    vertical-align: middle;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  .doc-table th { font-weight: bold; text-align: center; }
+  .doc-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .doc-table td.stt { text-align: center; width: 34px; }
+
+  /* Editable & dynamic fields styled like 02/TGTT */
+  .dyn {
+    display: inline;
+    min-width: 18px;
+    padding: 0 2px;
+    border-radius: 2px;
+    outline: none;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .red-mode .dyn {
+    color: var(--red);
+    font-weight: bold;
+    background: rgba(254, 226, 226, 0.48);
+    border-bottom: 1px dashed #ef4444;
+  }
+  .red-mode .dyn:focus { background: #fecaca; }
+  .print-mode .dyn {
+    color: #000;
+    font-weight: normal;
+    background: transparent;
+    border-bottom: none;
+    padding: 0;
+  }
+  .print-mode .dyn.bold-print { font-weight: bold; }
+
+  .chk-sym {
+    display: inline-block;
+    font-size: 13pt;
+    margin: 0 2px 0 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .red-mode .chk-sym { color: var(--red); font-weight: bold; }
+
+  .dotted-block {
+    min-height: 44pt;
+    border-bottom: 1px dotted #333;
+    white-space: pre-wrap;
+    word-break: break-word;
+    padding: 2pt 0;
+  }
+
+  .sig-table {
+    width: 100%; border-collapse: collapse; margin-top: 10pt;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .sig-table td {
+    border: none; text-align: center; vertical-align: top;
+    padding: 4pt 6pt; width: 33.33%;
+  }
+  .sig-table.cols-2 td { width: 50%; }
+  .sig-title { font-weight: bold; font-size: 11.8pt; text-transform: uppercase; }
+  .sig-note { font-style: italic; font-size: 10.8pt; }
+  .sig-space { height: 52pt; }
+  .sig-name { font-weight: bold; font-size: 11.8pt; }
+
+  .approval-box {
+    margin-top: 12pt;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .approval-title {
+    text-align: center; font-weight: bold; font-size: 12.5pt;
+    text-transform: uppercase; margin-bottom: 5pt;
+  }
+
+  .hidden { display: none !important; }
+
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+    .topbar, .sidebar { display: none !important; }
+    .workspace { display: block !important; height: auto !important; overflow: visible !important; }
+    .preview-pane { padding: 0 !important; background: #fff !important; overflow: visible !important; }
+    .paper-wrap { width: 100% !important; max-width: none !important; margin: 0 !important; }
+    .a4-sheet {
+      width: 100% !important; min-height: auto !important;
+      margin: 0 !important; padding: 13mm 15mm 13mm 18mm !important;
+      box-shadow: none !important; border-radius: 0 !important;
+    }
+    .dyn {
+      color: #000 !important; background: transparent !important;
+      border-bottom: none !important; padding: 0 !important;
+      font-weight: normal !important;
+    }
+    .dyn.bold-print { font-weight: bold !important; }
+    .chk-sym { color: #000 !important; }
+  }
+</style>
+</head>
+<body class="red-mode">
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div>
+      <div class="brand-title">BIÊN BẢN HỌP TỔ TK&VV · VB4336</div>
+      <div class="brand-sub">Gộp 3 mẫu 10A/TD, 10B/TD, 10C/TD · Giữ nguyên bố cục chuẩn · Tự giãn dòng thành viên</div>
+    </div>
+    <div class="template-tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tab10A" onclick="switchTemplate('10A')">Mẫu 10A/TD (Thành lập)</button>
+      <button type="button" class="tab-btn" id="tab10B" onclick="switchTemplate('10B')">Mẫu 10B/TD (Kết nạp / BQL)</button>
+      <button type="button" class="tab-btn" id="tab10C" onclick="switchTemplate('10C')">Mẫu 10C/TD (Họp thường kỳ)</button>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" class="btn btn-light active-mode" id="btnToggleMode" onclick="toggleColorMode()">Chế độ kiểm tra (Đỏ)</button>
+    <button type="button" class="btn btn-pdf hidden" id="btnExport10CPdf" onclick="export10CPdf()">In / Xuất PDF 10C chuẩn</button>
+    <button type="button" class="btn btn-white" id="btnPrint" onclick="printDocument()">In biên bản (A4)</button>
+    <button type="button" class="btn btn-word" onclick="exportWord()">Tải Word (.doc)</button>
+  </div>
+</div>
+
+<div class="workspace">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <!-- 1. Oracle Tổ TK&VV -->
+    <div class="card">
+      <div class="card-head">
+        <span>1. Chọn Tổ TK&VV từ dữ liệu HTNV (Oracle)</span>
+        <button type="button" class="btn btn-sm btn-green" onclick="requestReloadGroups()">Nạp lại</button>
+      </div>
+      <div class="card-body">
+        <div class="oracle-bar" id="oracleStatus">Đang kết nối dữ liệu PGD / Tổ TK&VV từ HTNV…</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Phòng giao dịch</label>
+            <select id="selUnit" onchange="onUnitChanged()"></select>
+          </div>
+          <div class="field">
+            <label>Ngày số liệu tổ viên</label>
+            <input type="date" id="inpSnapshotDate" onchange="onSnapshotChanged()">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Điểm giao dịch</label>
+            <select id="selPoint" onchange="onPointChanged()"></select>
+          </div>
+          <div class="field">
+            <label>Tổ TK&VV</label>
+            <select id="selGroup" onchange="onGroupChanged()"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Thời gian & Địa điểm (bố trí khoa học) -->
+    <div class="card">
+      <div class="card-head"><span>2. Thời gian, địa điểm &amp; thông số cuộc họp</span></div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="field">
+            <label>Ngày họp</label>
+            <input type="date" id="inpMeetingDate" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Giờ bắt đầu</label>
+            <input type="time" id="inpStartTime" value="08:00" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Giờ kết thúc</label>
+            <input type="time" id="inpEndTime" value="09:30" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Thôn / Bản</label>
+            <input type="text" id="inpThon" placeholder="VD: Bản Pú Hồng" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Xã / Thị trấn</label>
+            <input type="text" id="inpXa" placeholder="VD: Pú Hồng" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Tỉnh / TP</label>
+            <input type="text" id="inpTinh" value="Điện Biên" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Tổ chức Hội</label>
+            <input type="text" id="inpHoi" placeholder="Hội Phụ nữ / Nông dân…" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Tổng tổ viên</label>
+            <input type="number" id="inpTotalMembers" min="0" value="0" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Tán thành (SL)</label>
+            <input type="number" id="inpVoteYes" min="0" placeholder="Tự theo dự họp" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="field only-10B only-10C hidden" id="wrapVeViec">
+          <label>Về việc (tiêu đề cuộc họp)</label>
+          <input type="text" id="inpVeViec" value="Kết nạp tổ viên và kiện toàn Ban quản lý Tổ TK&VV" oninput="renderAll()">
+        </div>
+        <div class="only-10C hidden" id="wrap10CMode">
+          <div class="field">
+            <label>Hình thức họp (Mẫu 10C)</label>
+            <div class="pill-row">
+              <label class="check-pill"><input type="checkbox" id="chkDirect" checked onchange="renderAll()"> Trực tiếp</label>
+              <label class="check-pill"><input type="checkbox" id="chkOnline" onchange="renderAll()"> Trực tuyến</label>
+              <label class="check-pill"><input type="checkbox" id="chkHybrid" onchange="renderAll()"> Kết hợp</label>
+            </div>
+          </div>
+          <div class="field" style="margin-top:6px;">
+            <label>Thông qua ứng dụng (nếu họp trực tuyến)</label>
+            <input type="text" id="inpMeetingApp" placeholder="VD: Zalo / Zoom / Google Meet…" oninput="renderAll()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Chức danh & Thành phần ký -->
+    <div class="card">
+      <div class="card-head"><span>3. Chức danh, chủ trì, thư ký &amp; chứng kiến</span></div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="field">
+            <label>Chủ trì (Họ và tên)</label>
+            <input type="text" id="inpChuTri" placeholder="Họ tên người chủ trì" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Chức vụ chủ trì</label>
+            <input type="text" id="inpChuTriChucVu" value="Tổ trưởng" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Thư ký (Họ và tên)</label>
+            <input type="text" id="inpThuKy" placeholder="Họ tên thư ký / Tổ phó" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Trưởng thôn chứng kiến</label>
+            <input type="text" id="inpTruongThon" placeholder="Họ tên Trưởng thôn" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="grid-2 only-10C hidden">
+          <div class="field">
+            <label>Đại diện Hội chứng kiến (10C)</label>
+            <input type="text" id="inpDaiDienHoi" placeholder="Họ tên đại diện Hội" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Chức vụ đại diện Hội</label>
+            <input type="text" id="inpDaiDienHoiChucVu" value="Chủ tịch" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="grid-2 only-10A only-10B">
+          <div class="field">
+            <label>Bầu Tổ trưởng</label>
+            <input type="text" id="inpBauToTruong" placeholder="Họ tên Tổ trưởng mới" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Bầu Tổ phó</label>
+            <input type="text" id="inpBauToPho" placeholder="Họ tên Tổ phó mới" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="grid-3 only-10A">
+          <div class="field">
+            <label>Ngày họp định kỳ</label>
+            <input type="text" id="inpNgayHopDinhKy" value="15" placeholder="VD: 15" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Mức TK tối thiểu (đ)</label>
+            <input type="text" id="inpMucTk" value="50.000" placeholder="50.000" oninput="renderAll()">
+          </div>
+          <div class="field">
+            <label>Kể từ tháng/năm</label>
+            <input type="text" id="inpTkTuThang" placeholder="12/2026" oninput="renderAll()">
+          </div>
+        </div>
+        <div class="field only-10A only-10B">
+          <label>Ngày UBND cấp xã phê duyệt</label>
+          <input type="date" id="inpApprovalDate" oninput="renderAll()">
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Nhặt thành viên từ Tổ TK&VV -->
+    <div class="card">
+      <div class="card-head">
+        <span id="memberCardTitle">4. Nhặt thành viên Tổ TK&VV dự họp</span>
+        <span id="memberCountBadge" style="font-size:11.5px;color:#0369a1;">0 chọn</span>
+      </div>
+      <div class="card-body">
+        <div class="grid-2">
+          <input type="text" id="inpMemberSearch" placeholder="Tìm nhanh tên tổ viên…" oninput="renderMemberPicker()" style="border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:12px;">
+          <div style="display:flex;gap:4px;justify-content:flex-end;">
+            <button type="button" class="btn btn-sm btn-outline" onclick="selectAllAttendees(true)">Chọn tất cả</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="selectAllAttendees(false)">Bỏ chọn</button>
+          </div>
+        </div>
+        <div class="member-box">
+          <table class="member-table">
+            <thead>
+              <tr>
+                <th style="width:28px;">STT</th>
+                <th class="left">Họ và tên tổ viên</th>
+                <th style="width:42px;" title="Tham dự họp / Đưa vào DS">Dự họp</th>
+                <th style="width:46px;" class="col-add hidden" title="Kết nạp mới">Kết nạp</th>
+                <th style="width:48px;" class="col-rem hidden" title="Cho ra khỏi Tổ">Ra Tổ</th>
+              </tr>
+            </thead>
+            <tbody id="memberPickerBody">
+              <tr><td colspan="5" style="color:#64748b;padding:12px;">Chưa có danh sách tổ viên từ Oracle. Bạn có thể chọn Tổ ở mục 1 hoặc nhập tay bên dưới.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="field">
+          <label id="lblManualAttendees">Nhập thêm họ tên dự họp / tổ viên (mỗi người 1 dòng)</label>
+          <textarea id="inpManualAttendees" placeholder="Nguyễn Văn A&#10;Trần Thị B" oninput="renderAll()"></textarea>
+        </div>
+        <div class="field only-10B only-10C hidden">
+          <label>Nhập thêm tổ viên kết nạp mới (mỗi người 1 dòng)</label>
+          <textarea id="inpManualAdded" placeholder="Họ tên tổ viên kết nạp mới…" oninput="renderAll()"></textarea>
+        </div>
+        <div class="field only-10C hidden">
+          <label>Nhập thêm tổ viên cho ra khỏi Tổ (mỗi người 1 dòng)</label>
+          <textarea id="inpManualRemoved" placeholder="Họ tên tổ viên cho ra khỏi Tổ…" oninput="renderAll()"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5B. Nội dung riêng Mẫu 10B -->
+    <div class="card only-10B hidden">
+      <div class="card-head">
+        <span>5. Lý do &amp; Bầu thay đổi Ban quản lý (10B)</span>
+        <button type="button" class="btn btn-sm btn-green" onclick="addBqlChangeRow()">+ Thêm dòng</button>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>1. Lý do tổ chức cuộc họp</label>
+          <textarea id="inp10BLyDo" placeholder="VD: Kết nạp bổ sung tổ viên mới có nhu cầu vay vốn và kiện toàn nhân sự Ban quản lý Tổ TK&VV." oninput="renderAll()"></textarea>
+        </div>
+        <div id="bqlChangeList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+
+    <!-- 5C. Đề nghị vay vốn & Nội dung khác (Mẫu 10C) -->
+    <div class="card only-10C hidden">
+      <div class="card-head">
+        <span>5. Danh sách đề nghị vay vốn &amp; Nội dung khác (10C)</span>
+        <button type="button" class="btn btn-sm btn-green" onclick="addLoanRow()">+ Thêm hộ vay</button>
+      </div>
+      <div class="card-body">
+        <div id="loanList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div class="field">
+          <label>3. Nội dung khác (nếu có)</label>
+          <textarea id="inp10CKhac" placeholder="Ghi nội dung thảo luận khác (nếu có)…" oninput="renderAll()"></textarea>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT LIVE A4 PREVIEW -->
+  <main class="preview-pane">
+    <div class="paper-wrap">
+      <div id="docPreview" class="a4-sheet"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+let currentTemplate = '10A';
+let isRedMode = true;
+let oracleMembers = []; // { id, name, duNo, duGui, attend, add, remove }
+let bqlChanges = [
+  { newName: '', role: 'Tổ trưởng', replaceName: '' },
+  { newName: '', role: 'Tổ phó', replaceName: '' }
+];
+let loanRequests = [
+  { customerName: '', loanProgram: '', requestedAmount: '', purpose: '', requestedTermMonths: '' }
+];
+
+// Default dates
+(function initDefaults() {
+  const today = new Date();
+  const iso = today.toISOString().slice(0, 10);
+  document.getElementById('inpMeetingDate').value = iso;
+  document.getElementById('inpApprovalDate').value = iso;
+  document.getElementById('inpSnapshotDate').value = iso;
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  document.getElementById('inpTkTuThang').value = `${mm}/${today.getFullYear()}`;
+  renderBqlChangeInputs();
+  renderLoanInputs();
+  switchTemplate('10A');
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', onHostMessage);
+    const savedUnit = localStorage.getItem('htnv_10abc_preferred_unit') || '';
+    postHost({ type: 'init', preferredUnit: savedUnit });
+  } else {
+    document.getElementById('oracleStatus').textContent = 'Chế độ xem độc lập (nhập tay trực tiếp).';
+  }
+})();
+
+function postHost(payload) {
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(payload);
+  }
+}
+
+function onHostMessage(evt) {
+  const msg = evt.data;
+  if (!msg || !msg.type) return;
+  if (msg.type === 'status') {
+    document.getElementById('oracleStatus').textContent = msg.text || '';
+  } else if (msg.type === 'units') {
+    fillSelect('selUnit', msg.items || []);
+    if (msg.selectedCode) document.getElementById('selUnit').value = msg.selectedCode;
+    if (msg.latestDate) document.getElementById('inpSnapshotDate').value = msg.latestDate;
+  } else if (msg.type === 'points') {
+    fillSelect('selPoint', msg.items || []);
+  } else if (msg.type === 'groups') {
+    fillSelect('selGroup', msg.items || []);
+  } else if (msg.type === 'groupDetails') {
+    if (msg.leader) {
+      setIfNotFocused('inpChuTri', msg.leader);
+      setIfNotFocused('inpBauToTruong', msg.leader);
+    }
+    if (msg.association) setIfNotFocused('inpHoi', msg.association);
+    if (msg.village) setIfNotFocused('inpThon', msg.village);
+    if (msg.commune) setIfNotFocused('inpXa', msg.commune);
+    oracleMembers = (msg.members || []).map((m, idx) => ({
+      id: m.id || String(idx + 1),
+      name: m.name || '',
+      duNo: m.duNo || '',
+      duGui: m.duGui || '',
+      attend: true,
+      add: false,
+      remove: false
+    }));
+    document.getElementById('inpTotalMembers').value = oracleMembers.length;
+    renderMemberPicker();
+    renderAll();
+  } else if (msg.type === 'pdfExported') {
+    document.getElementById('oracleStatus').textContent = msg.text || 'Đã xuất PDF 10C thành công.';
+  } else if (msg.type === 'error') {
+    document.getElementById('oracleStatus').textContent = 'Lưu ý: ' + (msg.text || 'Không nạp được dữ liệu Oracle.');
+  }
+}
+
+function setIfNotFocused(id, val) {
+  const el = document.getElementById(id);
+  if (el && document.activeElement !== el && val) el.value = val;
+}
+
+function fillSelect(id, items) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = '';
+  items.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.code ?? '';
+    opt.textContent = item.name ?? '';
+    sel.appendChild(opt);
+  });
+}
+
+function requestReloadGroups() {
+  postHost({
+    type: 'loadPoints',
+    unitCode: document.getElementById('selUnit').value,
+    snapshotDate: document.getElementById('inpSnapshotDate').value
+  });
+}
+function onUnitChanged() {
+  const unitCode = document.getElementById('selUnit').value;
+  if (unitCode) localStorage.setItem('htnv_10abc_preferred_unit', unitCode);
+  postHost({
+    type: 'loadPoints',
+    unitCode,
+    snapshotDate: document.getElementById('inpSnapshotDate').value
+  });
+}
+function onSnapshotChanged() {
+  postHost({
+    type: 'loadPoints',
+    unitCode: document.getElementById('selUnit').value,
+    snapshotDate: document.getElementById('inpSnapshotDate').value
+  });
+}
+function onPointChanged() {
+  postHost({
+    type: 'loadGroups',
+    unitCode: document.getElementById('selUnit').value,
+    pointCode: document.getElementById('selPoint').value,
+    snapshotDate: document.getElementById('inpSnapshotDate').value
+  });
+}
+function onGroupChanged() {
+  postHost({
+    type: 'loadMembers',
+    unitCode: document.getElementById('selUnit').value,
+    groupCode: document.getElementById('selGroup').value,
+    snapshotDate: document.getElementById('inpSnapshotDate').value
+  });
+}
+
+function switchTemplate(tpl) {
+  currentTemplate = tpl;
+  ['10A', '10B', '10C'].forEach(t => {
+    document.getElementById('tab' + t).classList.toggle('active', t === tpl);
+  });
+  document.querySelectorAll('.only-10A, .only-10B, .only-10C').forEach(el => {
+    const show = el.classList.contains('only-' + tpl);
+    el.classList.toggle('hidden', !show);
+  });
+  document.getElementById('btnExport10CPdf').classList.toggle('hidden', tpl !== '10C');
+  document.querySelectorAll('.col-add').forEach(el => el.classList.toggle('hidden', tpl === '10A'));
+  document.querySelectorAll('.col-rem').forEach(el => el.classList.toggle('hidden', tpl !== '10C'));
+
+  if (tpl === '10B' && !document.getElementById('inpVeViec').dataset.userEdited) {
+    document.getElementById('inpVeViec').value = 'Kết nạp tổ viên và bầu thay đổi thành viên Ban quản lý Tổ TK&VV';
+  } else if (tpl === '10C' && !document.getElementById('inpVeViec').dataset.userEdited) {
+    document.getElementById('inpVeViec').value = 'Họp định kỳ Tổ Tiết kiệm và vay vốn';
+  }
+  if (tpl === '10A') {
+    document.getElementById('memberCardTitle').textContent = '4. Nhặt thành viên đưa vào DS tổ viên (10A)';
+  } else if (tpl === '10B') {
+    document.getElementById('memberCardTitle').textContent = '4. Nhặt tổ viên dự họp / kết nạp (10B)';
+  } else {
+    document.getElementById('memberCardTitle').textContent = '4. Nhặt tổ viên dự họp / kết nạp / ra Tổ (10C)';
+  }
+  renderMemberPicker();
+  renderAll();
+}
+
+document.getElementById('inpVeViec').addEventListener('input', e => {
+  e.target.dataset.userEdited = '1';
+});
+
+function toggleColorMode() {
+  isRedMode = !isRedMode;
+  document.body.classList.toggle('red-mode', isRedMode);
+  document.body.classList.toggle('print-mode', !isRedMode);
+  const btn = document.getElementById('btnToggleMode');
+  btn.textContent = isRedMode ? 'Chế độ kiểm tra (Đỏ)' : 'Chế độ in (Đen)';
+  btn.classList.toggle('active-mode', isRedMode);
+}
+
+function selectAllAttendees(val) {
+  oracleMembers.forEach(m => m.attend = val);
+  renderMemberPicker();
+  renderAll();
+}
+
+function renderMemberPicker() {
+  const tbody = document.getElementById('memberPickerBody');
+  const q = (document.getElementById('inpMemberSearch').value || '').trim().toLowerCase();
+  const showAdd = currentTemplate !== '10A';
+  const showRem = currentTemplate === '10C';
+
+  if (oracleMembers.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;padding:12px;">Chưa có danh sách tổ viên từ Oracle. Hãy chọn Tổ ở mục 1 hoặc nhập tay ở ô bên dưới.</td></tr>';
+    updateMemberBadge();
+    return;
+  }
+
+  let html = '';
+  oracleMembers.forEach((m, i) => {
+    if (q && !m.name.toLowerCase().includes(q)) return;
+    html += `<tr>
+      <td>${i + 1}</td>
+      <td class="left">${esc(m.name)}</td>
+      <td><input type="checkbox" ${m.attend ? 'checked' : ''} onchange="toggleMember(${i},'attend',this.checked)"></td>
+      ${showAdd ? `<td><input type="checkbox" ${m.add ? 'checked' : ''} onchange="toggleMember(${i},'add',this.checked)"></td>` : ''}
+      ${showRem ? `<td><input type="checkbox" ${m.remove ? 'checked' : ''} onchange="toggleMember(${i},'remove',this.checked)"></td>` : ''}
+    </tr>`;
+  });
+  tbody.innerHTML = html || '<tr><td colspan="5" style="color:#64748b;padding:10px;">Không có tổ viên khớp từ khóa tìm kiếm.</td></tr>';
+  updateMemberBadge();
+}
+
+function toggleMember(idx, field, checked) {
+  const m = oracleMembers[idx];
+  if (!m) return;
+  m[field] = checked;
+  if (field === 'add' && checked) m.remove = false;
+  if (field === 'remove' && checked) m.add = false;
+  renderMemberPicker();
+  renderAll();
+}
+
+function updateMemberBadge() {
+  const att = getAttendeeList().length;
+  const add = getAddedList().length;
+  const rem = getRemovedList().length;
+  let txt = `${att} dự họp`;
+  if (currentTemplate !== '10A') txt += ` · ${add} kết nạp`;
+  if (currentTemplate === '10C') txt += ` · ${rem} ra Tổ`;
+  document.getElementById('memberCountBadge').textContent = txt;
+}
+
+function parseLines(text) {
+  return (text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+function dedupe(arr) {
+  const seen = new Set();
+  const out = [];
+  for (const s of arr) {
+    const k = s.toLowerCase();
+    if (!seen.has(k)) { seen.add(k); out.push(s); }
+  }
+  return out;
+}
+function getAttendeeList() {
+  return dedupe([
+    ...oracleMembers.filter(m => m.attend).map(m => m.name),
+    ...parseLines(document.getElementById('inpManualAttendees').value)
+  ]);
+}
+function getAddedList() {
+  return dedupe([
+    ...oracleMembers.filter(m => m.add).map(m => m.name),
+    ...parseLines(document.getElementById('inpManualAdded').value)
+  ]);
+}
+function getRemovedList() {
+  return dedupe([
+    ...oracleMembers.filter(m => m.remove).map(m => m.name),
+    ...parseLines(document.getElementById('inpManualRemoved').value)
+  ]);
+}
+
+// 10B BQL change rows
+function addBqlChangeRow() {
+  bqlChanges.push({ newName: '', role: '', replaceName: '' });
+  renderBqlChangeInputs();
+  renderAll();
+}
+function removeBqlChangeRow(idx) {
+  if (bqlChanges.length <= 1) return;
+  bqlChanges.splice(idx, 1);
+  renderBqlChangeInputs();
+  renderAll();
+}
+function renderBqlChangeInputs() {
+  const wrap = document.getElementById('bqlChangeList');
+  wrap.innerHTML = bqlChanges.map((item, idx) => `
+    <div class="sub-list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:11.5px;color:#334155;">Nhân sự BQL mới #${idx + 1}</strong>
+        ${bqlChanges.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" onclick="removeBqlChangeRow(${idx})">Xóa</button>` : ''}
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Ông (Bà) mới</label><input type="text" value="${escAttr(item.newName)}" oninput="bqlChanges[${idx}].newName=this.value;renderAll()"></div>
+        <div class="field"><label>Chức vụ</label><input type="text" value="${escAttr(item.role)}" oninput="bqlChanges[${idx}].role=this.value;renderAll()"></div>
+      </div>
+      <div class="field"><label>Thay Ông (Bà)</label><input type="text" value="${escAttr(item.replaceName)}" oninput="bqlChanges[${idx}].replaceName=this.value;renderAll()"></div>
+    </div>
+  `).join('');
+}
+
+// 10C Loan request rows
+function addLoanRow() {
+  loanRequests.push({ customerName: '', loanProgram: '', requestedAmount: '', purpose: '', requestedTermMonths: '' });
+  renderLoanInputs();
+  renderAll();
+}
+function removeLoanRow(idx) {
+  if (loanRequests.length <= 1) return;
+  loanRequests.splice(idx, 1);
+  renderLoanInputs();
+  renderAll();
+}
+function renderLoanInputs() {
+  const wrap = document.getElementById('loanList');
+  wrap.innerHTML = loanRequests.map((item, idx) => `
+    <div class="sub-list-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:11.5px;color:#334155;">Đề nghị vay vốn #${idx + 1}</strong>
+        ${loanRequests.length > 1 ? `<button type="button" class="btn btn-sm btn-danger" onclick="removeLoanRow(${idx})">Xóa</button>` : ''}
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Họ và tên</label><input type="text" list="memberDatalist" value="${escAttr(item.customerName)}" oninput="loanRequests[${idx}].customerName=this.value;renderAll()"></div>
+        <div class="field"><label>Chương trình vay</label><input type="text" value="${escAttr(item.loanProgram)}" placeholder="Hộ nghèo / GQVL / NS&VSMT…" oninput="loanRequests[${idx}].loanProgram=this.value;renderAll()"></div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>Số tiền (tr.đ)</label><input type="text" value="${escAttr(item.requestedAmount)}" placeholder="50" oninput="loanRequests[${idx}].requestedAmount=this.value;renderAll()"></div>
+        <div class="field"><label>Thời hạn (tháng)</label><input type="text" value="${escAttr(item.requestedTermMonths)}" placeholder="60" oninput="loanRequests[${idx}].requestedTermMonths=this.value;renderAll()"></div>
+        <div class="field"><label>Mục đích vay</label><input type="text" value="${escAttr(item.purpose)}" placeholder="Chăn nuôi…" oninput="loanRequests[${idx}].purpose=this.value;renderAll()"></div>
+      </div>
+    </div>
+  `).join('');
+  let dl = document.getElementById('memberDatalist');
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'memberDatalist'; document.body.appendChild(dl); }
+  dl.innerHTML = oracleMembers.map(m => `<option value="${escAttr(m.name)}">`).join('');
+}
+
+function getDateParts(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { d: '.....', m: '.....', y: '........' };
+  const [y, m, d] = iso.split('-');
+  return { d, m, y };
+}
+function getTimeParts(t) {
+  if (!t || !t.includes(':')) return { h: '....', m: '....' };
+  const [h, m] = t.split(':');
+  return { h, m };
+}
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function escAttr(s) {
+  return esc(s).replace(/"/g, '&quot;');
+}
+function dyn(val, fallback = '....................', boldPrint = false) {
+  const text = (val !== null && val !== undefined && String(val).trim() !== '') ? String(val).trim() : fallback;
+  return `<span class="dyn${boldPrint ? ' bold-print' : ''}" contenteditable="true">${esc(text)}</span>`;
+}
+
+function renderAll() {
+  updateMemberBadge();
+  const container = document.getElementById('docPreview');
+  if (currentTemplate === '10A') container.innerHTML = buildHtml10A();
+  else if (currentTemplate === '10B') container.innerHTML = buildHtml10B();
+  else container.innerHTML = buildHtml10C();
+}
+
+function collectCommon() {
+  const md = getDateParts(document.getElementById('inpMeetingDate').value);
+  const ad = getDateParts(document.getElementById('inpApprovalDate').value);
+  const st = getTimeParts(document.getElementById('inpStartTime').value);
+  const et = getTimeParts(document.getElementById('inpEndTime').value);
+  const attendees = getAttendeeList();
+  const added = getAddedList();
+  const removed = getRemovedList();
+  const totalInput = parseInt(document.getElementById('inpTotalMembers').value, 10) || 0;
+  const totalMembers = Math.max(totalInput, attendees.length);
+  const voteInput = document.getElementById('inpVoteYes').value.trim();
+  const voteYes = voteInput !== '' ? voteInput : (attendees.length > 0 ? String(attendees.length) : '......');
+  const attendCount = attendees.length > 0 ? String(attendees.length) : '......';
+  const totalStr = totalMembers > 0 ? String(totalMembers) : '......';
+  const afterCount = totalMembers > 0 ? Math.max(0, totalMembers + added.length - removed.length) : (added.length > 0 ? added.length : 0);
+
+  return {
+    md, ad, st, et,
+    thon: document.getElementById('inpThon').value.trim(),
+    xa: document.getElementById('inpXa').value.trim(),
+    tinh: document.getElementById('inpTinh').value.trim(),
+    hoi: document.getElementById('inpHoi').value.trim(),
+    veViec: document.getElementById('inpVeViec').value.trim(),
+    chuTri: document.getElementById('inpChuTri').value.trim(),
+    chuTriChucVu: document.getElementById('inpChuTriChucVu').value.trim(),
+    thuKy: document.getElementById('inpThuKy').value.trim(),
+    truongThon: document.getElementById('inpTruongThon').value.trim(),
+    daiDienHoi: document.getElementById('inpDaiDienHoi').value.trim(),
+    daiDienHoiChucVu: document.getElementById('inpDaiDienHoiChucVu').value.trim(),
+    bauToTruong: document.getElementById('inpBauToTruong').value.trim(),
+    bauToPho: document.getElementById('inpBauToPho').value.trim(),
+    ngayHopDinhKy: document.getElementById('inpNgayHopDinhKy').value.trim(),
+    mucTk: document.getElementById('inpMucTk').value.trim(),
+    tkTuThang: document.getElementById('inpTkTuThang').value.trim(),
+    attendees, added, removed,
+    attendCount, totalStr, voteYes, afterCount,
+    totalMembers
+  };
+}
+
+function stripPrefix(val, patterns) {
+  let s = (val || '').trim();
+  for (const p of patterns) {
+    const m = s.match(p);
+    if (m) { s = s.slice(m[0].length).trim(); break; }
+  }
+  return s;
+}
+
+function buildHtml10A() {
+  const c = collectCommon();
+  const tkParts = c.tkTuThang.includes('/') ? c.tkTuThang.split('/') : ['.....', '........'];
+  const thonClean = stripPrefix(c.thon, [/^thôn\s+/i, /^bản\s+/i, /^tổ\s+dân\s+phố\s+/i]);
+  const xaClean = stripPrefix(c.xa, [/^xã\s+/i, /^phường\s+/i, /^thị\s+trấn\s+/i]);
+  const tinhClean = stripPrefix(c.tinh, [/^tỉnh\s+/i, /^thành\s+phố\s+/i]);
+  const hoiClean = stripPrefix(c.hoi, [/^hội\s+/i]);
+  // Danh sách tổ viên không đóng ô: 2 cột đánh số + dòng chấm điền tên, tự giãn dòng khi > 38 tổ viên
+  const list = c.attendees;
+  const totalRows = Math.max(20, Math.ceil((list.length + 2) / 2));
+  let rowsHtml = '';
+  for (let i = 0; i < totalRows; i++) {
+    const leftIdx = i;
+    const rightIdx = totalRows + i;
+    const leftName = list[leftIdx] || '';
+    if (i === totalRows - 1) {
+      rowsHtml += `<tr>
+        <td class="stt-dot">${leftIdx + 1}.</td>
+        <td class="name-dot"><span class="dot-line-fill">${dyn(leftName, '')}</span></td>
+        <td colspan="2" style="font-weight:bold;padding-top:4pt;text-align:left;">Tổng số: ${dyn(list.length > 0 ? String(list.length) : '', '............', true)} tổ viên</td>
+      </tr>`;
+    } else {
+      const rightName = list[rightIdx] || '';
+      rowsHtml += `<tr>
+        <td class="stt-dot">${leftIdx + 1}.</td>
+        <td class="name-dot"><span class="dot-line-fill">${dyn(leftName, '')}</span></td>
+        <td class="stt-dot">${rightIdx + 1}.</td>
+        <td class="name-dot-right"><span class="dot-line-fill">${dyn(rightName, '')}</span></td>
+      </tr>`;
+    }
+  }
+
+  return `
+  <div class="doc-header-grid">
+    <div class="national-motto">
+      <div class="line1">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+      <div class="line2">Độc lập - Tự do - Hạnh phúc</div>
+    </div>
+    <div class="form-code-box">
+      <span class="code-title">Mẫu số: 10A/TD</span>
+      Lập 02 liên:<br>
+      - 01 liên lưu NH<br>
+      - 01 liên lưu Tổ
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <div class="main">BIÊN BẢN HỌP</div>
+    <div class="sub">Về việc thành lập Tổ Tiết kiệm và vay vốn</div>
+  </div>
+
+  <p class="no-indent"><b>Thời gian bắt đầu:</b> ${dyn(c.st.h, '....')} giờ ${dyn(c.st.m, '....')}, ngày ${dyn(c.md.d, '....')}/${dyn(c.md.m, '....')}/${dyn(c.md.y, '........')}</p>
+  <p class="no-indent"><b>Địa điểm:</b> Thôn ${dyn(thonClean, '....................')}, xã ${dyn(xaClean, '....................')}, tỉnh ${dyn(tinhClean, '....................')}</p>
+  <p class="no-indent"><b>Thành phần tham dự:</b></p>
+  <p class="no-indent">- ${dyn(c.attendCount, '......')} người là đại diện hộ gia đình cùng cư trú tại địa bàn thôn ${dyn(thonClean, '....................')}, xã ${dyn(xaClean, '....................')}, tỉnh ${dyn(tinhClean, '....................')}</p>
+  <p class="no-indent">- Ông (Bà) ${dyn(c.truongThon, '....................................')} là Trưởng thôn, chứng kiến cuộc họp</p>
+  <p class="no-indent"><b>Chủ trì:</b> Ông (Bà) ${dyn(c.chuTri, '............................')} &nbsp;&nbsp; Chức vụ: ${dyn(c.chuTriChucVu, '....................')} &nbsp; Hội ${dyn(hoiClean, '....................')}</p>
+  <p class="no-indent"><b>Thư ký:</b> Ông (Bà) ${dyn(c.thuKy, '........................................')} &nbsp;&nbsp; là đại diện hộ gia đình.</p>
+
+  <p class="no-indent"><b>Nội dung cuộc họp:</b></p>
+  <p class="indent">Các đại diện hộ gia đình và cá nhân trực tiếp thuộc đối tượng vay vốn tự nguyện họp để thành lập Tổ Tiết kiệm và vay vốn (TK&amp;VV) theo quy định tại Quyết định số 70/QĐ-HĐQT ngày 27/8/2026 của Hội đồng quản trị Ngân hàng Chính sách xã hội (NHCSXH) về Quy chế hoạt động Tổ TK&amp;VV. Sau khi thảo luận, các thành viên dự họp thống nhất các nội dung sau:</p>
+
+  <div class="sec-title">I. DANH SÁCH TỔ VIÊN</div>
+  <table class="member-dots-table">
+    <tbody>${rowsHtml}</tbody>
+  </table>
+
+  <div class="sec-title">II. QUY ƯỚC HOẠT ĐỘNG CỦA TỔ TK&amp;VV</div>
+  <p class="indent">1. Tổ TK&amp;VV là tập hợp hộ nghèo và các đối tượng chính sách khác theo quy định của pháp luật, có nhu cầu vay vốn, thực hành tiết kiệm và tham gia hoạt động khác do NHCSXH cung cấp.</p>
+  <p class="indent">2. Tổ TK&amp;VV hoạt động theo nguyên tắc tập thể, biểu quyết theo đa số dưới sự điều hành của Ban quản lý Tổ. Tổ họp định kỳ hằng tháng (quý) vào ngày ${dyn(c.ngayHopDinhKy, '......')} hoặc đột xuất để giải quyết công việc phát sinh (nếu có). Nội dung họp Tổ do Tổ trưởng chuẩn bị và thống nhất trong Ban quản lý Tổ.</p>
+  <p class="indent">3. Cuộc họp Tổ khi có các nội dung biểu quyết thì phải có sự tham gia chứng kiến của đại diện tổ chức chính trị - xã hội nhận ủy thác cấp xã và Trưởng thôn/Tổ trưởng Tổ dân phố, đồng thời phải có trên 1/2 số tổ viên của Tổ tham gia họp và có trên 2/3 số tổ viên tham gia họp biểu quyết tán thành mới có giá trị thực hiện.</p>
+  <p class="indent">Các nội dung họp Tổ phải biểu quyết bao gồm: Thành lập Tổ; bầu, thay đổi Tổ trưởng hoặc Tổ phó; sửa đổi Quy ước hoạt động của Tổ; kết nạp tổ viên; bình xét cho vay; bắt buộc tổ viên ra khỏi Tổ khi không thực hiện đúng Quy ước hoạt động của Tổ. Nội dung cuộc họp Tổ được lập thành biên bản và được thông qua trước khi kết thúc cuộc họp.</p>
+  <p class="indent">4. Điều hành hoạt động của Tổ là Ban quản lý Tổ do các tổ viên trong Tổ bầu chọn. Ban quản lý Tổ gồm Tổ trưởng và Tổ phó, đáp ứng các tiêu chuẩn quy định tại khoản 2 Điều 8 Quyết định số 70/QĐ-HĐQT.</p>
+  <p class="indent">Ban quản lý Tổ phối hợp, giám sát lẫn nhau để điều hành hoạt động của Tổ thực hiện nhiệm vụ quy định tại Quy chế hoạt động Tổ và Quy ước hoạt động được Tổ thông qua, thực hiện các nội dung công việc theo hợp đồng ủy nhiệm ký với NHCSXH. Trong đó, nhiệm vụ cụ thể như sau:</p>
+  <p class="indent">a) Tổ trưởng chịu trách nhiệm điều hành hoạt động của Tổ theo Quy ước hoạt động của Tổ và thực hiện nhiệm vụ, trách nhiệm của Ban quản lý Tổ; triệu tập và chủ trì các cuộc họp; ký hợp đồng ủy nhiệm với NHCSXH; giao dịch với NHCSXH và tham gia họp giao ban tại điểm giao dịch; có trách nhiệm thanh toán số tiền hoa hồng được NHCSXH chi trả cho thành viên Ban quản lý Tổ theo thống nhất trong Ban quản lý Tổ.</p>
+  <p class="indent">b) Tổ phó ghi chép biên bản các cuộc họp; giúp việc cho Tổ trưởng, điều hành và giải quyết các công việc của Tổ khi được Tổ trưởng phân công; thay mặt Tổ trưởng giao dịch với NHCSXH và tham gia họp giao ban tại điểm giao dịch khi Tổ trưởng vắng mặt.</p>
+  <p class="indent">5. Các tổ viên trong Tổ cam kết thực hiện tốt các nội dung sau:</p>
+  <p class="indent">a) Tham gia đầy đủ và biểu quyết tại các cuộc họp Tổ; tham dự các lớp tập huấn chuyển giao công nghệ, khuyến nông, khuyến lâm, khuyến ngư, tiêu thụ sản phẩm,... để nâng cao trình độ sản xuất kinh doanh.</p>
+  <p class="indent">b) Sử dụng vốn vay đúng mục đích đề nghị vay, có hiệu quả. Có nghĩa vụ trả nợ (gốc, lãi) đầy đủ, đúng kỳ hạn đã thoả thuận với NHCSXH.</p>
+  <p class="indent">c) Thực hành tiết kiệm và gửi vào NHCSXH theo định kỳ hằng tháng với mức tối thiểu là ${dyn(c.mucTk, '................')} đồng/tổ viên kể từ tháng ${dyn(tkParts[0], '....')}/${dyn(tkParts[1], '........')} hoặc khi Tổ họp thống nhất thay đổi. Trường hợp tổ viên gặp khó khăn không thực hiện được theo mức tối thiểu thì thực hiện theo nhu cầu và khả năng thực tế.</p>
+  <p class="indent">d) Mỗi tổ viên cam kết tương trợ giúp đỡ nhau, trao đổi kinh nghiệm trong sản xuất, kinh doanh và đời sống; có trách nhiệm giám sát lẫn nhau trong việc vay vốn, sử dụng vốn vay, trả nợ (gốc, lãi) NHCSXH và thực hiện nghiêm túc Quy ước hoạt động của Tổ.</p>
+  <p class="indent">đ) Trường hợp Ban quản lý Tổ được NHCSXH ủy nhiệm thu tiền lãi, tiền gửi của các tổ viên, toàn bộ tổ viên trong Tổ hoàn toàn nhất trí để Ban quản lý Tổ thu tiền để nộp cho NHCSXH. Riêng việc trả nợ gốc, tổ viên phải thực hiện trả nợ gốc trực tiếp cho Ngân hàng tại điểm giao dịch hoặc trụ sở NHCSXH nơi cho vay; hoặc trả nợ gốc bằng chuyển khoản vào tài khoản thanh toán của tổ viên mở tại NHCSXH để Ngân hàng thu nợ theo quy định.</p>
+  <p class="indent">Mỗi lần nộp tiền cho Tổ trưởng, tổ viên ký vào Bảng kê thu tiền ngay khi nộp tiền cho Tổ trưởng; đồng thời, nhận lại Biên lai thu tiền, tiến hành kiểm tra, đối chiếu về số tiền gốc, số tiền lãi còn nợ, số dư tài khoản Tổ viên đã được in trên Biên lai và thông báo cho NHCSXH nếu có chênh lệch.</p>
+  <p class="indent">e) Trường hợp Ban quản lý Tổ không được NHCSXH ủy nhiệm thu tiền lãi, tiền gửi của các tổ viên, toàn bộ tổ viên có trách nhiệm chuyển khoản, nộp tiền vào tài khoản thanh toán của tổ viên mở tại NHCSXH nơi cho vay, bảo đảm số dư trước ngày đến hạn để Ngân hàng thu nợ theo quy định và đối chiếu kết quả giao dịch, thông báo nợ đến hạn kỳ tiếp theo do NHCSXH gửi đến.</p>
+  <p class="indent">g) Tổ viên phải lưu giữ đầy đủ các loại sổ sách, giấy tờ sau:</p>
+  <p class="no-indent" style="padding-left:20pt;">- Sổ vay vốn/Hợp đồng tín dụng.</p>
+  <p class="no-indent" style="padding-left:20pt;">- Biên lai thu tiền có chữ ký của Tổ trưởng (người thu tiền) để làm cơ sở chứng minh cho số tiền đã nộp (trường hợp nộp tiền cho Ban quản lý Tổ).</p>
+  <p class="no-indent" style="padding-left:20pt;">- Cài đặt ứng dụng do NHCSXH cung cấp để theo dõi biến động số dư tiền gửi, tiền vay, kết quả giao dịch trong kỳ và nợ đến hạn kỳ tiếp theo được Ngân hàng gửi đến.</p>
+
+  <div class="sec-title">III. BẦU BAN QUẢN LÝ CỦA TỔ TK&amp;VV</div>
+  <p class="indent">1. Các tổ viên dự họp thống nhất bầu Ban quản lý Tổ gồm các Ông (Bà) có tên dưới đây:</p>
+  <p class="no-indent" style="padding-left:20pt;">a) Ông (Bà) ${dyn(c.bauToTruong, '....................................................', true)} &nbsp; Chức vụ: <b>Tổ trưởng</b>;</p>
+  <p class="no-indent" style="padding-left:20pt;">b) Ông (Bà) ${dyn(c.bauToPho, '....................................................', true)} &nbsp; Chức vụ: <b>Tổ phó</b>.</p>
+  <p class="indent">2. Ban quản lý Tổ thực hiện nhiệm vụ, quyền hạn của mình theo quy định tại Quyết định số 70/QĐ-HĐQT và các quy định liên quan của NHCSXH.</p>
+
+  <div class="sec-title">IV. KẾT QUẢ BIỂU QUYẾT</div>
+  <p class="indent">${dyn(c.voteYes, '......')}/${dyn(c.attendCount, '......')} tổ viên của Tổ tham dự họp biểu quyết tán thành các nội dung: Danh sách tổ viên, Quy ước hoạt động của Tổ TK&amp;VV và Bầu Ban quản lý Tổ TK&amp;VV.</p>
+  <p class="indent">Biên bản này được lập thành 02 bản, được các tổ viên trong Tổ hoàn toàn nhất trí thông qua. Đề nghị UBND cấp xã chấp thuận hoạt động của Tổ TK&amp;VV tại địa phương.</p>
+  <p class="indent">Cuộc họp kết thúc vào ${dyn(c.et.h, '....')} giờ ${dyn(c.et.m, '....')}, ngày ${dyn(c.md.d, '....')}/${dyn(c.md.m, '....')}/${dyn(c.md.y, '........')}/.</p>
+
+  <table class="sig-table">
+    <tr>
+      <td><div class="sig-title">THƯ KÝ</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.thuKy, '', true)}</div></td>
+      <td><div class="sig-title">TRƯỞNG THÔN</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.truongThon, '', true)}</div></td>
+      <td><div class="sig-title">CHỦ TRÌ</div><div class="sig-note">(Ký tên, đóng dấu)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.chuTri, '', true)}</div></td>
+    </tr>
+  </table>
+
+  <div class="approval-box">
+    <div class="approval-title">PHÊ DUYỆT CỦA ỦY BAN NHÂN DÂN CẤP XÃ</div>
+    <p class="indent">Chấp thuận cho Tổ TK&amp;VV tại thôn ${dyn(thonClean, '..........................')}, xã ${dyn(xaClean, '..........................')}, tỉnh ${dyn(tinhClean, '......................')} do Ông (Bà) ${dyn(c.bauToTruong, '......................................', true)} làm Tổ trưởng và Ông (Bà) ${dyn(c.bauToPho, '......................................', true)} làm Tổ phó được thành lập, hoạt động theo Quy ước của Tổ đề ra và chịu trách nhiệm trước pháp luật về hoạt động của Tổ TK&amp;VV.</p>
+    <table class="sig-table cols-2">
+      <tr>
+        <td></td>
+        <td>
+          <div style="font-style:italic;margin-bottom:3pt;">Ngày ${dyn(c.ad.d, '....')} tháng ${dyn(c.ad.m, '....')} năm ${dyn(c.ad.y, '........')}</div>
+          <div class="sig-title">UBND CẤP XÃ</div>
+          <div class="sig-note">(Ký tên, đóng dấu)</div>
+          <div class="sig-space"></div>
+        </td>
+      </tr>
+    </table>
+  </div>`;
+}
+
+function buildHtml10B() {
+  const c = collectCommon();
+  const lyDo = document.getElementById('inp10BLyDo').value.trim();
+  const added = c.added.length > 0 ? c.added : ['', ''];
+  const addedLinesHtml = added.map(name =>
+    `<p class="no-indent" style="padding-left:20pt;">- Ông (Bà): ${dyn(name, '..................................................................................', true)}</p>`
+  ).join('');
+
+  const bqlList = bqlChanges.length > 0 ? bqlChanges : [{ newName: '', role: '', replaceName: '' }];
+  const bqlHtml = bqlList.map(b => `
+    <p class="no-indent" style="padding-left:20pt;">- Ông (Bà) ${dyn(b.newName, '....................................', true)} &nbsp;&nbsp; Chức vụ: ${dyn(b.role, '........................')}</p>
+    <p class="no-indent" style="padding-left:28pt;">thay Ông (Bà): ${dyn(b.replaceName, '..........................................................................')}</p>
+  `).join('');
+
+  const bql1 = bqlChanges[0] || {};
+  const bql2 = bqlChanges[1] || {};
+  const leaderName = c.bauToTruong || bql1.newName || '';
+  const deputyName = c.bauToPho || bql2.newName || '';
+
+  return `
+  <div class="doc-header-grid">
+    <div class="national-motto">
+      <div class="line1">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+      <div class="line2">Độc lập - Tự do - Hạnh phúc</div>
+    </div>
+    <div class="form-code-box">
+      <span class="code-title">Mẫu số: 10B/TD</span>
+      Lập 02 liên:<br>
+      - 01 liên lưu NH<br>
+      - 01 liên lưu Tổ
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <div class="main">BIÊN BẢN HỌP</div>
+    <div class="sub">Về việc ${dyn(c.veViec, '......................................................................', true)}</div>
+  </div>
+
+  <p class="no-indent"><b>Thời gian bắt đầu:</b> ${dyn(c.st.h, '....')} giờ ${dyn(c.st.m, '....')}, ngày ${dyn(c.md.d, '....')}/${dyn(c.md.m, '....')}/${dyn(c.md.y, '........')}</p>
+  <p class="no-indent"><b>Địa điểm:</b> Thôn ${dyn(c.thon, '....................')}, xã ${dyn(c.xa, '....................')}, tỉnh ${dyn(c.tinh, '....................')}</p>
+  <p class="no-indent"><b>Thành phần tham dự:</b></p>
+  <p class="no-indent">- ${dyn(c.attendCount, '......')}/${dyn(c.totalStr, '......')} tổ viên Tổ Tiết kiệm và vay vốn (TK&amp;VV) tại thôn ${dyn(c.thon, '..........................')} thuộc Hội ${dyn(c.hoi, '..............................')}</p>
+  <p class="no-indent">- Ông (bà) ${dyn(c.truongThon, '........................................')} là Trưởng thôn, chứng kiến cuộc họp.</p>
+  <p class="no-indent"><b>Chủ trì:</b> Ông (bà) ${dyn(c.chuTri, '............................')} &nbsp; chức vụ ${dyn(c.chuTriChucVu, '....................')} &nbsp; Hội ${dyn(c.hoi, '....................')}</p>
+  <p class="no-indent"><b>Thư ký:</b> Ông (bà) ${dyn(c.thuKy, '....................................................')}</p>
+
+  <p class="no-indent"><b>Nội dung cuộc họp:</b></p>
+  <p class="no-indent"><b>1. Chủ trì cuộc họp tuyên bố lý do tổ chức cuộc họp</b></p>
+  <div class="dotted-block">${dyn(lyDo, '................................................................................................................................................................')}</div>
+
+  <p class="no-indent" style="margin-top:6pt;"><b>2. Sau khi thảo luận, các tổ viên trong Tổ TK&amp;VV thống nhất:</b></p>
+  <p class="no-indent" style="padding-left:12pt;"><b>a) Kết nạp các Ông (Bà) có tên sau là tổ viên của Tổ TK&amp;VV:</b></p>
+  ${addedLinesHtml}
+  <p class="no-indent" style="padding-left:20pt;">- Tổng số tổ viên của tổ sau kỳ họp là: ${dyn(c.afterCount > 0 ? String(c.afterCount) : '', '..........', true)} tổ viên.</p>
+
+  <p class="no-indent" style="padding-left:12pt;"><b>b) Bầu thành viên mới tham gia Ban quản lý Tổ</b></p>
+  ${bqlHtml}
+
+  <p class="no-indent"><b>3. Kết quả biểu quyết:</b> ${dyn(c.voteYes, '......')}/${dyn(c.attendCount, '......')} tổ viên của Tổ tham dự họp biểu quyết tán thành các nội dung kết nạp tổ viên; bầu tham gia Ban quản lý Tổ và giữ chức vụ Tổ trưởng đối với Ông (Bà) ${dyn(leaderName, '..............................', true)}, giữ chức vụ Tổ phó đối với Ông (Bà) ${dyn(deputyName, '..............................', true)}.</p>
+  <p class="indent">Ban quản lý Tổ TK&amp;VV thực hiện nhiệm vụ, quyền hạn của mình theo quy định tại Quyết định số 70/QĐ-HĐQT ngày 27/8/2026 của Hội đồng quản trị NHCSXH về Quy chế hoạt động của Tổ TK&amp;VV và các quy định liên quan của NHCSXH.</p>
+  <p class="indent">Biên bản này được lập thành 02 bản, được các tổ viên trong Tổ hoàn toàn nhất trí thông qua. Đề nghị UBND cấp xã chấp thuận cho Ban quản lý Tổ TK&amp;VV được tiếp tục quản lý hoạt động của Tổ.</p>
+  <p class="indent">Cuộc họp kết thúc vào ${dyn(c.et.h, '....')} giờ ${dyn(c.et.m, '....')}, ngày ${dyn(c.md.d, '....')}/${dyn(c.md.m, '....')}/${dyn(c.md.y, '........')}/.</p>
+
+  <table class="sig-table">
+    <tr>
+      <td><div class="sig-title">THƯ KÝ</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.thuKy, '', true)}</div></td>
+      <td><div class="sig-title">TRƯỞNG THÔN</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.truongThon, '', true)}</div></td>
+      <td><div class="sig-title">CHỦ TRÌ</div><div class="sig-note">(Ký tên, đóng dấu)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.chuTri, '', true)}</div></td>
+    </tr>
+  </table>
+
+  <div class="approval-box">
+    <div class="approval-title">PHÊ DUYỆT CỦA UỶ BAN NHÂN DÂN CẤP XÃ</div>
+    <p class="indent">Chấp thuận kết quả cuộc họp bầu thay đổi thành viên Ban Quản lý Tổ của Tổ TK&amp;VV tại thôn ${dyn(c.thon, '..........................')}, do Hội ${dyn(c.hoi, '..........................')} quản lý, bầu Ông (Bà) ${dyn(leaderName, '................................', true)} giữ chức vụ ${dyn(bql1.role || 'Tổ trưởng', '................')} và Ông (Bà) ${dyn(deputyName, '................................', true)} chức vụ ${dyn(bql2.role || 'Tổ phó', '................')} theo Quy ước của Tổ đề ra và chịu trách nhiệm trước pháp luật về hoạt động của Tổ TK&amp;VV./.</p>
+    <table class="sig-table cols-2">
+      <tr>
+        <td></td>
+        <td>
+          <div style="font-style:italic;margin-bottom:3pt;">Ngày ${dyn(c.ad.d, '....')} tháng ${dyn(c.ad.m, '....')} năm ${dyn(c.ad.y, '........')}</div>
+          <div class="sig-title">UBND CẤP XÃ</div>
+          <div class="sig-note">(Ký tên, đóng dấu)</div>
+          <div class="sig-space"></div>
+        </td>
+      </tr>
+    </table>
+  </div>`;
+}
+
+function buildHtml10C() {
+  const c = collectCommon();
+  const direct = document.getElementById('chkDirect').checked;
+  const online = document.getElementById('chkOnline').checked;
+  const hybrid = document.getElementById('chkHybrid').checked;
+  const appName = document.getElementById('inpMeetingApp').value.trim();
+  const otherNotes = document.getElementById('inp10CKhac').value.trim();
+
+  // Dynamic rows for Added / Removed members (min 5 rows, expands automatically!)
+  const memRows = Math.max(5, c.added.length, c.removed.length);
+  let memHtml = '';
+  for (let i = 0; i < memRows; i++) {
+    memHtml += `<tr>
+      <td class="stt">${i + 1}</td>
+      <td>${dyn(c.added[i] || '', '')}</td>
+      <td class="stt">${i + 1}</td>
+      <td>${dyn(c.removed[i] || '', '')}</td>
+    </tr>`;
+  }
+
+  // Dynamic rows for Loan Requests (min 8 rows, expands automatically!)
+  const validLoans = loanRequests.filter(r => r.customerName || r.loanProgram || r.requestedAmount || r.purpose || r.requestedTermMonths);
+  const loanRows = Math.max(8, validLoans.length);
+  let loanHtml = '';
+  for (let i = 0; i < loanRows; i++) {
+    const r = validLoans[i] || {};
+    loanHtml += `<tr>
+      <td class="stt">${i + 1}</td>
+      <td>${dyn(r.customerName || '', '')}</td>
+      <td>${dyn(r.loanProgram || '', '')}</td>
+      <td style="text-align:right;">${dyn(r.requestedAmount || '', '')}</td>
+      <td>${dyn(r.purpose || '', '')}</td>
+      <td style="text-align:center;">${dyn(r.requestedTermMonths || '', '')}</td>
+    </tr>`;
+  }
+
+  return `
+  <div class="doc-header-grid">
+    <div class="national-motto">
+      <div class="line1">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+      <div class="line2">Độc lập - Tự do - Hạnh phúc</div>
+    </div>
+    <div class="form-code-box" style="text-align:center;">
+      <span class="code-title">Mẫu số: 10C/TD</span>
+      <i>(đóng thành quyển)</i>
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <div class="main">BIÊN BẢN HỌP</div>
+    <div class="sub">Về việc ${dyn(c.veViec, '......................................................................', true)}</div>
+  </div>
+
+  <p class="no-indent"><b>Thời gian bắt đầu:</b> ${dyn(c.st.h, '....')} giờ ${dyn(c.st.m, '....')}, ngày ${dyn(c.md.d, '....')}/${dyn(c.md.m, '....')}/${dyn(c.md.y, '........')}</p>
+  <p class="no-indent"><b>Địa điểm:</b> Thôn ${dyn(c.thon, '....................')}, xã ${dyn(c.xa, '....................')}, tỉnh ${dyn(c.tinh, '....................')}</p>
+  <p class="no-indent"><b>Hình thức họp:</b>
+    <span class="chk-sym" onclick="document.getElementById('chkDirect').click()">${direct ? '☑' : '☐'}</span> Trực tiếp
+    <span class="chk-sym" onclick="document.getElementById('chkOnline').click()">${online ? '☑' : '☐'}</span> Trực tuyến
+    <span class="chk-sym" onclick="document.getElementById('chkHybrid').click()">${hybrid ? '☑' : '☐'}</span> Trực tiếp kết hợp trực tuyến.
+  </p>
+  <p class="no-indent" style="padding-left:28pt;">Thông qua ứng dụng: ${dyn(appName, '................................................................')}</p>
+
+  <p class="no-indent"><b>Thành phần tham dự:</b></p>
+  <p class="no-indent">- Chủ trì: Ông (bà) ${dyn(c.chuTri, '....................................')} &nbsp;&nbsp; Chức vụ: <b>Tổ trưởng</b>.</p>
+  <p class="no-indent">- Thư ký: Ông (bà) ${dyn(c.thuKy, '....................................')} &nbsp;&nbsp; Chức vụ: <b>Tổ phó</b>.</p>
+  <p class="no-indent">- ${dyn(c.attendCount, '......')}/${dyn(c.totalStr, '......')} tổ viên thuộc Tổ TK&amp;VV.</p>
+  <p class="no-indent">- Ông (bà) ${dyn(c.truongThon, '....................................')} là Trưởng thôn chứng kiến cuộc họp.</p>
+  <p class="no-indent">- Ông (bà) ${dyn(c.daiDienHoi, '............................')} Chức vụ ${dyn(c.daiDienHoiChucVu, '..................')} Hội ${dyn(c.hoi, '....................')} chứng kiến cuộc họp.</p>
+
+  <p class="no-indent"><b>Nội dung cuộc họp:</b></p>
+  <p class="no-indent"><b>1. Thống nhất danh sách tổ viên được kết nạp, tổ viên cho ra khỏi Tổ</b></p>
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th style="width:34px;">I</th>
+        <th>Tổ viên được kết nạp</th>
+        <th style="width:34px;">II</th>
+        <th>Tổ viên cho ra khỏi Tổ</th>
+      </tr>
+    </thead>
+    <tbody>${memHtml}</tbody>
+  </table>
+  <p class="no-indent">Tổng số tổ viên sau khi kết nạp, cho ra khỏi Tổ: ${dyn(c.afterCount > 0 ? String(c.afterCount) : '', '............', true)} tổ viên.</p>
+
+  <p class="no-indent" style="margin-top:6pt;"><b>2. Thống nhất danh sách tổ viên đề nghị vay vốn NHCSXH</b></p>
+  <div style="text-align:right;font-style:italic;font-size:11pt;margin-bottom:2pt;">Đơn vị tính: triệu đồng</div>
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th style="width:32px;">Stt</th>
+        <th style="width:21%;">Họ và tên</th>
+        <th style="width:19%;">Chương trình vay</th>
+        <th style="width:15%;">Số tiền đề nghị cho vay</th>
+        <th style="width:24%;">Mục đích sử dụng vốn vay</th>
+        <th style="width:13%;">Thời hạn đề nghị cho vay (tháng)</th>
+      </tr>
+    </thead>
+    <tbody>${loanHtml}</tbody>
+  </table>
+
+  <p class="no-indent"><b>3. Nội dung khác (nếu có)</b></p>
+  <div class="dotted-block">${dyn(otherNotes, '................................................................................................................................................................')}</div>
+
+  <p class="no-indent" style="margin-top:6pt;"><b>4. Kết quả biểu quyết</b></p>
+  <p class="indent">${dyn(c.voteYes, '......')}/${dyn(c.attendCount, '......')} tổ viên của Tổ tham dự họp biểu quyết tán thành thông qua các nội dung nêu trên.</p>
+  <p class="indent">Nội dung biên bản được các tổ viên và thành phần tham dự cuộc họp hoàn toàn nhất trí thông qua.</p>
+  <p class="indent">Cuộc họp kết thúc vào lúc ${dyn(c.et.h, '....')} giờ ${dyn(c.et.m, '....')} ngày ${dyn(c.md.d, '....')}/${dyn(c.md.m, '....')}/${dyn(c.md.y, '........')}</p>
+
+  <table class="sig-table cols-2">
+    <tr>
+      <td><div class="sig-title">THƯ KÝ</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.thuKy, '', true)}</div></td>
+      <td><div class="sig-title">CHỦ TRÌ</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.chuTri, '', true)}</div></td>
+    </tr>
+    <tr>
+      <td><div class="sig-title">TỔ CHỨC CT-XH CẤP XÃ</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.daiDienHoi, '', true)}</div></td>
+      <td><div class="sig-title">TRƯỞNG THÔN</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div><div class="sig-name">${dyn(c.truongThon, '', true)}</div></td>
+    </tr>
+  </table>`;
+}
+
+function printDocument() {
+  const wasRed = isRedMode;
+  if (wasRed) toggleColorMode();
+  setTimeout(() => {
+    window.print();
+    if (wasRed) toggleColorMode();
+  }, 60);
+}
+
+function export10CPdf() {
+  const c = collectCommon();
+  const unitSel = document.getElementById('selUnit');
+  const pointSel = document.getElementById('selPoint');
+  const groupSel = document.getElementById('selGroup');
+  const locParts = [c.thon ? `Thôn ${c.thon}` : '', c.xa ? `Xã ${c.xa}` : '', c.tinh ? `Tỉnh ${c.tinh}` : ''].filter(Boolean);
+  postHost({
+    type: 'export10CPdf',
+    data: {
+      unitName: unitSel.options[unitSel.selectedIndex]?.text || '',
+      pointName: pointSel.options[pointSel.selectedIndex]?.text || '',
+      groupCode: groupSel.value || '',
+      groupName: groupSel.options[groupSel.selectedIndex]?.text || '',
+      totalGroupMembers: c.totalMembers,
+      associationName: c.hoi,
+      location: locParts.join(', '),
+      snapshotDate: document.getElementById('inpSnapshotDate').value,
+      meetingDate: document.getElementById('inpMeetingDate').value,
+      startTime: document.getElementById('inpStartTime').value,
+      endTime: document.getElementById('inpEndTime').value,
+      groupLeader: c.chuTri,
+      secretary: c.thuKy,
+      villageWitness: c.truongThon,
+      associationWitness: c.daiDienHoi,
+      chairRole: c.chuTriChucVu,
+      electedLeader: c.bauToTruong,
+      electedDeputy: c.bauToPho,
+      attendees: c.attendees,
+      addedMembers: c.added,
+      removedMembers: c.removed,
+      loanRequests: loanRequests.filter(r => r.customerName || r.loanProgram || r.requestedAmount || r.purpose || r.requestedTermMonths)
+    }
+  });
+}
+
+function exportWord() {
+  const clone = document.getElementById('docPreview').cloneNode(true);
+  clone.querySelectorAll('.dyn').forEach(el => {
+    el.removeAttribute('contenteditable');
+    el.style.color = '#000';
+    el.style.background = 'none';
+    el.style.borderBottom = 'none';
+  });
+  const html = `<!DOCTYPE html><html><head>
+  <script>window.__HTNV_TOOL_ID = 'vb4336_10abc';</script>
+  <script src="./htnv-online-bridge.js"></script><meta charset="utf-8"><style>
+    @page { size: A4; margin: 15mm 16mm; }
+    body { font-family: 'Times New Roman', serif; font-size: 12.5pt; line-height: 1.4; color: #000; }
+    p { margin: 0 0 5pt 0; text-align: justify; }
+    .indent { text-indent: 24pt; }
+    .doc-header-grid { width: 100%; }
+    .national-motto { text-align: center; font-weight: bold; }
+    .doc-title { text-align: center; margin: 8pt 0; font-weight: bold; }
+    .doc-title .main { font-size: 14pt; text-transform: uppercase; }
+    .sec-title { font-weight: bold; margin: 8pt 0 4pt 0; }
+    table.doc-table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt 0; }
+    table.doc-table th, table.doc-table td { border: 1px solid #000; padding: 4pt; }
+    table.member-dots-table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt 0; }
+    table.member-dots-table td { border: none; padding: 2.5pt 4pt 2.5pt 0; vertical-align: bottom; }
+    .dot-line-fill { display: block; border-bottom: 1px dotted #333; padding-bottom: 1pt; }
+    table.sig-table { width: 100%; border-collapse: collapse; margin-top: 12pt; }
+    table.sig-table td { border: none; text-align: center; vertical-align: top; padding: 4pt; }
+    .sig-title { font-weight: bold; }
+    .sig-note { font-style: italic; font-size: 11pt; }
+    .sig-space { height: 48pt; }
+    .approval-title { text-align: center; font-weight: bold; margin: 12pt 0 6pt 0; }
+  </style></head><body>${clone.innerHTML}</body></html>`;
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const dateTag = (document.getElementById('inpMeetingDate').value || 'ngay').replace(/-/g, '');
+  a.download = `BienBanHop_${currentTemplate}_TD_${dateTag}.doc`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+</script>
+</body>
+</html>

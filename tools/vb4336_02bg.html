@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script>window.__HTNV_TOOL_ID = 'vb4336_02bg';</script>
+  <script src="./htnv-online-bridge.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mẫu 02/BG · Biên bản bàn giao kiêm đối chiếu số dư tiền vay, tiền gửi — VB4336</title>
+<style>
+  :root {
+    --green: #006939;
+    --green-dark: #004f2a;
+    --green-soft: #ecfdf5;
+    --blue: #1d4ed8;
+    --slate-bg: #f1f5f9;
+    --border: #cbd5e1;
+    --ink: #0f172a;
+    --muted: #475569;
+    --red: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--slate-bg); color: var(--ink);
+    font-size: 13px;
+  }
+
+  /* Topbar đồng nhất 100% với Mẫu 10A,B,C */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: linear-gradient(90deg, #005c31 0%, #00743f 100%);
+    color: #fff;
+    padding: 8px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+    flex-wrap: wrap;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand-badge {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-weight: 800;
+    font-size: 12.5px;
+    letter-spacing: 0.3px;
+  }
+  .brand-title { font-weight: 700; font-size: 14.5px; letter-spacing: 0.2px; }
+  .brand-sub { font-size: 11.5px; opacity: 0.88; }
+
+  .topbar-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 6px; padding: 6px 12px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.15s;
+  }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+  .btn-light:hover:not(:disabled) { background: rgba(255,255,255,0.26); }
+  .btn-light.active-mode { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .btn-white { background: #fff; color: var(--green-dark); }
+  .btn-white:hover:not(:disabled) { background: #f0fdf4; }
+  .btn-pdf { background: #f59e0b; color: #1e293b; }
+  .btn-pdf:hover:not(:disabled) { background: #fbbf24; }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; border-radius: 5px; }
+  .btn-outline { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+  .btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-green:hover:not(:disabled) { background: var(--green-dark); }
+
+  /* Workspace chia 2 cột: Cột trái nhập liệu & chọn thành viên, Cột phải xem trước A4 ngang */
+  .workspace {
+    display: grid;
+    grid-template-columns: 465px 1fr;
+    height: calc(100vh - 52px);
+    overflow: hidden;
+  }
+
+  .sidebar {
+    background: #fff;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 11px;
+  }
+
+  .card {
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #ffffff;
+    overflow: visible;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+  }
+  .card-head {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 7px 11px;
+    font-weight: 700; font-size: 12.5px; color: var(--green-dark);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card-body { padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 11.5px; font-weight: 600; color: #334155; }
+  .field input, .field select {
+    width: 100%; border: 1px solid #cbd5e1; border-radius: 6px;
+    padding: 5px 8px; font-family: inherit; font-size: 12.5px; color: var(--ink);
+    background: #fff; outline: none; transition: border-color 0.12s, box-shadow 0.12s;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,105,57,0.14);
+  }
+
+  .oracle-bar {
+    background: var(--green-soft); border: 1px solid #bbf7d0; border-radius: 7px;
+    padding: 7px 9px; font-size: 11.8px; color: #166534;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .oracle-bar.err {
+    background: #fef2f2; border-color: #fecaca; color: #991b1b;
+  }
+
+  /* Summary pills */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .kpi-box {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px;
+    padding: 6px 8px;
+  }
+  .kpi-label { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 12.5px; font-weight: 700; color: var(--green-dark); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* Member selector */
+  .member-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  .member-search {
+    flex: 1; min-width: 140px;
+    border: 1px solid #cbd5e1; border-radius: 6px;
+    padding: 4px 8px; font-size: 12px; outline: none;
+  }
+  .member-search:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,105,57,0.12); }
+
+  .member-box {
+    border: 1px solid #cbd5e1; border-radius: 7px; overflow: hidden;
+    max-height: 290px; overflow-y: auto; background: #fff;
+  }
+  .member-table { width: 100%; border-collapse: collapse; font-size: 11.8px; }
+  .member-table th {
+    position: sticky; top: 0; background: #f1f5f9; z-index: 2;
+    padding: 5px 4px; border-bottom: 1px solid #cbd5e1; text-align: center;
+    font-weight: 700; color: #334155; font-size: 11px;
+  }
+  .member-table th.left, .member-table td.left { text-align: left; padding-left: 6px; }
+  .member-table th.right, .member-table td.right { text-align: right; padding-right: 6px; font-variant-numeric: tabular-nums; }
+  .member-table td { padding: 5px 4px; border-bottom: 1px solid #f1f5f9; text-align: center; vertical-align: middle; }
+  .member-table tr:hover td { background: #f8fafc; }
+  .member-table tr.unchecked td { opacity: 0.48; background: #fafafa; }
+  .member-name { font-weight: 600; color: var(--ink); line-height: 1.25; }
+  .member-sub { font-size: 10.5px; color: var(--muted); }
+  .member-cb { width: 15px; height: 15px; accent-color: var(--green); cursor: pointer; }
+
+  .badge-count {
+    background: #dcfce7; color: #166534; font-weight: 700;
+    font-size: 11px; padding: 2px 7px; border-radius: 999px;
+  }
+
+  /* Right preview pane — A4 Landscape */
+  .preview-pane {
+    overflow: auto;
+    padding: 16px 20px 40px 20px;
+    background: #e2e8f0;
+  }
+  .preview-hint {
+    max-width: 297mm;
+    margin: 0 auto 10px auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; color: #334155;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 7px 12px;
+  }
+  .paper-wrap {
+    width: 297mm;
+    min-width: 270mm;
+    margin: 0 auto;
+  }
+
+  .a4-landscape {
+    background: #fff;
+    width: 297mm;
+    min-height: 210mm;
+    margin: 0 auto 18px auto;
+    padding: 10mm 11mm 10mm 11mm;
+    box-shadow: 0 10px 26px rgba(15,23,42,0.16);
+    border-radius: 3px;
+    font-family: 'Times New Roman', Times, Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.32;
+    color: #000;
+  }
+
+  .doc-top-grid {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 4pt;
+  }
+  .doc-bank-left {
+    font-size: 9.5pt;
+    line-height: 1.3;
+  }
+  .doc-bank-left .bank-name { font-weight: bold; text-transform: uppercase; }
+  .doc-code-right {
+    text-align: right;
+    font-size: 8.8pt;
+    line-height: 1.3;
+  }
+  .doc-code-right .code-main { font-weight: bold; font-size: 10pt; }
+
+  .doc-title {
+    text-align: center;
+    margin: 4pt 0 7pt 0;
+  }
+  .doc-title .main { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
+  .doc-title .sub { font-size: 10.5pt; margin-top: 2pt; }
+
+  .party-lines {
+    font-size: 9.8pt;
+    line-height: 1.4;
+    margin-bottom: 5pt;
+  }
+  .party-lines p { margin: 0 0 2pt 0; }
+  .party-lines .indent-li { padding-left: 14pt; }
+  .unit-line {
+    text-align: right;
+    font-style: italic;
+    font-size: 9pt;
+    margin-bottom: 3pt;
+  }
+
+  /* 14-column exact 02/BG table */
+  .bg02-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-family: 'Times New Roman', Times, Georgia, serif;
+    font-size: 8.4pt;
+  }
+  .bg02-table th, .bg02-table td {
+    border: 0.7px solid #000;
+    padding: 2.5pt 3pt;
+    vertical-align: middle;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+  .bg02-table thead th {
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .bg02-table thead tr.sub-row th { font-weight: normal; }
+  .bg02-table thead tr.num-row th { font-weight: normal; font-size: 7.8pt; padding: 1.5pt 2pt; }
+  .bg02-table tbody tr { break-inside: avoid; page-break-inside: avoid; }
+  .bg02-table tr.member-row td { font-weight: bold; background: #fcfdfd; }
+  .bg02-table tr.loan-row td { font-weight: normal; }
+  .bg02-table tr.total-row td { font-weight: bold; background: #f8fafc; }
+  .bg02-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bg02-table td.center { text-align: center; }
+  .bg02-table td.dots { text-align: center; color: #555; letter-spacing: 1px; }
+
+  .footer-notes {
+    margin-top: 7pt;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .footer-notes p { margin: 0 0 2pt 0; }
+
+  .sig-block {
+    margin-top: 10pt;
+    width: 100%;
+    border-collapse: collapse;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .sig-block td {
+    border: none;
+    text-align: center;
+    vertical-align: top;
+    padding: 2pt 4pt;
+  }
+  .sig-group { font-weight: bold; font-size: 11pt; text-transform: uppercase; padding-bottom: 4pt !important; }
+  .sig-role { font-weight: bold; font-size: 9.5pt; }
+  .sig-note { font-style: italic; font-size: 8.5pt; }
+  .sig-space { height: 48pt; }
+
+  /* Red check highlight mode (giống Mẫu 10A,B,C) */
+  .dyn { display: inline; }
+  .red-mode .dyn {
+    color: var(--red);
+    font-weight: bold;
+    background: rgba(254, 226, 226, 0.45);
+    border-bottom: 1px dashed #ef4444;
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+  .print-mode .dyn {
+    color: #000;
+    background: transparent;
+    border-bottom: none;
+    padding: 0;
+  }
+
+  .empty-state {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  #toast {
+    position: fixed; bottom: 18px; right: 20px; z-index: 90;
+    background: #0f172a; color: #fff;
+    padding: 9px 14px; border-radius: 8px;
+    font-size: 12.5px; font-weight: 600;
+    border-left: 4px solid #22c55e;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+    display: none;
+  }
+
+  @page { size: A4 landscape; margin: 8mm; }
+  @media print {
+    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+    .topbar, .sidebar, .preview-hint, #toast { display: none !important; }
+    .workspace { display: block !important; height: auto !important; overflow: visible !important; }
+    .preview-pane { padding: 0 !important; background: #fff !important; overflow: visible !important; }
+    .paper-wrap { width: 100% !important; min-width: 0 !important; margin: 0 !important; }
+    .a4-landscape {
+      width: 100% !important; min-height: auto !important;
+      margin: 0 !important; padding: 0 !important;
+      box-shadow: none !important; border-radius: 0 !important;
+    }
+    .red-mode .dyn {
+      color: #000 !important; background: transparent !important; border-bottom: none !important; padding: 0 !important;
+    }
+    .bg02-table tr.member-row td, .bg02-table tr.total-row td { background: transparent !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <script>window.__HTNV_TOOL_ID = 'vb4336_02bg';</script>
+  <script src="./htnv-online-bridge.js"></script>
+  <div class="topbar-left">
+    <span class="brand-badge">MẪU 02/BG</span>
+    <div>
+      <div class="brand-title">Biên Bản Bàn Giao Kiêm Đối Chiếu Số Dư Tiền Vay, Tiền Gửi</div>
+      <div class="brand-sub">VB4336 · Giao diện đồng nhất 10A,B,C · Tích chọn thành viên · Xem trước &amp; xuất PDF 02/BG chuẩn</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button id="btnRedMode" class="btn btn-light active-mode" onclick="toggleRedMode()">
+      ● Đang bật chữ đỏ kiểm tra
+    </button>
+    <button class="btn btn-white" onclick="printPreviewDirect()">
+      🖨️ In xem trước (A4 ngang)
+    </button>
+    <button id="btnExportPdf" class="btn btn-pdf" onclick="exportStandardPdf()">
+      📄 Xuất &amp; Xem trước PDF 02/BG chuẩn
+    </button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- CỘT TRÁI: NHẬP LIỆU & CHỌN THÀNH VIÊN -->
+  <aside class="sidebar">
+
+    <!-- Card 1: Nguồn dữ liệu Oracle -->
+    <section class="card">
+      <div class="card-head">
+        <span>1. Phạm vi &amp; ngày số liệu Oracle</span>
+        <button class="btn btn-sm btn-outline" onclick="reloadSourceRows()">↻ Tải lại</button>
+      </div>
+      <div class="card-body">
+        <div id="oracleStatusBar" class="oracle-bar">
+          <span id="oracleStatusText">Đang kết nối dữ liệu Oracle…</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="selUnit">Phòng giao dịch (PGD)</label>
+            <select id="selUnit" onchange="onUnitChanged()"></select>
+          </div>
+          <div class="field">
+            <label for="selPoint">Điểm giao dịch</label>
+            <select id="selPoint" onchange="onPointChanged()"></select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpSnapshotDate">Ngày số liệu Oracle</label>
+            <input id="inpSnapshotDate" type="date" onchange="onSnapshotDateChanged()" />
+          </div>
+          <div class="field">
+            <label for="inpMeetingDate">Ngày lập biên bản</label>
+            <input id="inpMeetingDate" type="date" oninput="renderPreview()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpCommune">Xã / Phường</label>
+            <input id="inpCommune" type="text" placeholder="VD: Xã Na Son" oninput="renderPreview()" />
+          </div>
+          <div class="field">
+            <label for="inpHamlet">Thôn / Bản</label>
+            <input id="inpHamlet" type="text" placeholder="VD: Bản Keo Lôm" oninput="renderPreview()" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 2: Tổ bàn giao & Tổ tiếp nhận -->
+    <section class="card">
+      <div class="card-head">
+        <span>2. Tổ bàn giao, Tổ tiếp nhận &amp; Chứng kiến</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label for="selOldGroup">Tổ cũ / Bên bàn giao *</label>
+          <select id="selOldGroup" onchange="onOldGroupChanged()"></select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpOldLeader">Tổ trưởng bên giao</label>
+            <input id="inpOldLeader" type="text" placeholder="Họ tên Tổ trưởng giao" oninput="renderPreview()" />
+          </div>
+          <div class="field">
+            <label for="inpOldAssoc">Hội bên giao</label>
+            <input id="inpOldAssoc" type="text" placeholder="VD: Hội Nông dân" oninput="renderPreview()" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="selNewGroup">Tổ mới / Bên tiếp nhận *</label>
+          <select id="selNewGroup" onchange="onNewGroupChanged()"></select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpNewLeader">Tổ trưởng bên nhận</label>
+            <input id="inpNewLeader" type="text" placeholder="Họ tên Tổ trưởng nhận" oninput="renderPreview()" />
+          </div>
+          <div class="field">
+            <label for="inpNewAssoc">Hội bên nhận</label>
+            <input id="inpNewAssoc" type="text" placeholder="VD: Hội Phụ nữ" oninput="renderPreview()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpWitness1">Người chứng kiến 1</label>
+            <input id="inpWitness1" type="text" placeholder="Ông/Bà chứng kiến 1" oninput="renderPreview()" />
+          </div>
+          <div class="field">
+            <label for="inpWitness1Assoc">Hội / Đơn vị (CK 1)</label>
+            <input id="inpWitness1Assoc" type="text" placeholder="VD: Hội Nông dân xã" oninput="renderPreview()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpWitness2">Người chứng kiến 2</label>
+            <input id="inpWitness2" type="text" placeholder="Ông/Bà chứng kiến 2" oninput="renderPreview()" />
+          </div>
+          <div class="field">
+            <label for="inpWitness2Assoc">Hội / Đơn vị (CK 2)</label>
+            <input id="inpWitness2Assoc" type="text" placeholder="VD: UBND xã" oninput="renderPreview()" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 3: Tích chọn thành viên bàn giao -->
+    <section class="card">
+      <div class="card-head">
+        <span>3. Tích chọn thành viên đưa vào 02/BG</span>
+        <span id="memberCountBadge" class="badge-count">0 / 0 KH</span>
+      </div>
+      <div class="card-body">
+        <div class="kpi-strip">
+          <div class="kpi-box">
+            <div class="kpi-label">Dư nợ gốc</div>
+            <div id="kpiPrincipal" class="kpi-val">0 đ</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Lãi tồn</div>
+            <div id="kpiInterest" class="kpi-val">0 đ</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Tiền gửi</div>
+            <div id="kpiSavings" class="kpi-val">0 đ</div>
+          </div>
+        </div>
+
+        <div class="member-toolbar">
+          <input id="memberSearch" class="member-search" type="text" placeholder="Tìm tên hoặc mã KH…" oninput="renderMemberTable()" />
+          <button class="btn btn-sm btn-outline" onclick="selectAllMembers(true)">Chọn tất cả</button>
+          <button class="btn btn-sm btn-outline" onclick="selectAllMembers(false)">Bỏ hết</button>
+          <button class="btn btn-sm btn-outline" onclick="invertMemberSelection()">Đảo</button>
+        </div>
+
+        <div class="member-box">
+          <table class="member-table">
+            <thead>
+              <tr>
+                <th style="width:28px;">
+                  <input id="chkHeaderAll" type="checkbox" class="member-cb" onchange="selectAllMembers(this.checked)" title="Chọn / bỏ chọn tất cả" />
+                </th>
+                <th style="width:30px;">STT</th>
+                <th class="left">Khách hàng</th>
+                <th class="right" style="width:82px;">Dư nợ</th>
+                <th class="right" style="width:68px;">Tiền gửi</th>
+              </tr>
+            </thead>
+            <tbody id="memberTableBody">
+              <tr><td colspan="5" class="empty-state">Đang chờ nạp dữ liệu tổ viên từ Oracle…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- CỘT PHẢI: XEM TRƯỚC TRỰC TIẾP MẪU 02/BG (A4 NGANG) -->
+  <main class="preview-pane">
+    <div class="preview-hint">
+      <span><strong>Xem trước Mẫu số 02/BG (Khổ A4 ngang):</strong> Bỏ tích thành viên ở cột trái sẽ tự động cập nhật bảng và tổng số liệu ngay lập tức.</span>
+      <span id="previewSummaryText" style="font-weight:700; color:#004f2a;">0 thành viên</span>
+    </div>
+    <div class="paper-wrap">
+      <div id="sheetRoot" class="a4-landscape red-mode">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const state = {
+    redMode: true,
+    units: [],
+    points: [],
+    groups: [],
+    members: [], // [{ makh, tenkh, principal, interest, savings, overdueCount, overdueAmount, frozenCount, frozenAmount, loans: [{program, soku, principal, interest}], checked: true }]
+    selectedUnitName: "",
+    oldGroupMeta: null,
+    newGroupMeta: null
+  };
+
+  function postHost(payload) {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(payload);
+    }
+  }
+
+  function showToast(msg, isErr) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.borderLeftColor = isErr ? "#ef4444" : "#22c55e";
+    t.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3400);
+  }
+
+  function setStatus(text, isErr) {
+    const bar = document.getElementById("oracleStatusBar");
+    const lbl = document.getElementById("oracleStatusText");
+    lbl.textContent = text;
+    bar.classList.toggle("err", !!isErr);
+  }
+
+  function todayIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function fmtDateVi(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "..../..../........";
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  function parseIsoParts(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { dd: "....", mm: "....", yyyy: "........" };
+    const [yyyy, mm, dd] = iso.split("-");
+    return { dd, mm, yyyy };
+  }
+
+  function fmtMoney(n) {
+    const val = Math.round(Number(n) || 0);
+    if (val === 0) return "0";
+    return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function dyn(val, fallbackDots) {
+    const clean = String(val || "").trim();
+    if (!clean) return fallbackDots || "........................";
+    return `<span class="dyn">${esc(clean)}</span>`;
+  }
+
+  function toggleRedMode() {
+    state.redMode = !state.redMode;
+    const sheet = document.getElementById("sheetRoot");
+    const btn = document.getElementById("btnRedMode");
+    sheet.classList.toggle("red-mode", state.redMode);
+    sheet.classList.toggle("print-mode", !state.redMode);
+    btn.classList.toggle("active-mode", state.redMode);
+    btn.textContent = state.redMode ? "● Đang bật chữ đỏ kiểm tra" : "○ Chữ đen bản in";
+  }
+
+  function onUnitChanged() {
+    const sel = document.getElementById("selUnit");
+    const code = sel.value;
+    try { localStorage.setItem("htnv_02bg_unit", code); } catch (e) {}
+    const u = state.units.find(x => x.code === code);
+    state.selectedUnitName = u ? u.name : "";
+    postHost({ type: "loadPoints", unitCode: code, snapshotDate: document.getElementById("inpSnapshotDate").value });
+  }
+
+  function onSnapshotDateChanged() {
+    const code = document.getElementById("selUnit").value;
+    if (!code) return;
+    postHost({ type: "loadPoints", unitCode: code, snapshotDate: document.getElementById("inpSnapshotDate").value });
+  }
+
+  function onPointChanged() {
+    const unitCode = document.getElementById("selUnit").value;
+    const pointCode = document.getElementById("selPoint").value;
+    postHost({ type: "loadGroups", unitCode, pointCode, snapshotDate: document.getElementById("inpSnapshotDate").value });
+  }
+
+  function onOldGroupChanged() {
+    const code = document.getElementById("selOldGroup").value;
+    const g = state.groups.find(x => x.code === code) || null;
+    state.oldGroupMeta = g;
+    if (g) {
+      document.getElementById("inpOldLeader").value = g.leader || "";
+      document.getElementById("inpOldAssoc").value = g.association || "";
+      if (g.commune) document.getElementById("inpCommune").value = g.commune;
+      if (g.hamlet) document.getElementById("inpHamlet").value = g.hamlet;
+    }
+    reloadSourceRows();
+  }
+
+  function onNewGroupChanged() {
+    const code = document.getElementById("selNewGroup").value;
+    const g = state.groups.find(x => x.code === code) || null;
+    state.newGroupMeta = g;
+    if (g) {
+      document.getElementById("inpNewLeader").value = g.leader || "";
+      document.getElementById("inpNewAssoc").value = g.association || "";
+    }
+    renderPreview();
+  }
+
+  function reloadSourceRows() {
+    const unitCode = document.getElementById("selUnit").value;
+    const groupCode = document.getElementById("selOldGroup").value;
+    const snapshotDate = document.getElementById("inpSnapshotDate").value;
+    if (!unitCode || !groupCode) return;
+    postHost({ type: "loadRows", unitCode, groupCode, snapshotDate });
+  }
+
+  function toggleMember(makh, checked) {
+    const item = state.members.find(m => m.makh === makh);
+    if (!item) return;
+    item.checked = !!checked;
+    updateSummaryAndPreview();
+    renderMemberTable();
+  }
+
+  function selectAllMembers(checked) {
+    const q = (document.getElementById("memberSearch").value || "").trim().toLowerCase();
+    state.members.forEach(m => {
+      if (!q || m.tenkh.toLowerCase().includes(q) || m.makh.toLowerCase().includes(q)) {
+        m.checked = !!checked;
+      }
+    });
+    renderMemberTable();
+    updateSummaryAndPreview();
+  }
+
+  function invertMemberSelection() {
+    const q = (document.getElementById("memberSearch").value || "").trim().toLowerCase();
+    state.members.forEach(m => {
+      if (!q || m.tenkh.toLowerCase().includes(q) || m.makh.toLowerCase().includes(q)) {
+        m.checked = !m.checked;
+      }
+    });
+    renderMemberTable();
+    updateSummaryAndPreview();
+  }
+
+  function renderMemberTable() {
+    const tbody = document.getElementById("memberTableBody");
+    const q = (document.getElementById("memberSearch").value || "").trim().toLowerCase();
+    const list = state.members.filter(m => !q || m.tenkh.toLowerCase().includes(q) || m.makh.toLowerCase().includes(q));
+
+    const headerChk = document.getElementById("chkHeaderAll");
+    if (headerChk) {
+      headerChk.checked = list.length > 0 && list.every(m => m.checked);
+      headerChk.indeterminate = list.some(m => m.checked) && !list.every(m => m.checked);
+    }
+
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${state.members.length ? "Không tìm thấy thành viên khớp từ khóa." : "Tổ này chưa có dữ liệu tổ viên tại ngày đã chọn."}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map((m, i) => `
+      <tr class="${m.checked ? "" : "unchecked"}">
+        <td>
+          <input type="checkbox" class="member-cb" ${m.checked ? "checked" : ""} onchange="toggleMember('${esc(m.makh)}', this.checked)" />
+        </td>
+        <td>${i + 1}</td>
+        <td class="left" style="cursor:pointer;" onclick="toggleMember('${esc(m.makh)}', ${!m.checked})">
+          <div class="member-name">${esc(m.tenkh)}</div>
+          <div class="member-sub">Mã KH: ${esc(m.makh)} · ${m.loans.length} món vay</div>
+        </td>
+        <td class="right">${fmtMoney(m.principal)}</td>
+        <td class="right">${fmtMoney(m.savings)}</td>
+      </tr>
+    `).join("");
+  }
+
+  function getSelectedMembers() {
+    return state.members.filter(m => m.checked);
+  }
+
+  function updateSummaryAndPreview() {
+    const sel = getSelectedMembers();
+    const totalP = sel.reduce((s, m) => s + m.principal, 0);
+    const totalI = sel.reduce((s, m) => s + m.interest, 0);
+    const totalS = sel.reduce((s, m) => s + m.savings, 0);
+
+    document.getElementById("memberCountBadge").textContent = `${sel.length} / ${state.members.length} KH`;
+    document.getElementById("kpiPrincipal").textContent = `${fmtMoney(totalP)} đ`;
+    document.getElementById("kpiInterest").textContent = `${fmtMoney(totalI)} đ`;
+    document.getElementById("kpiSavings").textContent = `${fmtMoney(totalS)} đ`;
+    document.getElementById("previewSummaryText").textContent = `${sel.length} thành viên được chọn · Dư nợ ${fmtMoney(totalP)} đ`;
+    document.getElementById("btnExportPdf").disabled = sel.length === 0;
+
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const sel = getSelectedMembers();
+    const snapshotIso = document.getElementById("inpSnapshotDate").value;
+    const meetingIso = document.getElementById("inpMeetingDate").value;
+    const mParts = parseIsoParts(meetingIso);
+    const commune = document.getElementById("inpCommune").value.trim();
+    const oldLeader = document.getElementById("inpOldLeader").value.trim();
+    const oldAssoc = document.getElementById("inpOldAssoc").value.trim();
+    const newLeader = document.getElementById("inpNewLeader").value.trim();
+    const newAssoc = document.getElementById("inpNewAssoc").value.trim();
+    const w1 = document.getElementById("inpWitness1").value.trim();
+    const w1a = document.getElementById("inpWitness1Assoc").value.trim();
+    const w2 = document.getElementById("inpWitness2").value.trim();
+    const w2a = document.getElementById("inpWitness2Assoc").value.trim();
+
+    const totalP = sel.reduce((s, m) => s + m.principal, 0);
+    const totalI = sel.reduce((s, m) => s + m.interest, 0);
+    const totalS = sel.reduce((s, m) => s + m.savings, 0);
+    const overdueCount = sel.reduce((s, m) => s + m.overdueCount, 0);
+    const overdueAmount = sel.reduce((s, m) => s + m.overdueAmount, 0);
+    const frozenCount = sel.reduce((s, m) => s + m.frozenCount, 0);
+    const frozenAmount = sel.reduce((s, m) => s + m.frozenAmount, 0);
+
+    let rowsHtml = "";
+    if (!sel.length) {
+      rowsHtml = `<tr><td colspan="14" class="empty-state">Chưa tích chọn thành viên nào để đưa vào Mẫu 02/BG.</td></tr>`;
+    } else {
+      sel.forEach((m, idx) => {
+        rowsHtml += `
+          <tr class="member-row">
+            <td class="center">${idx + 1}</td>
+            <td>${esc(m.tenkh)}</td>
+            <td></td>
+            <td class="num">${fmtMoney(m.principal)}</td>
+            <td class="num">${fmtMoney(m.interest)}</td>
+            <td class="num">${fmtMoney(m.savings)}</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+        `;
+        m.loans.forEach(l => {
+          rowsHtml += `
+            <tr class="loan-row">
+              <td></td>
+              <td>${esc(l.program)}</td>
+              <td class="num">${esc(l.soku)}</td>
+              <td class="num">${fmtMoney(l.principal)}</td>
+              <td class="num">${fmtMoney(l.interest)}</td>
+              <td></td>
+              <td class="dots" colspan="6">......................................................................</td>
+              <td></td><td></td>
+            </tr>
+          `;
+        });
+      });
+    }
+
+    document.getElementById("sheetRoot").innerHTML = `
+      <div class="doc-top-grid">
+        <div class="doc-bank-left">
+          <div class="bank-name">NGÂN HÀNG CHÍNH SÁCH XÃ HỘI</div>
+          <div>${dyn(state.selectedUnitName, "PGD NHCSXH")}</div>
+          <div>Xã (phường): ${dyn(commune, "........................")}</div>
+        </div>
+        <div class="doc-code-right">
+          <div class="code-main">Mẫu số 02/BG</div>
+          <div>- Lập 01 liên lưu NH</div>
+          <div>- Tổ trưởng Tổ TK&amp;VV bên nhận lưu 01 bản photo</div>
+        </div>
+      </div>
+
+      <div class="doc-title">
+        <div class="main">BIÊN BẢN BÀN GIAO KIÊM ĐỐI CHIẾU SỐ DƯ TIỀN VAY, TIỀN GỬI</div>
+        <div class="sub">Đến ngày ${dyn(fmtDateVi(snapshotIso))}</div>
+      </div>
+
+      <div class="party-lines">
+        <p>Hôm nay, ngày ${dyn(mParts.dd)} tháng ${dyn(mParts.mm)} năm ${dyn(mParts.yyyy)}, tại ${dyn(commune, "........................")}, chúng tôi gồm có:</p>
+        <p class="indent-li">- Ông (bà): ${dyn(w1)} &nbsp;&nbsp;&nbsp;&nbsp; Hội: ${dyn(w1a)}</p>
+        <p class="indent-li">- Ông (bà): ${dyn(w2)} &nbsp;&nbsp;&nbsp;&nbsp; Hội: ${dyn(w2a)}</p>
+        <p class="indent-li">- Ông (bà): ${dyn(oldLeader)} Tổ trưởng bên giao thuộc Hội: ${dyn(oldAssoc)}</p>
+        <p class="indent-li">- Ông (bà): ${dyn(newLeader)} Tổ trưởng bên nhận thuộc Hội: ${dyn(newAssoc)}</p>
+        <p class="indent-li">- ……………………………………………………………………………………………………………………</p>
+        <p>Đã tiến hành đối chiếu thực tế và bàn giao danh sách tổ viên, dư nợ, số dư tiền gửi tổ viên đến ngày ${dyn(fmtDateVi(snapshotIso))} của các tổ viên như sau:</p>
+      </div>
+
+      <div class="unit-line">Đơn vị tính: đồng</div>
+
+      <table class="bg02-table">
+        <colgroup>
+          <col style="width: 3.1%;">
+          <col style="width: 13.0%;">
+          <col style="width: 9.7%;">
+          <col style="width: 6.9%;">
+          <col style="width: 6.9%;">
+          <col style="width: 6.9%;">
+          <col style="width: 5.9%;">
+          <col style="width: 5.9%;">
+          <col style="width: 5.9%;">
+          <col style="width: 5.9%;">
+          <col style="width: 5.9%;">
+          <col style="width: 5.9%;">
+          <col style="width: 8.8%;">
+          <col style="width: 9.3%;">
+        </colgroup>
+        <thead>
+          <tr>
+            <th rowspan="2">STT</th>
+            <th rowspan="2">Họ tên khách hàng /<br>Chương trình vay</th>
+            <th rowspan="2">Mã khoản vay</th>
+            <th colspan="3">Số liệu tại NHCSXH</th>
+            <th colspan="3">Số liệu đối chiếu với khách hàng</th>
+            <th colspan="3">Chênh lệch (+,-)</th>
+            <th rowspan="2">Nguyên nhân chênh lệch</th>
+            <th rowspan="2">Chữ ký của khách hàng</th>
+          </tr>
+          <tr class="sub-row">
+            <th>Nợ gốc</th><th>Nợ lãi</th><th>Số dư tiền gửi</th>
+            <th>Nợ gốc</th><th>Nợ lãi</th><th>Số dư tiền gửi</th>
+            <th>Nợ gốc</th><th>Nợ lãi</th><th>Số dư tiền gửi</th>
+          </tr>
+          <tr class="num-row">
+            <th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th><th>(7)</th>
+            <th>(8)</th><th>(9)</th><th>(10)</th><th>(11)</th><th>(12)</th><th>(13)</th><th>(14)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="total-row">
+            <td colspan="3" class="center">Tổng cộng</td>
+            <td class="num">${fmtMoney(totalP)}</td>
+            <td class="num">${fmtMoney(totalI)}</td>
+            <td class="num">${fmtMoney(totalS)}</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="footer-notes">
+        <p>- Số tổ viên chưa đối chiếu được: ........ người; số thứ tự: ........................................; số tiền: ........................ đồng.</p>
+        <p>- Nợ quá hạn: <b>${fmtMoney(overdueCount)}</b> món; số tiền: <b>${fmtMoney(overdueAmount)}</b> đồng.</p>
+        <p>- Nợ khoanh: <b>${fmtMoney(frozenCount)}</b> món; số tiền: <b>${fmtMoney(frozenAmount)}</b> đồng.</p>
+      </div>
+
+      <table class="sig-block">
+        <tr>
+          <td colspan="2" class="sig-group">BÊN GIAO</td>
+          <td colspan="2" class="sig-group">BÊN NHẬN</td>
+        </tr>
+        <tr>
+          <td style="width:25%;"><div class="sig-role">Hội/Đoàn thể</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div></td>
+          <td style="width:25%;"><div class="sig-role">Tổ trưởng Tổ TK&amp;VV</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div></td>
+          <td style="width:25%;"><div class="sig-role">Tổ trưởng Tổ TK&amp;VV</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div></td>
+          <td style="width:25%;"><div class="sig-role">Hội/Đoàn thể</div><div class="sig-note">(Ký, ghi rõ họ tên)</div><div class="sig-space"></div></td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function printPreviewDirect() {
+    if (!getSelectedMembers().length) {
+      showToast("Vui lòng tích chọn ít nhất 1 thành viên trước khi in.", true);
+      return;
+    }
+    window.print();
+  }
+
+  function exportStandardPdf() {
+    const sel = getSelectedMembers();
+    if (!sel.length) {
+      showToast("Vui lòng tích chọn ít nhất 1 thành viên để xuất PDF 02/BG.", true);
+      return;
+    }
+    const oldCode = document.getElementById("selOldGroup").value;
+    const newCode = document.getElementById("selNewGroup").value;
+    if (!oldCode || !newCode) {
+      showToast("Vui lòng chọn đủ Tổ bàn giao và Tổ tiếp nhận.", true);
+      return;
+    }
+    if (oldCode === newCode) {
+      showToast("Tổ bàn giao và Tổ tiếp nhận phải khác nhau.", true);
+      return;
+    }
+
+    postHost({
+      type: "export02BgPdf",
+      data: {
+        unitName: state.selectedUnitName,
+        snapshotDate: document.getElementById("inpSnapshotDate").value,
+        meetingDate: document.getElementById("inpMeetingDate").value,
+        commune: document.getElementById("inpCommune").value.trim(),
+        hamlet: document.getElementById("inpHamlet").value.trim(),
+        oldGroupCode: oldCode,
+        newGroupCode: newCode,
+        oldGroupNumber: state.oldGroupMeta?.ma || "",
+        newGroupNumber: state.newGroupMeta?.ma || "",
+        oldLeader: document.getElementById("inpOldLeader").value.trim(),
+        oldAssociation: document.getElementById("inpOldAssoc").value.trim(),
+        newLeader: document.getElementById("inpNewLeader").value.trim(),
+        newAssociation: document.getElementById("inpNewAssoc").value.trim(),
+        witness1: document.getElementById("inpWitness1").value.trim(),
+        witness1Association: document.getElementById("inpWitness1Assoc").value.trim(),
+        witness2: document.getElementById("inpWitness2").value.trim(),
+        witness2Association: document.getElementById("inpWitness2Assoc").value.trim(),
+        selectedMemberCodes: sel.map(m => m.makh)
+      }
+    });
+  }
+
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || !msg.type) return;
+
+      if (msg.type === "status") {
+        setStatus(msg.text || "", false);
+      } else if (msg.type === "error") {
+        setStatus(msg.text || "Có lỗi xảy ra.", true);
+        showToast(msg.text || "Có lỗi xảy ra.", true);
+      } else if (msg.type === "units") {
+        state.units = msg.items || [];
+        const sel = document.getElementById("selUnit");
+        sel.innerHTML = state.units.map(u => `<option value="${esc(u.code)}">${esc(u.name)}</option>`).join("");
+        if (msg.selectedCode) sel.value = msg.selectedCode;
+        const chosen = state.units.find(x => x.code === sel.value);
+        state.selectedUnitName = chosen ? chosen.name : "";
+        if (msg.latestDate) document.getElementById("inpSnapshotDate").value = msg.latestDate;
+        renderPreview();
+      } else if (msg.type === "points") {
+        state.points = msg.items || [];
+        const sel = document.getElementById("selPoint");
+        sel.innerHTML = state.points.map(p => `<option value="${esc(p.code)}">${esc(p.name)}</option>`).join("");
+      } else if (msg.type === "groups") {
+        state.groups = msg.items || [];
+        const selOld = document.getElementById("selOldGroup");
+        const selNew = document.getElementById("selNewGroup");
+        const opts = state.groups.map(g => `<option value="${esc(g.code)}">${esc(g.name)}</option>`).join("");
+        selOld.innerHTML = opts;
+        selNew.innerHTML = opts;
+        if (state.groups.length > 1) selNew.selectedIndex = 1;
+        state.oldGroupMeta = state.groups[0] || null;
+        state.newGroupMeta = state.groups[state.groups.length > 1 ? 1 : 0] || null;
+        if (state.oldGroupMeta) {
+          document.getElementById("inpOldLeader").value = state.oldGroupMeta.leader || "";
+          document.getElementById("inpOldAssoc").value = state.oldGroupMeta.association || "";
+          document.getElementById("inpCommune").value = state.oldGroupMeta.commune || "";
+          document.getElementById("inpHamlet").value = state.oldGroupMeta.hamlet || "";
+        }
+        if (state.newGroupMeta) {
+          document.getElementById("inpNewLeader").value = state.newGroupMeta.leader || "";
+          document.getElementById("inpNewAssoc").value = state.newGroupMeta.association || "";
+        }
+        if (!state.groups.length) {
+          state.members = [];
+          renderMemberTable();
+          updateSummaryAndPreview();
+        }
+      } else if (msg.type === "rows") {
+        state.members = (msg.members || []).map(m => ({ ...m, checked: true }));
+        renderMemberTable();
+        updateSummaryAndPreview();
+      } else if (msg.type === "pdfExported") {
+        showToast(msg.text || "Đã xuất PDF 02/BG chuẩn!");
+      }
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("inpMeetingDate").value = todayIso();
+    document.getElementById("inpSnapshotDate").value = todayIso();
+    renderPreview();
+    let preferredUnit = "";
+    try { preferredUnit = localStorage.getItem("htnv_02bg_unit") || ""; } catch (e) {}
+    postHost({ type: "init", preferredUnit });
+  });
+</script>
+</body>
+</html>

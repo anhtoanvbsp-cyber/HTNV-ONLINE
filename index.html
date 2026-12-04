@@ -855,6 +855,15 @@
             </div>
             <div id="toolsGridAccount" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
           </div>
+
+          <!-- Nhóm 3: Văn bản 4336 — Quy chế hoạt động Tổ TK&VV -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-extrabold uppercase tracking-wide text-emerald-900">📜 3. Văn bản 4336 — Quy chế Tổ TK&amp;VV (11/TD · 10A/10B/10C · 02/BG)</h3>
+              <span class="text-[11px] text-slate-500">Tự động nạp danh sách Điểm GD, Tổ TK&amp;VV, Tổ viên &amp; Dư nợ từ HTNV Online</span>
+            </div>
+            <div id="toolsGridVb4336" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
         </div>
 
         <!-- Thông báo nếu vô tình mở trên màn hình nhỏ -->
@@ -4774,17 +4783,42 @@ function doPost(e) {
         builtinType: "06td",
         landscape: true
       },
+      // Nhóm 3: Văn bản 4336 — Quy chế hoạt động Tổ TK&VV
       {
         id: "mau_11td",
-        group: "credit",
+        group: "vb4336",
         icon: "🤝",
-        badge: "Mẫu 11/TD",
+        badge: "VB 4336 · 11/TD",
         title: "Hợp đồng Ủy nhiệm (Mẫu 11/TD)",
-        desc: "Soạn & in Hợp đồng ủy nhiệm NHCSXH chuẩn A4, hỗ trợ nhập tay và ánh xạ nhanh CCCD.",
+        desc: "Soạn & in Hợp đồng ủy nhiệm NHCSXH chuẩn A4 theo VB 4336, hỗ trợ nhập tay và ánh xạ nhanh CCCD.",
         defaultUrl: "",
         bundledFile: "tools/mau_11td.html",
         builtinType: "11td",
         landscape: false
+      },
+      {
+        id: "vb4336_10abc",
+        group: "vb4336",
+        icon: "📋",
+        badge: "VB 4336 · 10A/B/C",
+        title: "Biên bản họp Tổ TK&VV (Mẫu 10A, 10B, 10C/TD)",
+        desc: "Lập & in Biên bản họp Tổ TK&VV (10A thành lập, 10B kiện toàn, 10C bình xét cho vay) nạp trực tiếp tổ viên từ HTNV Online.",
+        defaultUrl: "",
+        bundledFile: "tools/vb4336_10abc.html",
+        builtinType: "11td",
+        landscape: false
+      },
+      {
+        id: "vb4336_02bg",
+        group: "vb4336",
+        icon: "🔄",
+        badge: "VB 4336 · 02/BG",
+        title: "Biên bản Bàn giao & Đối chiếu Số dư (Mẫu 02/BG)",
+        desc: "Bàn giao kiêm đối chiếu số dư tiền vay, tiền gửi giữa Tổ cũ & Tổ mới, tự động tổng hợp gốc, lãi tồn & tiết kiệm từ HTNV Online.",
+        defaultUrl: "",
+        bundledFile: "tools/vb4336_02bg.html",
+        builtinType: "11td",
+        landscape: true
       },
 
       // Nhóm 2: Mở, Thay đổi & Đóng Tài khoản (TGTT / TGTV)
@@ -5055,6 +5089,164 @@ function doPost(e) {
         return;
       }
 
+      // ---- CẦU NỐI DỮ LIỆU TỔ TK&VV CHO CÁC BIỂU MẪU VB 4336 (10A/10B/10C & 02/BG) ----
+      if (d.toolId === "vb4336_10abc" || d.toolId === "vb4336_02bg") {
+        const postToTool = (msgObj) => {
+          try {
+            if (ev.source && typeof ev.source.postMessage === "function") {
+              ev.source.postMessage({ __htnvBridgeReply: true, message: msgObj }, "*");
+            }
+          } catch (e) {}
+        };
+        const getSnapshotIsoDate = () => {
+          const raw = (appMeta && appMeta.snapshotDate) || "";
+          const m = String(raw).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+          if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+          const now = new Date();
+          return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        };
+        const buildPoints = () => {
+          const map = new Map();
+          for (let i = 0; i < appData.loans.length; i++) {
+            const r = appData.loans[i];
+            const pt = String(r[5] || r[4] || "").trim();
+            if (!pt) continue;
+            if (!map.has(pt)) map.set(pt, { code: pt, name: pt });
+          }
+          return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+        };
+        const buildGroups = (pointCode) => {
+          const map = new Map();
+          for (let i = 0; i < appData.loans.length; i++) {
+            const r = appData.loans[i];
+            const pt = String(r[5] || r[4] || "").trim();
+            if (pointCode && pt !== pointCode) continue;
+            const gCode = String(r[6] || r[7] || "").trim();
+            const gName = String(r[7] || r[6] || "").trim();
+            if (!gCode) continue;
+            if (!map.has(gCode)) {
+              const addrParts = splitAddressPartsForBridge(r[20], r[4]);
+              map.set(gCode, {
+                code: gCode,
+                name: gName && gName !== gCode ? `${gCode} - ${gName}` : gCode,
+                leader: gName,
+                association: String(r[8] || "").trim(),
+                commune: String(r[4] || "").trim(),
+                hamlet: addrParts.thonBan || ""
+              });
+            }
+          }
+          return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+        };
+        const buildGroupData = (groupCode) => {
+          const byCust = new Map();
+          let meta = { leader: "", association: "", village: "", commune: "" };
+          for (let i = 0; i < appData.loans.length; i++) {
+            const r = appData.loans[i];
+            const gCode = String(r[6] || r[7] || "").trim();
+            if (gCode !== groupCode) continue;
+            if (!meta.leader) {
+              const addrParts = splitAddressPartsForBridge(r[20], r[4]);
+              meta = {
+                leader: String(r[7] || "").trim(),
+                association: String(r[8] || "").trim(),
+                village: addrParts.thonBan || "",
+                commune: String(r[4] || "").trim()
+              };
+            }
+            const makh = String(r[0] || "").trim() || ("KH_" + i);
+            const principal = Number(r[12]) || 0;
+            const overdueAmt = Number(r[14]) || 0;
+            const frozenAmt = Number(r[15]) || 0;
+            const interest = Number(r[16]) || 0;
+            const savings = Number(r[25]) || 0;
+            if (!byCust.has(makh)) {
+              byCust.set(makh, {
+                makh,
+                tenkh: String(r[1] || "").trim(),
+                principal: 0,
+                interest: 0,
+                savings: savings,
+                overdueCount: 0,
+                overdueAmount: 0,
+                frozenCount: 0,
+                frozenAmount: 0,
+                loans: []
+              });
+            }
+            const c = byCust.get(makh);
+            c.principal += principal;
+            c.interest += interest;
+            if (savings > c.savings) c.savings = savings;
+            if (overdueAmt > 0 || r[17] === "QH") { c.overdueCount += 1; c.overdueAmount += overdueAmt; }
+            if (frozenAmt > 0 || r[17] === "KHOANH") { c.frozenCount += 1; c.frozenAmount += frozenAmt; }
+            c.loans.push({
+              program: String(r[10] || "").trim(),
+              soku: String(r[9] || "").trim(),
+              principal,
+              interest
+            });
+          }
+          const members02 = Array.from(byCust.values()).sort((a, b) => a.tenkh.localeCompare(b.tenkh, "vi"));
+          const members10 = members02.map(m => ({
+            id: m.makh,
+            name: m.tenkh,
+            duNo: m.principal ? m.principal.toLocaleString("vi-VN") : "",
+            duGui: m.savings ? m.savings.toLocaleString("vi-VN") : ""
+          }));
+          return { meta, members02, members10 };
+        };
+
+        const sendGroupPayload = (gCode) => {
+          const gData = buildGroupData(gCode);
+          if (d.toolId === "vb4336_02bg") {
+            postToTool({ type: "rows", members: gData.members02 });
+          } else {
+            postToTool({
+              type: "groupDetails",
+              leader: gData.meta.leader,
+              association: gData.meta.association,
+              village: gData.meta.village,
+              commune: gData.meta.commune,
+              members: gData.members10
+            });
+          }
+        };
+
+        if (reqType === "init") {
+          const uCode = activeUnitCode || "006310";
+          const uName = getUnitDisplayLabel(uCode);
+          const pts = buildPoints();
+          const firstPt = pts[0] ? pts[0].code : "";
+          const grps = buildGroups(firstPt);
+          postToTool({ type: "units", items: [{ code: uCode, name: uName }], selectedCode: uCode, latestDate: getSnapshotIsoDate() });
+          postToTool({ type: "points", items: pts });
+          postToTool({ type: "groups", items: grps });
+          if (grps[0]) sendGroupPayload(grps[0].code);
+          postToTool({ type: "status", text: `✅ Đã kết nối dữ liệu HTNV Online (${uName} · ${pts.length} điểm GD · ${appData.loans.length.toLocaleString("vi-VN")} món vay)` });
+          return;
+        }
+        if (reqType === "loadPoints") {
+          const pts = buildPoints();
+          const firstPt = pts[0] ? pts[0].code : "";
+          const grps = buildGroups(firstPt);
+          postToTool({ type: "points", items: pts });
+          postToTool({ type: "groups", items: grps });
+          if (grps[0]) sendGroupPayload(grps[0].code);
+          return;
+        }
+        if (reqType === "loadGroups") {
+          const grps = buildGroups(payload.pointCode || "");
+          postToTool({ type: "groups", items: grps });
+          if (grps[0]) sendGroupPayload(grps[0].code);
+          return;
+        }
+        if (reqType === "loadMembers" || reqType === "loadRows") {
+          if (payload.groupCode) sendGroupPayload(payload.groupCode);
+          return;
+        }
+      }
+
       if (reqType === "lookupCccd" || reqType === "lookupMember" || reqType === "lookupCustomer") {
         const qCccd = String(payload.cccd || "").trim();
         const found = findCustomerByCccdForTools(qCccd);
@@ -5243,8 +5435,10 @@ function doPost(e) {
 
       const gCredit = document.getElementById("toolsGridCredit");
       const gAccount = document.getElementById("toolsGridAccount");
+      const gVb4336 = document.getElementById("toolsGridVb4336");
       if (gCredit) gCredit.innerHTML = LAPTOP_TOOLS_CATALOG.filter(t => t.group === "credit").map(renderCard).join("");
       if (gAccount) gAccount.innerHTML = LAPTOP_TOOLS_CATALOG.filter(t => t.group === "account").map(renderCard).join("");
+      if (gVb4336) gVb4336.innerHTML = LAPTOP_TOOLS_CATALOG.filter(t => t.group === "vb4336").map(renderCard).join("");
     }
 
     function openToolsBulkHelp() {
