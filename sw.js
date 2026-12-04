@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htnv-online-pwa-v20261201b';
+const CACHE_NAME = 'htnv-online-pwa-v20261204b';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));

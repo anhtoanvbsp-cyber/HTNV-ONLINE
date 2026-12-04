@@ -345,6 +345,76 @@ function recordDesktopHeartbeat(unitCode, ver, pc) {
   } catch (e) {}
 }
 
+function getUserActivityObj() {
+  var raw = PropertiesService.getScriptProperties().getProperty("HTNV_USER_ACTIVITY_JSON");
+  if (raw) {
+    try { return JSON.parse(raw) || {}; } catch (e) {}
+  }
+  return {};
+}
+
+function getLoginLogsArray() {
+  var raw = PropertiesService.getScriptProperties().getProperty("HTNV_LOGIN_LOGS_JSON");
+  if (raw) {
+    try {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr;
+    } catch (e) {}
+  }
+  return [];
+}
+
+function recordUserActivity(userObj, deviceLabel, isLoginEvent) {
+  try {
+    if (!userObj || !userObj.username) return;
+    var uname = String(userObj.username).trim().toLowerCase();
+    var now = new Date();
+    var nowStr = Utilities.formatDate(now, "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
+    var nowMs = now.getTime();
+    var dev = String(deviceLabel || "").trim().substring(0, 40);
+
+    var props = PropertiesService.getScriptProperties();
+    var act = getUserActivityObj();
+    var cur = act[uname] || {
+      username: uname,
+      fullname: userObj.fullname || uname,
+      unitCode: userObj.unitCode || "",
+      loginCount: 0,
+      lastLoginAt: "",
+      lastLoginMs: 0,
+      lastSeenAt: "",
+      lastSeenMs: 0,
+      device: ""
+    };
+    cur.fullname = userObj.fullname || cur.fullname;
+    cur.unitCode = userObj.unitCode || cur.unitCode;
+    cur.lastSeenAt = nowStr;
+    cur.lastSeenMs = nowMs;
+    if (dev) cur.device = dev;
+    if (isLoginEvent) {
+      cur.loginCount = (Number(cur.loginCount) || 0) + 1;
+      cur.lastLoginAt = nowStr;
+      cur.lastLoginMs = nowMs;
+    }
+    act[uname] = cur;
+    props.setProperty("HTNV_USER_ACTIVITY_JSON", JSON.stringify(act));
+
+    if (isLoginEvent) {
+      var logs = getLoginLogsArray();
+      logs.unshift({
+        username: uname,
+        fullname: cur.fullname,
+        unitCode: cur.unitCode,
+        time: nowStr,
+        ts: nowMs,
+        device: cur.device || "Web"
+      });
+      if (logs.length > 80) logs = logs.slice(0, 80);
+      props.setProperty("HTNV_LOGIN_LOGS_JSON", JSON.stringify(logs));
+    }
+  } catch (e) {}
+}
+
 function doGet(e) {
   var p = (e && e.parameter) ? e.parameter : {};
   var cb = p.callback || "";
@@ -442,6 +512,7 @@ function doGet(e) {
       return outputJsonOrJsonp({ status: "error", message: "Sai tài khoản hoặc mật khẩu (hoặc tài khoản đã bị khoá)." }, cb);
     }
     var sess = createSessionForUser(matched);
+    recordUserActivity(sess.user, p.dev || "", true);
     var activeUnit = resolveAuthorizedUnit(sess.user, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
@@ -457,6 +528,7 @@ function doGet(e) {
   if (p.api === "meta") {
     var sMeta = verifySessionToken(p.tk);
     if (!sMeta) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    recordUserActivity(sMeta, p.dev || "", false);
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
@@ -541,6 +613,9 @@ function doGet(e) {
       status: "ok",
       users: list,
       pendingOtps: otpPending,
+      userActivity: getUserActivityObj(),
+      loginLogs: getLoginLogsArray(),
+      serverNowMs: Date.now(),
       branchUnits: getBranchUnitsList(),
       adminUnitCode: sList.unitCode
     }, cb);
