@@ -16,6 +16,113 @@ var HTNV_DRIVE_FOLDER_NAME = "HTNV_Online_Private_Data";
 var HTNV_LEGACY_FILE_NAME = "htnv_online_snapshot.gz.b64";
 var HTNV_DEFAULT_UNIT_CODE = "006310";
 var HTNV_CHUNK_SIZE = 220000; // ~220KB / gói JSONP
+var HTNV_DEFAULT_SUPPORT_CONTACT = "Toàn Anh - 0944064422";
+
+function getSupportContact() {
+  try {
+    var saved = String(PropertiesService.getScriptProperties().getProperty("HTNV_LOCK_SUPPORT_CONTACT") || "").trim();
+    return saved || HTNV_DEFAULT_SUPPORT_CONTACT;
+  } catch (e) {
+    return HTNV_DEFAULT_SUPPORT_CONTACT;
+  }
+}
+
+function saveSupportContact(contactStr) {
+  var clean = String(contactStr || "").trim();
+  if (!clean) clean = HTNV_DEFAULT_SUPPORT_CONTACT;
+  try {
+    PropertiesService.getScriptProperties().setProperty("HTNV_LOCK_SUPPORT_CONTACT", clean);
+  } catch (e) {}
+  return clean;
+}
+
+function buildAccountLockNoticeText(acc, contactStr) {
+  var contact = String(contactStr || "").trim() || getSupportContact();
+  var uname = acc && acc.username ? String(acc.username).trim() : "";
+  var fname = acc && acc.fullname ? String(acc.fullname).trim() : "";
+  var who = uname ? (" (@" + uname + (fname && fname !== uname ? (" - " + fname) : "") + ")") : "";
+  return "Tài khoản đăng nhập app HTNV Online" + who + " đã tạm khóa. Liên hệ " + contact + " để được trợ giúp.";
+}
+
+function sendAccountLockNotification(acc, contactStr) {
+  var contact = String(contactStr || "").trim() ? saveSupportContact(contactStr) : getSupportContact();
+  var email = String((acc && acc.email) || "").trim().toLowerCase();
+  var phone = String((acc && acc.phone) || "").trim();
+  var uname = String((acc && acc.username) || "").trim();
+  var fname = String((acc && acc.fullname) || uname).trim();
+  var uCode = String((acc && acc.unitCode) || "").trim();
+  var nowStr = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+  var messageText = buildAccountLockNoticeText(acc, contact);
+
+  var emailSent = false;
+  var emailError = "";
+  if (email) {
+    try {
+      MailApp.sendEmail({
+        to: email,
+        subject: "[HTNV Online] Thông báo tạm khóa tài khoản @" + uname,
+        body: "Xin chào " + fname + ",\n\n" +
+              messageText + "\n\n" +
+              "- Tên đăng nhập: @" + uname + "\n" +
+              "- Đơn vị (PGD): " + (uCode || "Không xác định") + "\n" +
+              "- Thời điểm tạm khóa: " + nowStr + "\n\n" +
+              "Trân trọng,\nHTNV Online — NHCSXH Chi nhánh tỉnh Điện Biên."
+      });
+      emailSent = true;
+    } catch (eMail) {
+      emailError = String(eMail);
+    }
+  }
+
+  var smsSent = false;
+  var smsError = "";
+  if (phone) {
+    try {
+      var smsWebhook = String(PropertiesService.getScriptProperties().getProperty("HTNV_SMS_WEBHOOK_URL") || "").trim();
+      if (smsWebhook) {
+        var resp = UrlFetchApp.fetch(smsWebhook, {
+          method: "post",
+          contentType: "application/json",
+          muteHttpExceptions: true,
+          payload: JSON.stringify({
+            event: "account_locked",
+            username: uname,
+            fullname: fname,
+            unitCode: uCode,
+            phone: phone,
+            contact: contact,
+            message: messageText,
+            notifiedAt: nowStr
+          })
+        });
+        var code = resp.getResponseCode();
+        if (code >= 200 && code < 300) {
+          smsSent = true;
+        } else {
+          smsError = "HTTP " + code;
+        }
+      }
+    } catch (eSms) {
+      smsError = String(eSms);
+    }
+  }
+
+  return {
+    triggered: true,
+    username: uname,
+    fullname: fname,
+    unitCode: uCode,
+    email: email,
+    emailSent: emailSent,
+    emailError: emailError,
+    phone: phone,
+    smsSent: smsSent,
+    smsError: smsError,
+    contact: contact,
+    messageText: messageText,
+    notifiedAt: nowStr
+  };
+}
 
 function outputJsonOrJsonp(obj, callbackName) {
   var jsonText = JSON.stringify(obj);
@@ -502,14 +609,26 @@ function doGet(e) {
     var accounts = getAccountsList();
     var targetHash = hashPasswordSimple(u, pw);
     var matched = null;
+    var lockedAcc = null;
     for (var i = 0; i < accounts.length; i++) {
-      if (String(accounts[i].username || "").toLowerCase() === u && accounts[i].active !== false) {
-        if (accounts[i].passHash === targetHash) matched = accounts[i];
+      if (String(accounts[i].username || "").toLowerCase() === u) {
+        if (accounts[i].active === false) {
+          lockedAcc = accounts[i];
+        } else if (accounts[i].passHash === targetHash) {
+          matched = accounts[i];
+        }
         break;
       }
     }
+    if (lockedAcc) {
+      return outputJsonOrJsonp({
+        status: "error",
+        locked: true,
+        message: buildAccountLockNoticeText(lockedAcc, getSupportContact())
+      }, cb);
+    }
     if (!matched) {
-      return outputJsonOrJsonp({ status: "error", message: "Sai tài khoản hoặc mật khẩu (hoặc tài khoản đã bị khoá)." }, cb);
+      return outputJsonOrJsonp({ status: "error", message: "Sai tài khoản hoặc mật khẩu." }, cb);
     }
     var sess = createSessionForUser(matched);
     recordUserActivity(sess.user, p.dev || "", true);
@@ -617,7 +736,8 @@ function doGet(e) {
       loginLogs: getLoginLogsArray(),
       serverNowMs: Date.now(),
       branchUnits: getBranchUnitsList(),
-      adminUnitCode: sList.unitCode
+      adminUnitCode: sList.unitCode,
+      lockSupportContact: getSupportContact()
     }, cb);
   }
 
@@ -827,10 +947,13 @@ function doGet(e) {
     for (var j = 0; j < accs.length; j++) {
       if (String(accs[j].username || "").toLowerCase() === uname) { foundIdx = j; break; }
     }
+    var wasActive = true;
+    var lockNotify = null;
     if (foundIdx >= 0) {
       if (sSave.unitCode !== "*" && String(accs[foundIdx].unitCode || "") !== sSave.unitCode) {
         return outputJsonOrJsonp({ status: "error", message: "Bạn chỉ có quyền quản lý tài khoản thuộc PGD " + sSave.unitCode + "." }, cb);
       }
+      wasActive = accs[foundIdx].active !== false;
       if (fname) accs[foundIdx].fullname = fname;
       accs[foundIdx].role = (uname === "admin") ? "admin" : role;
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
@@ -838,6 +961,9 @@ function doGet(e) {
       if (p.em !== undefined) accs[foundIdx].email = uEmail;
       if (p.ph !== undefined) accs[foundIdx].phone = uPhone;
       if (pwNew) accs[foundIdx].passHash = hashPasswordSimple(uname, pwNew);
+      if (wasActive && accs[foundIdx].active === false) {
+        lockNotify = sendAccountLockNotification(accs[foundIdx], p.contact || "");
+      }
     } else {
       if (!pwNew || pwNew.length < 4) {
         return outputJsonOrJsonp({ status: "error", message: "Mật khẩu tài khoản mới tối thiểu 4 ký tự." }, cb);
@@ -854,7 +980,46 @@ function doGet(e) {
       });
     }
     saveAccountsList(accs);
-    return outputJsonOrJsonp({ status: "ok", message: "Đã lưu tài khoản @" + uname + " (PGD: " + targetUnitCode + ")" }, cb);
+    return outputJsonOrJsonp({
+      status: "ok",
+      message: "Đã lưu tài khoản @" + uname + " (PGD: " + targetUnitCode + ")",
+      lockNotify: lockNotify
+    }, cb);
+  }
+
+  if (p.api === "save_lock_contact") {
+    var sCfg = verifySessionToken(p.tk);
+    if (!isRootAdminSession(sCfg)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được cấu hình liên hệ hỗ trợ." }, cb);
+    }
+    var savedContact = saveSupportContact(p.contact || "");
+    return outputJsonOrJsonp({
+      status: "ok",
+      lockSupportContact: savedContact,
+      message: "✅ Đã lưu thông tin liên hệ khi khóa tài khoản: " + savedContact
+    }, cb);
+  }
+
+  if (p.api === "user_notify_lock") {
+    var sNoti = verifySessionToken(p.tk);
+    if (!isRootAdminSession(sNoti)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được gửi thông báo khóa tài khoản." }, cb);
+    }
+    var nUser = String(p.u || "").trim().toLowerCase();
+    var nAccs = getAccountsList();
+    var nTarget = null;
+    for (var ni = 0; ni < nAccs.length; ni++) {
+      if (String(nAccs[ni].username || "").toLowerCase() === nUser) { nTarget = nAccs[ni]; break; }
+    }
+    if (!nTarget) {
+      return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tài khoản @" + nUser + "." }, cb);
+    }
+    var nRes = sendAccountLockNotification(nTarget, p.contact || "");
+    return outputJsonOrJsonp({
+      status: "ok",
+      lockNotify: nRes,
+      message: "Đã xử lý gửi thông báo tạm khóa cho @" + nUser
+    }, cb);
   }
 
   if (p.api === "user_delete") {

@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script>window.__HTNV_TOOL_ID = 'mau_11td';</script>
+  <script src="./htnv-online-bridge.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hợp Đồng Ủy Nhiệm (Mẫu 11/TD - NHCSXH) — Nhập Tay &amp; Ánh Xạ CCCD</title>
+  <script src="tailwind.js"></script>
+  <script src="xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #0f172a;
+    }
+
+    .form-input {
+      width: 100%;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.65rem;
+      padding: 0.42rem 0.68rem;
+      font-size: 0.84rem;
+      line-height: 1.3;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: #047857;
+      box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.14);
+    }
+
+    /* 5 Exact A4 Portrait Pages (margins matching original: top 18mm, right 18mm, bottom 18mm, left 26mm) */
+    .pages-container {
+      padding: 14px 10px 40px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      overflow-x: auto;
+    }
+    .a4-page {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      color: #000000;
+      padding: 14mm 17mm 14mm 23mm;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16), 0 4px 10px rgba(15, 23, 42, 0.08);
+      border-radius: 3px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12.2pt;
+      line-height: 1.32;
+      overflow: hidden;
+    }
+    .page-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .page-num-top {
+      text-align: center;
+      font-size: 11pt;
+      margin-bottom: 6px;
+    }
+
+    .a4-page p {
+      margin: 0 0 4.5pt 0;
+      text-align: justify;
+      text-indent: 24pt;
+    }
+    .a4-page p.form-line {
+      text-align: left;
+    }
+    .a4-page p.no-indent {
+      text-indent: 0;
+    }
+    .a4-page p.clause-title {
+      font-weight: bold;
+      margin-top: 5pt;
+      margin-bottom: 3.5pt;
+    }
+
+    /* Editable inline fields */
+    .a4-page [contenteditable="true"] {
+      outline: none;
+      border-radius: 2px;
+      transition: background-color 0.12s;
+    }
+    .a4-page [contenteditable="true"]:hover,
+    .a4-page [contenteditable="true"]:focus {
+      background-color: #fef9c3;
+    }
+
+    .dot-fill {
+      display: inline;
+      border-bottom: 1px dotted #000000;
+      padding: 0 3px;
+      line-height: 1.25;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .dot-fill:empty::before {
+      content: "....................................";
+      color: #64748b;
+      letter-spacing: 0.5px;
+    }
+    .date-slash-input {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12.2pt;
+      color: #000000;
+      background: transparent;
+      border: none;
+      border-bottom: 1px dotted #000000;
+      width: 90px;
+      text-align: center;
+      padding: 0 2px;
+    }
+    .date-slash-input:focus {
+      outline: none;
+      background-color: #fef9c3;
+      border-bottom-color: #2563eb;
+    }
+
+    /* Math formulas (exact original Word tables) */
+    table.formula-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6pt 0 8pt 0;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12.5pt;
+      line-height: 1.25;
+    }
+    table.formula-tbl td {
+      border: none;
+      padding: 2pt 4pt;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .frac-num {
+      border-bottom: 1px solid #000000 !important;
+      padding-bottom: 3pt !important;
+    }
+    .frac-den {
+      padding-top: 3pt !important;
+    }
+
+    /* Footnotes on Page 2 */
+    .footnote-box {
+      margin-top: auto;
+      padding-top: 8px;
+      font-size: 10pt;
+      line-height: 1.28;
+      text-align: justify;
+    }
+    .footnote-line {
+      width: 175px;
+      border-top: 1px solid #000000;
+      margin-bottom: 5px;
+    }
+
+    /* Signature table on Page 5 */
+    table.sig-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12pt;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12.5pt;
+    }
+    table.sig-tbl td {
+      width: 50%;
+      text-align: center;
+      vertical-align: top;
+      border: none;
+      padding: 4pt;
+    }
+
+    /* Toast */
+    #toastMsg {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 999;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      border-left: 4px solid #10b981;
+      display: none;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: #ffffff !important; }
+      .no-print, #toastMsg { display: none !important; }
+      .pages-container { padding: 0 !important; gap: 0 !important; display: block !important; }
+      .a4-page {
+        width: 210mm !important;
+        min-height: 296mm !important;
+        height: 296mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== THANH TIÊU ĐỀ CHÍNH ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
+  <script>window.__HTNV_TOOL_ID = 'mau_11td';</script>
+  <script src="./htnv-online-bridge.js"></script>
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          11
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg text-slate-900">Hợp Đồng Ủy Nhiệm Tổ TK&amp;VV (Mẫu 11/TD)</h1>
+            <span class="hidden md:inline-block text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">Bản 27/09/2026 &bull; Chuẩn 5 Trang Gốc</span>
+          </div>
+          <p class="text-xs text-slate-500">Ánh xạ CCCD từ HTNV / QR Tổ trưởng &bull; Tự nhảy dấu `/` ngày tháng năm &bull; Chọn phương án thu tiền (Điều 1.4) &bull; Sửa trực tiếp trên hợp đồng</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button type="button" id="tabBtnEditor" onclick="switchMainTab('editor')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-800 shadow-sm">
+            1. Soạn HĐ 11/TD
+          </button>
+          <button type="button" id="tabBtnPool" onclick="switchMainTab('pool')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            2. Kho CCCD Tổ Trưởng (<span id="poolCountBadge">1</span>)
+          </button>
+        </div>
+
+        <button type="button" onclick="export11TDToWord()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition shadow-sm">
+          Tải File Word (.doc)
+        </button>
+
+        <button type="button" onclick="print11TD()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white transition shadow-sm">
+          In Hợp Đồng 11/TD
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MÀN HÌNH 1: BẢNG NHẬP TAY PHÍA TRÊN + 5 TRANG A4 ==================== -->
+  <main id="viewEditor" class="flex-1 w-full">
+
+    <section class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 pb-2 space-y-3 no-print">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-xs font-bold text-emerald-800 uppercase tracking-wide">Tra cứu CCCD Tổ trưởng &amp; Bảng nhập tay Hợp đồng ủy nhiệm (Mẫu 11/TD):</label>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="clearFormForNew()" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-bold transition">
+              + Tổ trưởng mới
+            </button>
+            <button type="button" onclick="saveCurrentToPool()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg font-semibold transition">
+              Lưu CCCD này
+            </button>
+            <button type="button" id="btnTogglePanel" onclick="toggleQuickPanel()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1 rounded-lg font-bold transition">
+              🔼 Thu gọn bảng nhập
+            </button>
+          </div>
+        </div>
+
+        <div id="quickMappingPanel" class="space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+            <div class="md:col-span-4">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Chọn nhanh Tổ trưởng trong Kho:</label>
+              <select id="quickLeaderSelect" onchange="handleQuickLeaderChange(this.value)" class="form-input font-semibold text-slate-800 bg-slate-50"></select>
+              <datalist id="cccdSuggestionsList"></datalist>
+            </div>
+
+            <div class="md:col-span-4 bg-emerald-50/90 border border-emerald-200 rounded-xl p-2">
+              <label class="block text-[11px] font-bold text-emerald-950 mb-1">
+                Nhập Số Thẻ căn cước Tổ trưởng (12 số):
+              </label>
+              <div class="flex gap-1.5">
+                <input id="inCccd" list="cccdSuggestionsList" type="text" maxlength="12" value="" oninput="onPanelCccdInput(this.value)" placeholder="Gõ 12 số CCCD..." class="form-input font-mono font-bold text-emerald-900 bg-white !py-1" />
+                <button type="button" onclick="lookupByCccdButton()" class="px-3 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shrink-0 shadow-sm transition">
+                  Tra CCCD
+                </button>
+              </div>
+            </div>
+
+            <div class="md:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-2">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                Quét / Dán chuỗi QR CCCD Tổ trưởng:
+              </label>
+              <div class="flex gap-1.5">
+                <input id="qrCccdInput" type="text" placeholder="011085002797||Họ Tên|08101985|Nam|Thôn, Xã, Tỉnh|06102025" onkeydown="if(event.key==='Enter'){parseQrCccdAndMap();}" class="form-input !py-1 text-xs bg-white" />
+                <button type="button" onclick="parseQrCccdAndMap()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-bold shrink-0 transition">
+                  Ánh xạ QR
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thanh chuyển 3 bước nhập liệu -->
+          <div class="grid grid-cols-3 gap-2 pt-0.5">
+            <button type="button" id="stepTab_1" onclick="switchStep(1)" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition text-center bg-emerald-700 text-white border-emerald-700 shadow-sm">
+              1. Căn cứ &amp; Bên A (NHCSXH)
+            </button>
+            <button type="button" id="stepTab_2" onclick="switchStep(2)" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+              2. Bên B (Tổ trưởng &amp; CCCD)
+            </button>
+            <button type="button" id="stepTab_3" onclick="switchStep(3)" class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+              3. Thu tiền &amp; Tài khoản Hoa hồng
+            </button>
+          </div>
+
+          <!-- ==================== BƯỚC 1: CĂN CỨ & BÊN A ==================== -->
+          <div id="stepPanel_1" class="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase text-emerald-700">Bước 1 / 3 &mdash; Phần mở đầu &amp; Mục I</span>
+                <h3 class="font-bold text-sm sm:text-base text-slate-900">Biên Bản Căn Cứ, Ngày Ký &amp; Thông Tin Bên A (NHCSXH)</h3>
+              </div>
+              <button type="button" onclick="setTodayAsSignDate()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+                Lấy ngày hôm nay
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Ngày BB thành lập Tổ (Tự nhảy /)</label>
+                <input id="inNgayBbThanhLap" type="text" maxlength="10" oninput="autoSlashDateInput(this); syncPanelToForm();" placeholder="dd/mm/yyyy" class="form-input font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">UBND xã chấp thuận (thành lập)</label>
+                <input id="inUbndXa1" type="text" oninput="syncPanelToForm()" placeholder="VD: Na Son" class="form-input font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Ngày BB thay đổi BQL (nếu có)</label>
+                <input id="inNgayBbThayDoi" type="text" maxlength="10" oninput="autoSlashDateInput(this); syncPanelToForm();" placeholder="dd/mm/yyyy" class="form-input font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">UBND xã chấp thuận (thay đổi)</label>
+                <input id="inUbndXa2" type="text" oninput="syncPanelToForm()" placeholder="VD: Na Son" class="form-input" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Ngày ký Hợp đồng (Tự nhảy /)</label>
+                <input id="inNgayKyHd" type="text" maxlength="10" oninput="autoSlashDateInput(this); syncPanelToForm();" placeholder="dd/mm/yyyy" class="form-input font-mono font-bold text-emerald-900" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Địa điểm ký (tại...)</label>
+                <input id="inDiaDiemKy" type="text" value="Phòng giao dịch NHCSXH Điện Biên Đông" oninput="syncPanelToForm()" placeholder="VD: Điểm giao dịch xã Na Son / PGD NHCSXH Điện Biên Đông" class="form-input" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Chi nhánh / Phòng giao dịch NHCSXH (Bên A)</label>
+                <input id="inBenADonVi" type="text" value="Điện Biên Đông" oninput="syncBenAToBankAccount(); syncPanelToForm();" placeholder="VD: Điện Biên Đông" class="form-input font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Đại diện Bên A Ông (Bà)</label>
+                <input id="inBenADaiDien" type="text" oninput="syncPanelToForm()" placeholder="Họ tên Giám đốc/PGĐ..." class="form-input font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Chức vụ (Bên A)</label>
+                <input id="inBenAChucVu" type="text" value="Giám đốc" oninput="syncPanelToForm()" placeholder="Giám đốc / Phó Giám đốc" class="form-input" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ Bên A</label>
+                <input id="inBenADiaChi" type="text" value="Tổ dân phố 2, xã Na Son, tỉnh Điện Biên" oninput="syncPanelToForm()" placeholder="Địa chỉ trụ sở PGD..." class="form-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại Bên A</label>
+                <input id="inBenASdt" type="text" oninput="syncPanelToForm()" placeholder="02153..." class="form-input font-mono" />
+              </div>
+            </div>
+
+            <div class="pt-1 flex justify-end">
+              <button type="button" onclick="switchStep(2)" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                Tiếp tục Bước 2: Bên B (Tổ trưởng &amp; CCCD) &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- ==================== BƯỚC 2: BÊN B (TỔ TRƯỞNG & CCCD) ==================== -->
+          <div id="stepPanel_2" class="hidden bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase text-emerald-700">Bước 2 / 3 &mdash; Mục II</span>
+                <h3 class="font-bold text-sm sm:text-base text-slate-900">Thông Tin Ban Quản Lý Tổ TK&amp;VV &amp; CCCD Tổ Trưởng</h3>
+              </div>
+              <span id="cccdDecodeHint" class="text-xs bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full font-semibold">Nhập 12 số CCCD hoặc dán QR phía trên</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Ban quản lý Tổ TK&amp;VV (Tên Tổ / Thôn / Bản)</label>
+                <input id="inTenTo" type="text" oninput="syncPanelToForm()" placeholder="VD: Bản Huổi Xa" class="form-input font-semibold" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Thuộc Hội đoàn thể</label>
+                <input id="inThuocHoi" list="hoiDoanTheList" type="text" oninput="syncPanelToForm()" placeholder="Hội Nông dân / Hội LHPN / Hội CCB / Đoàn TN" class="form-input font-semibold" />
+                <datalist id="hoiDoanTheList">
+                  <option value="Hội Nông dân"></option>
+                  <option value="Hội Liên hiệp Phụ nữ"></option>
+                  <option value="Hội Cựu chiến binh"></option>
+                  <option value="Đoàn TNCS Hồ Chí Minh"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Đại diện Ông (Bà) — Tổ trưởng <span class="text-rose-600">*</span></label>
+                <input id="inToTruong" type="text" oninput="syncPanelToForm()" placeholder="VD: Lò Văn Cường" class="form-input font-bold text-rose-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Ngày cấp CCCD (Tự nhảy /)</label>
+                <input id="inNgayCap" type="text" maxlength="10" oninput="autoSlashDateInput(this); syncPanelToForm();" placeholder="dd/mm/yyyy" class="form-input font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nơi cấp CCCD</label>
+                <input id="inNoiCap" type="text" value="Bộ Công an" oninput="syncPanelToForm()" placeholder="Bộ Công an / Cục CS QLHC..." class="form-input" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Địa chỉ: Thôn / Bản</label>
+                <input id="inThon" type="text" oninput="syncPanelToForm()" placeholder="VD: Huổi Xa" class="form-input font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Xã / Phường</label>
+                <input id="inXa" type="text" oninput="syncXaToUbndIfEmpty(); syncPanelToForm();" placeholder="VD: Na Son" class="form-input font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tỉnh / Thành phố</label>
+                <input id="inTinh" type="text" value="Điện Biên" oninput="syncPanelToForm()" placeholder="Điện Biên" class="form-input font-semibold" />
+              </div>
+            </div>
+
+            <div class="pt-1 flex items-center justify-between gap-2">
+              <button type="button" onclick="switchStep(1)" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold transition">
+                &larr; Quay lại Bước 1
+              </button>
+              <button type="button" onclick="switchStep(3)" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                Tiếp tục Bước 3: Thu tiền &amp; TK Hoa hồng &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- ==================== BƯỚC 3: THU TIỀN & TÀI KHOẢN HOA HỒNG ==================== -->
+          <div id="stepPanel_3" class="hidden bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div class="border-b border-slate-200 pb-2">
+              <span class="text-[11px] font-bold uppercase text-emerald-700">Bước 3 / 3 &mdash; Điều 1.4 &amp; Điều 2.2.c</span>
+              <h3 class="font-bold text-sm sm:text-base text-slate-900">Phương Án Ủy Nhiệm Thu Tiền &amp; Tài Khoản Nhận Hoa Hồng</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-emerald-800 mb-1">Khoản 4 Điều 1 (Theo Chú thích 1 &amp; 2)</label>
+                <select id="inThuTienMode" onchange="applyThuTienMode(this.value)" class="form-input font-semibold">
+                  <option value="yes" selected>PA 1: Được ủy nhiệm thu tiền lãi, tiền gửi</option>
+                  <option value="no">PA 2: Không ủy nhiệm thu tiền</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">TK hoa hồng mở tại NHCSXH (Điều 2.2.c)</label>
+                <input id="inTkMoTai" type="text" value="Điện Biên Đông" oninput="syncPanelToForm()" placeholder="VD: Điện Biên Đông" class="form-input font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Số tài khoản thanh toán Tổ trưởng</label>
+                <input id="inSoTaiKhoan" type="text" oninput="syncPanelToForm()" placeholder="Nhập số tài khoản nhận hoa hồng..." class="form-input font-mono font-bold text-emerald-900" />
+              </div>
+            </div>
+
+            <div class="pt-1 flex items-center justify-between gap-2">
+              <button type="button" onclick="switchStep(2)" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold transition">
+                &larr; Quay lại Bước 2
+              </button>
+              <div class="flex gap-2">
+                <button type="button" onclick="export11TDToWord()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                  Tải File Word (.doc)
+                </button>
+                <button type="button" onclick="print11TD()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                  In Hợp Đồng 11/TD
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5 TRANG A4 DỌC CHUẨN GỐC MẪU 11/TD ==================== -->
+    <div id="printArea11TD" class="pages-container">
+
+      <!-- ==================== TRANG 1 ==================== -->
+      <div class="a4-page" id="page1">
+        <div class="page-body">
+          <div style="text-align: right; font-style: italic; font-size: 11pt; line-height: 1.25; margin-bottom: 2px;">
+            <div style="font-weight: bold;" contenteditable="true">Mẫu số: 11/TD</div>
+            <div contenteditable="true">Lập 02 liên:</div>
+            <div contenteditable="true">- 01 liên lưu NH;</div>
+            <div contenteditable="true">- 01 liên lưu Tổ TK&amp;VV.</div>
+          </div>
+
+          <div style="text-align: center; margin-top: -12px; margin-bottom: 10px;">
+            <div style="font-weight: bold; font-size: 12.5pt; text-transform: uppercase;" contenteditable="true">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <div style="font-weight: bold; font-size: 13pt; display: inline-block; border-bottom: 1px solid #000000; padding-bottom: 2px;" contenteditable="true">Độc lập - Tự do - Hạnh phúc</div>
+          </div>
+
+          <div style="text-align: center; margin-bottom: 12px;">
+            <div style="font-weight: bold; font-size: 13.5pt; text-transform: uppercase;" contenteditable="true">HỢP ĐỒNG UỶ NHIỆM</div>
+            <div style="font-weight: bold; font-size: 13pt;" contenteditable="true">Về việc thực hiện một số nội dung công việc</div>
+            <div style="font-weight: bold; font-size: 13pt;" contenteditable="true">trong quy trình cho vay của Ngân hàng Chính sách xã hội</div>
+            <div style="width: 155px; border-top: 1px solid #000000; margin: 4px auto 0 auto;"></div>
+          </div>
+
+          <p contenteditable="true">
+            Căn cứ Nghị định số 06/2026/NĐ-CP ngày 10/01/2026 của Chính phủ quy định về tổ chức và hoạt động của Ngân hàng Chính sách xã hội (NHCSXH);
+          </p>
+          <p contenteditable="true">
+            Căn cứ Quyết định số 70/QĐ-HĐQT ngày 27/8/2026 của Hội đồng quản trị NHCSXH về quy chế hoạt động của Tổ Tiết kiệm và vay vốn (TK&amp;VV);
+          </p>
+          <p class="form-line">
+            Căn cứ Biên bản họp Tổ TK&amp;VV ngày <input id="fNgayBbThanhLap" type="text" maxlength="10" placeholder=".../.../....." class="date-slash-input" oninput="autoSlashDateInput(this); syncDirectDateToPanel('fNgayBbThanhLap','inNgayBbThanhLap');" /> về việc thành lập Tổ TK&amp;VV đã được UBND xã <span id="fUbndXa1" contenteditable="true" class="dot-fill" style="min-width: 135px;" oninput="syncTextToPanel('fUbndXa1','inUbndXa1')"></span> chấp thuận cho phép hoạt động;
+          </p>
+          <p class="form-line">
+            Căn cứ Biên bản họp Tổ TK&amp;VV ngày <input id="fNgayBbThayDoi" type="text" maxlength="10" placeholder=".../.../....." class="date-slash-input" oninput="autoSlashDateInput(this); syncDirectDateToPanel('fNgayBbThayDoi','inNgayBbThayDoi');" /> về việc thay đổi Ban quản lý Tổ TK&amp;VV đã được UBND xã <span id="fUbndXa2" contenteditable="true" class="dot-fill" style="min-width: 135px;" oninput="syncTextToPanel('fUbndXa2','inUbndXa2')"></span> chấp thuận (nếu có).
+          </p>
+          <p class="form-line">
+            Hôm nay, ngày <input id="fNgayKyHd" type="text" maxlength="10" placeholder=".../.../....." class="date-slash-input" oninput="autoSlashDateInput(this); syncDirectDateToPanel('fNgayKyHd','inNgayKyHd');" />, tại <span id="fDiaDiemKy" contenteditable="true" class="dot-fill" style="min-width: 265px;" oninput="syncTextToPanel('fDiaDiemKy','inDiaDiemKy')">Phòng giao dịch NHCSXH Điện Biên Đông</span>
+          </p>
+          <p contenteditable="true">Chúng tôi gồm có:</p>
+
+          <p class="clause-title" contenteditable="true">I. BÊN ỦY NHIỆM (Bên A)</p>
+          <p class="form-line">
+            - Chi nhánh/Phòng giao dịch Ngân hàng Chính sách xã hội <span id="fBenADonVi" contenteditable="true" class="dot-fill" style="min-width: 155px;" oninput="syncTextToPanel('fBenADonVi','inBenADonVi')">Điện Biên Đông</span>
+          </p>
+          <p class="form-line">
+            - Đại diện Ông (Bà): <span id="fBenADaiDien" contenteditable="true" class="dot-fill" style="min-width: 195px;" oninput="syncTextToPanel('fBenADaiDien','inBenADaiDien')"></span> Chức vụ: <span id="fBenAChucVu" contenteditable="true" class="dot-fill" style="min-width: 130px;" oninput="syncTextToPanel('fBenAChucVu','inBenAChucVu')">Giám đốc</span>
+          </p>
+          <p class="form-line">
+            - Địa chỉ: <span id="fBenADiaChi" contenteditable="true" class="dot-fill" style="min-width: 390px;" oninput="syncTextToPanel('fBenADiaChi','inBenADiaChi')">Tổ dân phố 2, xã Na Son, tỉnh Điện Biên</span>
+          </p>
+          <p class="form-line">
+            - Số điện thoại: <span id="fBenASdt" contenteditable="true" class="dot-fill" style="min-width: 350px;" oninput="syncTextToPanel('fBenASdt','inBenASdt')"></span>
+          </p>
+
+          <p class="clause-title" contenteditable="true">II. BÊN NHẬN ỦY NHIỆM (Bên B)</p>
+          <p class="form-line">
+            - Ban quản lý Tổ TK&amp;VV: <span id="fTenTo" contenteditable="true" class="dot-fill" style="min-width: 185px;" oninput="syncTextToPanel('fTenTo','inTenTo')"></span> thuộc Hội: <span id="fThuocHoi" contenteditable="true" class="dot-fill" style="min-width: 135px;" oninput="syncTextToPanel('fThuocHoi','inThuocHoi')"></span>
+          </p>
+          <p class="form-line">
+            - Đại diện Ông (Bà): <span id="fToTruong" contenteditable="true" class="dot-fill" style="min-width: 220px;" oninput="syncTextToPanel('fToTruong','inToTruong')"></span> Chức vụ: <span contenteditable="true">Tổ trưởng</span>
+          </p>
+          <p class="form-line">
+            - Số Thẻ căn cước: <span id="fCccd" contenteditable="true" class="dot-fill" style="min-width: 125px;" oninput="syncDirectCccdToPanel()"></span>; Ngày cấp <input id="fNgayCap" type="text" maxlength="10" placeholder=".../.../....." class="date-slash-input" style="width: 90px;" oninput="autoSlashDateInput(this); syncDirectDateToPanel('fNgayCap','inNgayCap');" />; Nơi cấp: <span id="fNoiCap" contenteditable="true" class="dot-fill" style="min-width: 95px;" oninput="syncTextToPanel('fNoiCap','inNoiCap')">Bộ Công an</span>
+          </p>
+          <p class="form-line">
+            - Địa chỉ: Thôn <span id="fThon" contenteditable="true" class="dot-fill" style="min-width: 115px;" oninput="syncTextToPanel('fThon','inThon')"></span>, xã <span id="fXa" contenteditable="true" class="dot-fill" style="min-width: 110px;" oninput="syncTextToPanel('fXa','inXa')"></span>, tỉnh <span id="fTinh" contenteditable="true" class="dot-fill" style="min-width: 105px;" oninput="syncTextToPanel('fTinh','inTinh')">Điện Biên</span>
+          </p>
+
+          <p contenteditable="true">Hai bên nhất trí thỏa thuận các nội dung sau:</p>
+
+          <p class="clause-title" contenteditable="true">Điều 1. Bên A ủy nhiệm cho Bên B thực hiện các công việc sau</p>
+          <p contenteditable="true">
+            1. Quản lý toàn bộ hoạt động của Tổ TK&amp;VV (sau đây viết tắt là Tổ) theo Quy chế hoạt động của Tổ được Hội đồng quản trị NHCSXH ban hành và triển khai thực hiện Quy ước hoạt động của Tổ.
+          </p>
+          <p contenteditable="true">
+            2. Thực hiện tiếp nhận đề nghị vay vốn của tổ viên, tổ chức họp Tổ để bình xét cho vay, hoàn thiện và chuyển hồ sơ đề nghị vay vốn cho Bên A; phối hợp với Bên A thông báo kết quả phê duyệt cho vay và phối hợp giải ngân cho vay đến tổ viên vay vốn.
+          </p>
+        </div>
+      </div>
+
+      <!-- ==================== TRANG 2 ==================== -->
+      <div class="a4-page" id="page2">
+        <div class="page-body">
+          <div class="page-num-top">2</div>
+
+          <p contenteditable="true">
+            3. Giám sát, đôn đốc tổ viên sử dụng vốn vay đúng mục đích; trả nợ đầy đủ, đúng hạn theo thoả thuận; tham gia, chứng kiến việc kiểm tra sử dụng vốn vay, đối chiếu nợ vay đến các tổ viên của cơ quan, tổ chức có thẩm quyền khi được yêu cầu.
+          </p>
+          <div class="no-print" style="margin: 2px 0 4px 0; padding: 4px 8px; background: #ecfdf5; border: 1px dashed #10b981; border-radius: 6px; font-family: system-ui, Arial, sans-serif; font-size: 11.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #065f46;">
+            <span style="font-weight: 700;">Chọn Điều 1 mục 4 (ẩn khi in):</span>
+            <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600;">
+              <input type="radio" name="radioThuTien" id="radThuTienYes" value="yes" checked onchange="applyThuTienMode('yes')" />
+              1. Ủy nhiệm thu tiền lãi, tiền gửi
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600;">
+              <input type="radio" name="radioThuTien" id="radThuTienNo" value="no" onchange="applyThuTienMode('no')" />
+              2. Không ủy nhiệm thu tiền
+            </label>
+          </div>
+          <p id="pThuTienCo" contenteditable="true">
+            4. Bên A uỷ nhiệm cho Bên B thu tiền lãi, tiền gửi của các tổ viên trong Tổ theo quy định của NHCSXH. Bên B phải nộp số tiền đã thu của các tổ viên trong tháng cho NHCSXH vào ngày giao dịch tại xã.
+          </p>
+          <p id="pThuTienKhong" style="display: none;" contenteditable="true">
+            4. Bên A không uỷ nhiệm cho Bên B thu tiền lãi, tiền gửi của tổ viên trong Tổ. Bên B có trách nhiệm đôn đốc các tổ viên trả nợ gốc, nợ lãi đầy đủ, đúng hạn cho NHCSXH theo thỏa thuận.
+          </p>
+          <p contenteditable="true">
+            5. Phối hợp quản lý và xử lý các vấn đề phát sinh trong hoạt động của Tổ, bao gồm: đôn đốc, xử lý các trường hợp gia hạn nợ, điều chỉnh kỳ hạn trả nợ, nợ quá hạn, nợ bị rủi ro; người vay sử dụng vốn vay sai mục đích, chết, mất tích, đi khỏi nơi cư trú và các trường hợp khác ảnh hưởng đến hoạt động của Tổ.
+          </p>
+          <p contenteditable="true">
+            6. Quản lý, cung cấp, lưu trữ hồ sơ liên quan đến hoạt động của Tổ theo quy định của NHCSXH; lưu giữ, bảo mật thông tin, dữ liệu của tổ viên theo quy định của pháp luật về bảo vệ dữ liệu cá nhân.
+          </p>
+          <p contenteditable="true">
+            7. Phối hợp với Bên A thực hiện các công việc khác liên quan đến hoạt động tín dụng chính sách xã hội theo nội dung được hai bên thống nhất.
+          </p>
+
+          <p class="clause-title" contenteditable="true">Điều 2. Trách nhiệm và quyền hạn của Bên A</p>
+          <p contenteditable="true">
+            1. Phối hợp với UBND và tổ chức chính trị - xã hội nhận ủy thác cấp xã để tổ chức tập huấn nghiệp vụ có liên quan đến hoạt động của Tổ, thủ tục, quy trình cho vay cho Bên B.
+          </p>
+          <p contenteditable="true">
+            2. Thanh toán tiền hoa hồng đầy đủ cho Bên B theo quy định của NHCSXH, cụ thể:
+          </p>
+          <p contenteditable="true">
+            a) Chi trả hoa hồng theo dư nợ có thu được lãi khi phát sinh lãi thực thu của các tổ viên thuộc Tổ.
+          </p>
+
+          <table class="formula-tbl">
+            <tr>
+              <td style="width: 24%;">Tiền hoa hồng</td>
+              <td style="width: 7%;">=</td>
+              <td style="width: 36%;">Mức hoa hồng được hưởng</td>
+              <td style="width: 7%;">x</td>
+              <td style="width: 26%;">Dư nợ có<br/>thu được lãi</td>
+            </tr>
+          </table>
+
+          <p contenteditable="true">Trong đó:</p>
+          <p contenteditable="true">- Mức hoa hồng theo thông báo của NHCSXH từng thời kỳ</p>
+          <p contenteditable="true">
+            (Hiện nay, tại địa bàn cấp xã thuộc vùng có điều kiện khó khăn mức hoa hồng đối với Tổ TK&amp;VV được ủy nhiệm thu tiền là 0,085%, đối với Tổ TK&amp;VV không được ủy nhiệm thu tiền là 0,075%; tại địa bàn cấp xã không thuộc vùng có điều kiện khó khăn mức hoa hồng đối với Tổ TK&amp;VV được ủy nhiệm thu tiền là 0,071%, đối với Tổ TK&amp;VV không được ủy nhiệm thu tiền là 0,062%).
+          </p>
+        </div>
+      </div>
+
+      <!-- ==================== TRANG 3 ==================== -->
+      <div class="a4-page" id="page3">
+        <div class="page-body">
+          <div class="page-num-top">3</div>
+
+          <p contenteditable="true">- Dư nợ có thu được lãi xác định bằng công thức:</p>
+
+          <table class="formula-tbl">
+            <tr>
+              <td rowspan="2" style="width: 34%;">Dư nợ có thu<br/>được lãi</td>
+              <td rowspan="2" style="width: 8%;">=</td>
+              <td class="frac-num" style="width: 58%;">Số tiền lãi thực thu</td>
+            </tr>
+            <tr>
+              <td class="frac-den">Lãi suất cho vay</td>
+            </tr>
+          </table>
+
+          <p contenteditable="true">
+            + Số tiền lãi thực thu là số tiền lãi NHCSXH nhận được trong tháng của các tổ viên thuộc Tổ TK&amp;VV.
+          </p>
+          <p contenteditable="true">
+            + Lãi suất cho vay là lãi suất theo thông báo của NHCSXH trong từng thời kỳ và theo từng chương trình tín dụng.
+          </p>
+          <p contenteditable="true">
+            b) Chi trả hoa hồng theo dư nợ bình quân vào ngày cuối cùng của tháng.
+          </p>
+
+          <table class="formula-tbl">
+            <tr>
+              <td style="width: 24%;">Tiền hoa hồng</td>
+              <td style="width: 7%;">=</td>
+              <td style="width: 36%;">Dư nợ trong hạn<br/>bình quân tháng</td>
+              <td style="width: 7%;">x</td>
+              <td style="width: 26%;">Mức hoa hồng</td>
+            </tr>
+          </table>
+
+          <p contenteditable="true">Trong đó:</p>
+
+          <table class="formula-tbl">
+            <tr>
+              <td rowspan="2" style="width: 32%;">- Dư nợ trong hạn<br/>bình quân tháng</td>
+              <td rowspan="2" style="width: 6%;">=</td>
+              <td class="frac-num" style="width: 28%;">Dư nợ trong hạn đầu<br/>ngày 01 của tháng</td>
+              <td class="frac-num" style="width: 6%;">+</td>
+              <td class="frac-num" style="width: 28%;">Dư nợ trong hạn cuối<br/>ngày cuối cùng của tháng</td>
+            </tr>
+            <tr>
+              <td colspan="3" class="frac-den">2</td>
+            </tr>
+          </table>
+
+          <p contenteditable="true">- Mức hoa hồng: Theo thông báo của NHCSXH theo từng thời kỳ.</p>
+          <p contenteditable="true">
+            (Hiện nay, mức hoa hồng trả theo dư nợ trong hạn bình quân là 0,05%/tháng/dư nợ trong hạn bình quân tháng. Riêng chương trình cho vay nhà ở xã hội, mức hoa hồng chi trả cho Ban quản lý Tổ là 0,005%/tháng/dư nợ trong hạn bình quân tháng).
+          </p>
+          <p class="form-line">
+            c) Chi trả tiền hoa hồng vào tài khoản thanh toán của Tổ trưởng Tổ TK&amp;VV mở tại NHCSXH <span id="fTkMoTai" contenteditable="true" class="dot-fill" style="min-width: 175px;" oninput="syncTextToPanel('fTkMoTai','inTkMoTai')">Điện Biên Đông</span>, số tài khoản: <span id="fSoTaiKhoan" contenteditable="true" class="dot-fill" style="min-width: 185px;" oninput="syncTextToPanel('fSoTaiKhoan','inSoTaiKhoan')"></span>
+          </p>
+          <p contenteditable="true">
+            3. Theo dõi, giám sát, đôn đốc Bên B trong việc thực hiện Hợp đồng ủy nhiệm. Thực hiện kiểm tra định kỳ hoặc đột xuất về các nội dung công việc mà Bên B được ủy nhiệm. Trường hợp, phát hiện Bên B vi phạm các điều khoản đã thỏa thuận thì Bên A có quyền đơn phương chấm dứt Hợp đồng và đề nghị xử lý theo quy định của pháp luật.
+          </p>
+
+          <p class="clause-title" contenteditable="true">Điều 3. Nhiệm vụ, quyền hạn và quyền lợi của Bên B</p>
+          <p contenteditable="true">1. Nhiệm vụ, quyền hạn</p>
+          <p contenteditable="true">
+            a) Triển khai thực hiện Quy ước hoạt động của Tổ; tuyên truyền, hướng dẫn tổ viên về chủ trương, chính sách của Đảng, Nhà nước về tín dụng chính sách xã hội, các chương trình tín dụng và thủ tục vay vốn tại NHCSXH. Tuyên truyền, vận động tổ viên thực hành tiết kiệm, nâng cao ý thức trong việc vay vốn và trả nợ ngân hàng.
+          </p>
+        </div>
+      </div>
+
+      <!-- ==================== TRANG 4 ==================== -->
+      <div class="a4-page" id="page4">
+        <div class="page-body">
+          <div class="page-num-top">4</div>
+
+          <p contenteditable="true">
+            b) Tiếp nhận đề nghị vay vốn của tổ viên và tổ chức họp Tổ để bình xét cho vay bảo đảm công khai, minh bạch, dân chủ với sự giám sát, chứng kiến của Trưởng thôn, Tổ trưởng tổ dân phố và đại diện tổ chức chính trị - xã hội nhận ủy thác cấp xã; đồng thời, quán triệt cho tổ viên về ý thức vay vốn, sử dụng vốn vay đúng mục đích, trả nợ gốc, lãi đầy đủ, đúng hạn.
+          </p>
+          <p contenteditable="true">
+            Nội dung bình xét cho vay công khai bao gồm: (i) Tổ viên thuộc đối tượng, đáp ứng điều kiện vay vốn theo quy định của cấp có thẩm quyền; (ii) Thảo luận, thống nhất đề nghị mức vay phù hợp với nhu cầu sử dụng vốn để thực hiện phương án vay vốn của tổ viên và không vượt quá mức cho vay tối đa; (iii) Thảo luận, thống nhất đề nghị thời hạn vay phù hợp với khả năng trả nợ của tổ viên và không vượt quá thời hạn cho vay tối đa theo quy định của từng chương trình tín dụng.
+          </p>
+          <p contenteditable="true">
+            Sau khi Tổ họp thống nhất và biểu quyết thông qua danh sách Tổ viên đề nghị vay vốn với mức vay, thời hạn vay cụ thể, hướng dẫn tổ viên hoàn thiện hồ sơ vay vốn theo quy định của từng chương trình tín dụng gửi Bên A xem xét, quyết định mức cho vay, thời hạn cho vay.
+          </p>
+          <p contenteditable="true">
+            c) Nhận kết quả phê duyệt cho vay của Bên A, thông báo cho tổ viên biết lịch giải ngân và chứng kiến việc Bên A giải ngân trực tiếp đến người vay.
+          </p>
+          <p contenteditable="true">
+            d) Đôn đốc, giám sát tổ viên trong Tổ thực hiện Quy ước hoạt động của Tổ; sử dụng vốn vay đúng mục đích; trả nợ gốc, lãi đầy đủ, đúng hạn. Tham gia và chứng kiến việc kiểm tra sử dụng vốn vay, đối chiếu nợ vay của tổ viên của các tổ chức, cơ quan có thẩm quyền khi được yêu cầu.
+          </p>
+          <p contenteditable="true">
+            đ) Trường hợp được ủy nhiệm thu tiền, hằng tháng, Bên B thực hiện thu tiền lãi, tiền gửi của tổ viên và nộp đầy đủ cho NHCSXH theo quy định.
+          </p>
+          <p contenteditable="true">
+            e) Hướng dẫn tổ viên đối chiếu kết quả giao dịch, nợ đến hạn kỳ tiếp theo với thông báo do NHCSXH gửi đến thông qua Ban quản lý Tổ hoặc thông qua ứng dụng do NHCSXH cung cấp.
+          </p>
+          <p contenteditable="true">g) Không được thu phí, thu nợ gốc của tổ viên.</p>
+          <p contenteditable="true">
+            h) Thông báo kịp thời và phối hợp với tổ chức chính trị - xã hội nhận ủy thác, chính quyền địa phương, NHCSXH để xử lý nợ đối với các trường hợp sử dụng vốn vay sai mục đích, nợ bị rủi ro và các trường hợp khác ảnh hưởng đến hoạt động của Tổ và chất lượng tín dụng. Phối hợp với Trưởng thôn, Tổ trưởng tổ dân phố, tổ chức CT-XH nhận ủy thác thực hiện kiểm tra, xác minh và có ý kiến về việc tổ viên đề nghị gia hạn nợ, điều chỉnh kỳ hạn nợ, xử lý nợ bị rủi ro để trình cấp có thẩm quyền xem xét, quyết định; thu thập thông tin của tổ viên đi khỏi nơi cư trú.
+          </p>
+          <p contenteditable="true">
+            i) Chịu sự kiểm tra, giám sát của Trưởng thôn, Tổ trưởng tổ dân phố, tổ chức chính trị - xã hội nhận uỷ thác, UBND cấp xã và Bên A.
+          </p>
+          <p contenteditable="true">
+            k) Lưu giữ đầy đủ hồ sơ của Tổ và các giấy tờ khác liên quan đến hoạt động của Tổ do Bên A quy định. Tham gia đầy đủ các phiên giao dịch, các buổi họp giao ban với Bên A, các lớp tập huấn nghiệp vụ, lĩnh hội và phổ biến đầy đủ các thông tin đến tổ viên. Sử dụng các ứng dụng của NHCSXH để nâng cao hiệu quả thực hiện các nội dung công việc được ủy nhiệm.
+          </p>
+        </div>
+      </div>
+
+      <!-- ==================== TRANG 5 ==================== -->
+      <div class="a4-page" id="page5">
+        <div class="page-body">
+          <div class="page-num-top">5</div>
+
+          <p contenteditable="true">
+            l) Vận động tổ viên tham dự các lớp tập huấn chuyển giao công nghệ, khuyến nông, khuyến lâm, khuyến ngư, tiêu thụ sản phẩm… để nâng cao trình độ sản xuất, kinh doanh, sử dụng vốn vay đúng mục đích, có hiệu quả.
+          </p>
+          <p contenteditable="true">
+            m) Đề xuất, kiến nghị và khiếu nại với chính quyền địa phương, NHCSXH và các cơ quan liên quan về việc triển khai thực hiện tín dụng chính sách xã hội trên địa bàn.
+          </p>
+          <p contenteditable="true">
+            n) Tổ trưởng Tổ TK&amp;VV có trách nhiệm thanh toán số tiền hoa hồng được Bên A chi trả cho thành viên Ban quản lý Tổ theo thống nhất trong Ban quản lý Tổ.
+          </p>
+          <p contenteditable="true">
+            o) Sử dụng đúng mục đích, bảo mật thông tin, dữ liệu do Bên A cung cấp hoặc do Ban quản lý Tổ thu thập, tiếp nhận, lưu giữ trong quá trình hoạt động; không cung cấp cho bên thứ ba trái quy định và thực hiện bàn giao đầy đủ khi chấm dứt hoặc thay thế Hợp đồng.
+          </p>
+
+          <p contenteditable="true">2. Quyền lợi</p>
+          <p contenteditable="true">a) Được NHCSXH đào tạo, tập huấn nghiệp vụ quản lý, điều hành hoạt động của Tổ.</p>
+          <p contenteditable="true">b) Được Bên A chi trả hoa hồng cho việc thực hiện các công việc được ủy nhiệm trên cơ sở quy định của cấp có thẩm quyền từng thời kỳ.</p>
+          <p contenteditable="true">c) Được NHCSXH xem xét khen thưởng theo định kỳ hoặc đột xuất.</p>
+
+          <p class="clause-title" contenteditable="true">Điều 4. Điều khoản thi hành</p>
+          <p contenteditable="true">
+            1. Các bên có trách nhiệm thực hiện đúng nội dung đã thỏa thuận trong Hợp đồng này. Mọi sửa đổi, bổ sung nội dung của Hợp đồng phải được sự thỏa thuận của hai bên bằng văn bản.
+          </p>
+          <p contenteditable="true">
+            2. Khi thay đổi Tổ trưởng, Tổ trưởng cũ có trách nhiệm bàn giao hồ sơ của Tổ và việc quản lý điều hành hoạt động của Tổ cho Tổ trưởng mới. Tổ trưởng mới có trách nhiệm tiếp tục chỉ đạo thực hiện hoạt động của Tổ theo Quy chế hoạt động của Tổ và các quy định hiện hành của NHCSXH.
+          </p>
+          <p contenteditable="true">
+            3. Trong quá trình thực hiện, nếu có tranh chấp xảy ra thì hai bên thống nhất giải quyết trên tinh thần hợp tác. Trường hợp không hoà giải được thì yêu cầu cơ quan có thẩm quyền giải quyết hoặc khởi kiện ra tòa án.
+          </p>
+          <p contenteditable="true">
+            4. Hợp đồng này hết hiệu lực kể từ ngày Bên A ký Hợp đồng uỷ nhiệm với đại diện Ban quản lý Tổ là Tổ trưởng mới được Tổ bầu ra.
+          </p>
+          <p contenteditable="true">
+            Hợp đồng này có hiệu lực kể từ ngày ký, thay thế các Hợp đồng, Phụ lục Hợp đồng đã ký trước đây (nếu có); được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản để tổ chức thực hiện./.
+          </p>
+
+          <table class="sig-tbl">
+            <tr>
+              <td>
+                <div style="font-weight: bold; text-transform: uppercase;" contenteditable="true">ĐẠI DIỆN BÊN B</div>
+                <div style="font-style: italic; font-size: 11.5pt;" contenteditable="true">(Ký, ghi rõ họ tên)</div>
+                <div style="height: 85px;"></div>
+              </td>
+              <td>
+                <div style="font-weight: bold; text-transform: uppercase;" contenteditable="true">ĐẠI DIỆN BÊN A</div>
+                <div style="font-style: italic; font-size: 11.5pt;" contenteditable="true">(Ký tên, đóng dấu)</div>
+                <div style="height: 85px;"></div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== MÀN HÌNH 2: KHO DỮ LIỆU CCCD TỔ TRƯỞNG ==================== -->
+  <section id="viewPool" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-4 no-print">
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Kho Dữ Liệu CCCD Tổ Trưởng Tổ TK&amp;VV (Ánh Xạ Nhanh Mẫu 11/TD)</h2>
+        <p class="text-xs text-slate-500">Nạp danh sách Tổ trưởng từ Excel (cột CCCD, Họ tên/Tổ trưởng, Ngày cấp, Nơi cấp, Tên Tổ/Thôn, Xã, Hội, Số tài khoản...) hoặc lưu từ bảng nhập tay để tra cứu lại chỉ với 12 số CCCD.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer shadow-sm transition">
+          📥 Nạp Excel (.xlsx/.xls)
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcelToPool(event)" class="hidden" />
+        </label>
+        <button type="button" onclick="exportPoolToExcel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-sm transition">
+          📤 Xuất Kho Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <input id="poolSearchInput" type="text" oninput="renderPoolTable()" placeholder="Tìm theo Số CCCD, Tên Tổ trưởng, Thôn/Bản, Xã, Hội..." class="form-input max-w-md" />
+        <span id="poolSummaryText" class="text-xs font-semibold text-slate-500"></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2 text-left">Số CCCD</th>
+              <th class="p-2 text-left">Họ tên Tổ trưởng</th>
+              <th class="p-2 text-left">Tổ TK&amp;VV / Hội</th>
+              <th class="p-2 text-left">Địa chỉ (Thôn, Xã)</th>
+              <th class="p-2 text-left">Số TK Hoa hồng</th>
+              <th class="p-2 text-center">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="poolTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div id="toastMsg"></div>
+
+  <script>
+    const POOL_STORAGE_KEY = "vbsp_11td_leader_pool_v1";
+    let leaderPool = [
+      {
+        cccd: "011085002797",
+        toTruong: "Lò Văn Cường",
+        ngayCap: "06/10/2025",
+        noiCap: "Bộ Công an",
+        tenTo: "Bản Huổi Xa",
+        thuocHoi: "Hội Nông dân",
+        thon: "Huổi Xa",
+        xa: "Na Son",
+        tinh: "Điện Biên",
+        soTaiKhoan: ""
+      }
+    ];
+
+    function hasHtnvHost() {
+      return !!(window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === "function");
+    }
+
+    function requestHtnvHostLookup(cccdDigits) {
+      if (!hasHtnvHost()) return false;
+      window.chrome.webview.postMessage({ type: "lookupCccd", cccd: cccdDigits });
+      return true;
+    }
+
+    if (hasHtnvHost()) {
+      window.chrome.webview.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || msg.type !== "lookupResult") return;
+        if (msg.error || !msg.customer) {
+          const fallback = leaderPool.find(c => c.cccd === msg.cccd);
+          if (fallback) {
+            applyLeaderRecord(fallback);
+            showToast(`Đã ánh xạ Tổ trưởng ${fallback.toTruong} từ Kho cục bộ!`);
+          } else {
+            showToast(msg.error || "Không tìm thấy CCCD trong HTNV.", true);
+          }
+          return;
+        }
+        const c = msg.customer;
+        const thonClean = (c.thon || "").replace(/^(Thôn|Bản|Tổ dân phố)\s+/i, "").trim();
+        const xaClean = (c.xa || "").replace(/^(Xã|Phường|Thị trấn)\s+/i, "").trim();
+        const tinhClean = (c.tinh || "Điện Biên").replace(/^(Tỉnh|Thành phố)\s+/i, "").trim();
+        const rec = {
+          cccd: msg.cccd || c.cccd || "",
+          toTruong: c.toTruong || "",
+          ngayCap: c.ngayCap || "",
+          noiCap: c.noiCap || "Bộ Công an",
+          tenTo: c.thon || thonClean || "",
+          thuocHoi: document.getElementById("inThuocHoi").value.trim(),
+          thon: thonClean,
+          xa: xaClean,
+          tinh: tinhClean || "Điện Biên",
+          soTaiKhoan: c.soTaiKhoan || ""
+        };
+        applyLeaderRecord(rec);
+        const idx = leaderPool.findIndex(x => x.cccd === rec.cccd);
+        if (idx >= 0) leaderPool[idx] = { ...leaderPool[idx], ...rec };
+        else if (rec.cccd) leaderPool.unshift(rec);
+        persistPoolToStorage();
+        renderQuickLeaderSelect();
+        showToast(`Đã ánh xạ từ HTNV: ${rec.toTruong} (${rec.cccd})!`);
+      });
+    }
+
+    function loadPoolFromStorage() {
+      try {
+        const raw = localStorage.getItem(POOL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) leaderPool = parsed;
+        }
+      } catch (e) {}
+    }
+    function persistPoolToStorage() {
+      try { localStorage.setItem(POOL_STORAGE_KEY, JSON.stringify(leaderPool)); } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isErr) {
+      const box = document.getElementById("toastMsg");
+      if (!box) return;
+      box.textContent = msg;
+      box.style.borderLeftColor = isErr ? "#ef4444" : "#10b981";
+      box.style.display = "block";
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.style.display = "none"; }, 3400);
+    }
+
+    function switchMainTab(tab) {
+      const ed = document.getElementById("viewEditor");
+      const pl = document.getElementById("viewPool");
+      const bEd = document.getElementById("tabBtnEditor");
+      const bPl = document.getElementById("tabBtnPool");
+      if (tab === "pool") {
+        ed.classList.add("hidden");
+        pl.classList.remove("hidden");
+        bPl.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-800 shadow-sm";
+        bEd.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
+        renderPoolTable();
+      } else {
+        pl.classList.add("hidden");
+        ed.classList.remove("hidden");
+        bEd.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-800 shadow-sm";
+        bPl.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
+      }
+    }
+
+    function switchStep(stepNum) {
+      [1, 2, 3].forEach(n => {
+        const panel = document.getElementById("stepPanel_" + n);
+        const tab = document.getElementById("stepTab_" + n);
+        if (!panel || !tab) return;
+        if (n === stepNum) {
+          panel.classList.remove("hidden");
+          tab.className = "py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition text-center bg-emerald-700 text-white border-emerald-700 shadow-sm";
+        } else {
+          panel.classList.add("hidden");
+          tab.className = "py-2 px-3 rounded-xl text-xs sm:text-sm font-bold border transition text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100";
+        }
+      });
+    }
+
+    function toggleQuickPanel() {
+      const panel = document.getElementById("quickMappingPanel");
+      const btn = document.getElementById("btnTogglePanel");
+      if (!panel || !btn) return;
+      const hidden = panel.style.display === "none";
+      panel.style.display = hidden ? "block" : "none";
+      btn.textContent = hidden ? "🔼 Thu gọn bảng nhập" : "🔽 Mở bảng nhập tay";
+    }
+
+    function autoSlashDateInput(el) {
+      if (!el) return;
+      let digits = (el.value || "").replace(/\D/g, "").slice(0, 8);
+      let out = digits;
+      if (digits.length > 4) out = digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
+      else if (digits.length > 2) out = digits.slice(0, 2) + "/" + digits.slice(2);
+      el.value = out;
+    }
+
+    function setTodayAsSignDate() {
+      const now = new Date();
+      const str = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+      document.getElementById("inNgayKyHd").value = str;
+      syncPanelToForm();
+      showToast(`Đã điền ngày ký Hợp đồng hôm nay (${str})!`);
+    }
+
+    function updateCccdHint(digits) {
+      const hint = document.getElementById("cccdDecodeHint");
+      if (!hint) return;
+      if (!digits) {
+        hint.textContent = "Nhập 12 số CCCD hoặc dán QR phía trên";
+        return;
+      }
+      if (digits.length < 12) {
+        hint.textContent = `Đang nhập CCCD: ${digits.length}/12 chữ số`;
+        return;
+      }
+      const gCode = Number(digits[3]);
+      const century = gCode <= 1 ? 1900 : (gCode <= 3 ? 2000 : 2100);
+      const birthYear = century + Number(digits.slice(4, 6));
+      hint.textContent = `✓ CCCD đủ 12 số • ${gCode % 2 === 0 ? "Nam" : "Nữ"} • Năm sinh ${birthYear}`;
+    }
+
+    function onPanelCccdInput(val) {
+      const digits = (val || "").replace(/\D/g, "").slice(0, 12);
+      const inCccd = document.getElementById("inCccd");
+      if (inCccd && inCccd.value !== digits) inCccd.value = digits;
+      document.getElementById("fCccd").textContent = digits;
+      updateCccdHint(digits);
+
+      if (digits.length === 12) {
+        if (requestHtnvHostLookup(digits)) return;
+        const found = leaderPool.find(c => c.cccd === digits);
+        if (found) {
+          applyLeaderRecord(found);
+          showToast(`Đã tìm thấy & ánh xạ Tổ trưởng ${found.toTruong} từ Kho CCCD!`);
+        }
+      }
+    }
+
+    function syncDirectCccdToPanel() {
+      const digits = (document.getElementById("fCccd").textContent || "").replace(/\D/g, "").slice(0, 12);
+      document.getElementById("inCccd").value = digits;
+      updateCccdHint(digits);
+    }
+
+    function lookupByCccdButton() {
+      const digits = (document.getElementById("inCccd").value || "").replace(/\D/g, "").slice(0, 12);
+      if (digits.length < 12) {
+        showToast("Hãy nhập đủ 12 chữ số CCCD để tra cứu!", true);
+        return;
+      }
+      if (requestHtnvHostLookup(digits)) {
+        showToast(`Đang tra cứu CCCD ${digits} từ HTNV…`);
+        return;
+      }
+      const found = leaderPool.find(c => c.cccd === digits);
+      if (found) {
+        applyLeaderRecord(found);
+        showToast(`Đã ánh xạ đầy đủ thông tin Tổ trưởng ${found.toTruong}!`);
+      } else {
+        document.getElementById("fCccd").textContent = digits;
+        showToast("Chưa có CCCD này trong Kho — bạn có thể nhập tay ở Bước 2 rồi bấm 'Lưu CCCD này'.");
+      }
+    }
+
+    function formatCompactDate(raw) {
+      const d = (raw || "").replace(/\D/g, "");
+      if (d.length === 8) return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4, 8)}`;
+      return (raw || "").trim();
+    }
+
+    function parseQrCccdAndMap() {
+      const raw = (document.getElementById("qrCccdInput").value || "").trim();
+      if (!raw) {
+        showToast("Hãy dán chuỗi quét mã QR trên thẻ CCCD Tổ trưởng vào ô trước!", true);
+        return;
+      }
+      const parts = raw.includes("|") ? raw.split("|") : raw.split("\t");
+      if (parts.length < 3) {
+        const onlyDigits = raw.replace(/\D/g, "");
+        if (onlyDigits.length === 12) {
+          onPanelCccdInput(onlyDigits);
+          showToast("Đã ánh xạ 12 số CCCD vào Hợp đồng!");
+          return;
+        }
+        showToast("Chuỗi QR CCCD chưa đúng định dạng (ngăn cách bởi dấu |).", true);
+        return;
+      }
+
+      const cccd = (parts[0] || "").replace(/\D/g, "").slice(0, 12);
+      const hoTen = (parts[2] || "").trim();
+      const addrFull = (parts[5] || "").trim();
+      const issueDate = formatCompactDate(parts[6] || "");
+
+      if (cccd) {
+        document.getElementById("inCccd").value = cccd;
+        updateCccdHint(cccd);
+      }
+      if (hoTen) document.getElementById("inToTruong").value = hoTen;
+      if (issueDate) document.getElementById("inNgayCap").value = issueDate;
+
+      if (addrFull) {
+        const segs = addrFull.split(",").map(s => s.trim()).filter(Boolean);
+        if (segs.length >= 3) {
+          const thonClean = segs[0].replace(/^(Thôn|Bản|Tổ dân phố)\s+/i, "").trim();
+          const xaClean = segs[1].replace(/^(Xã|Phường|Thị trấn)\s+/i, "").trim();
+          const tinhClean = segs[segs.length - 1].replace(/^(Tỉnh|Thành phố)\s+/i, "").trim();
+          document.getElementById("inThon").value = thonClean;
+          document.getElementById("inXa").value = xaClean;
+          document.getElementById("inTinh").value = tinhClean;
+          if (!document.getElementById("inTenTo").value.trim()) document.getElementById("inTenTo").value = segs[0];
+          syncXaToUbndIfEmpty();
+        } else if (segs.length === 2) {
+          document.getElementById("inXa").value = segs[0].replace(/^(Xã|Phường)\s+/i, "").trim();
+          document.getElementById("inTinh").value = segs[1].replace(/^(Tỉnh|Thành phố)\s+/i, "").trim();
+        }
+      }
+
+      syncPanelToForm();
+      showToast("Đã ánh xạ thông tin QR CCCD Tổ trưởng vào Hợp đồng ủy nhiệm 11/TD!");
+    }
+
+    function syncBenAToBankAccount() {
+      document.getElementById("inTkMoTai").value = document.getElementById("inBenADonVi").value;
+    }
+
+    function syncXaToUbndIfEmpty() {
+      const xa = document.getElementById("inXa").value.trim();
+      if (xa && !document.getElementById("inUbndXa1").value.trim()) {
+        document.getElementById("inUbndXa1").value = xa;
+      }
+    }
+
+    function applyThuTienMode(mode) {
+      const pCo = document.getElementById("pThuTienCo");
+      const pKhong = document.getElementById("pThuTienKhong");
+      const sel = document.getElementById("inThuTienMode");
+      const radYes = document.getElementById("radThuTienYes");
+      const radNo = document.getElementById("radThuTienNo");
+      const isNo = mode === "no";
+      if (pCo) pCo.style.display = isNo ? "none" : "block";
+      if (pKhong) pKhong.style.display = isNo ? "block" : "none";
+      if (sel) sel.value = isNo ? "no" : "yes";
+      if (radYes) radYes.checked = !isNo;
+      if (radNo) radNo.checked = isNo;
+    }
+
+    function syncPanelToForm() {
+      document.getElementById("fNgayBbThanhLap").value = document.getElementById("inNgayBbThanhLap").value;
+      document.getElementById("fUbndXa1").textContent = document.getElementById("inUbndXa1").value;
+      document.getElementById("fNgayBbThayDoi").value = document.getElementById("inNgayBbThayDoi").value;
+      document.getElementById("fUbndXa2").textContent = document.getElementById("inUbndXa2").value;
+      document.getElementById("fNgayKyHd").value = document.getElementById("inNgayKyHd").value;
+      document.getElementById("fDiaDiemKy").textContent = document.getElementById("inDiaDiemKy").value;
+
+      document.getElementById("fBenADonVi").textContent = document.getElementById("inBenADonVi").value;
+      document.getElementById("fBenADaiDien").textContent = document.getElementById("inBenADaiDien").value;
+      document.getElementById("fBenAChucVu").textContent = document.getElementById("inBenAChucVu").value;
+      document.getElementById("fBenADiaChi").textContent = document.getElementById("inBenADiaChi").value;
+      document.getElementById("fBenASdt").textContent = document.getElementById("inBenASdt").value;
+
+      document.getElementById("fTenTo").textContent = document.getElementById("inTenTo").value;
+      document.getElementById("fThuocHoi").textContent = document.getElementById("inThuocHoi").value;
+      document.getElementById("fToTruong").textContent = document.getElementById("inToTruong").value;
+      document.getElementById("fCccd").textContent = document.getElementById("inCccd").value;
+      document.getElementById("fNgayCap").value = document.getElementById("inNgayCap").value;
+      document.getElementById("fNoiCap").textContent = document.getElementById("inNoiCap").value;
+      document.getElementById("fThon").textContent = document.getElementById("inThon").value;
+      document.getElementById("fXa").textContent = document.getElementById("inXa").value;
+      document.getElementById("fTinh").textContent = document.getElementById("inTinh").value;
+
+      document.getElementById("fTkMoTai").textContent = document.getElementById("inTkMoTai").value;
+      document.getElementById("fSoTaiKhoan").textContent = document.getElementById("inSoTaiKhoan").value;
+    }
+
+    function syncDirectDateToPanel(fromId, toId) {
+      const src = document.getElementById(fromId);
+      const dst = document.getElementById(toId);
+      if (src && dst) dst.value = src.value;
+    }
+
+    function syncTextToPanel(fromId, toId) {
+      const src = document.getElementById(fromId);
+      const dst = document.getElementById(toId);
+      if (src && dst) dst.value = src.textContent.trim();
+    }
+
+    function applyLeaderRecord(rec) {
+      if (!rec) return;
+      document.getElementById("inCccd").value = rec.cccd || "";
+      document.getElementById("inToTruong").value = rec.toTruong || "";
+      document.getElementById("inNgayCap").value = rec.ngayCap || "";
+      document.getElementById("inNoiCap").value = rec.noiCap || "Bộ Công an";
+      document.getElementById("inTenTo").value = rec.tenTo || "";
+      document.getElementById("inThuocHoi").value = rec.thuocHoi || "";
+      document.getElementById("inThon").value = rec.thon || "";
+      document.getElementById("inXa").value = rec.xa || "";
+      document.getElementById("inTinh").value = rec.tinh || "Điện Biên";
+      document.getElementById("inSoTaiKhoan").value = rec.soTaiKhoan || "";
+      if (rec.xa && !document.getElementById("inUbndXa1").value.trim()) {
+        document.getElementById("inUbndXa1").value = rec.xa;
+      }
+      updateCccdHint(rec.cccd || "");
+      syncPanelToForm();
+    }
+
+    function renderQuickLeaderSelect() {
+      const sel = document.getElementById("quickLeaderSelect");
+      const dl = document.getElementById("cccdSuggestionsList");
+      const badge = document.getElementById("poolCountBadge");
+      if (badge) badge.textContent = String(leaderPool.length);
+      if (sel) {
+        sel.innerHTML = `<option value="">-- Chọn Tổ trưởng trong Kho (${leaderPool.length} hồ sơ) --</option>` +
+          leaderPool.map(c => `<option value="${c.cccd}">${c.toTruong} — ${c.cccd} (${c.tenTo || c.xa || ""})</option>`).join("");
+      }
+      if (dl) {
+        dl.innerHTML = leaderPool.map(c => `<option value="${c.cccd}">${c.toTruong}</option>`).join("");
+      }
+    }
+
+    function handleQuickLeaderChange(cccd) {
+      if (!cccd) return;
+      const found = leaderPool.find(c => c.cccd === cccd);
+      if (found) {
+        applyLeaderRecord(found);
+        showToast(`Đã nạp Tổ trưởng ${found.toTruong} vào Hợp đồng ủy nhiệm 11/TD!`);
+      }
+    }
+
+    function saveCurrentToPool() {
+      const cccd = (document.getElementById("inCccd").value || "").replace(/\D/g, "").slice(0, 12);
+      const toTruong = (document.getElementById("inToTruong").value || "").trim();
+      if (!cccd || !toTruong) {
+        showToast("Cần nhập ít nhất Số CCCD và Họ tên Tổ trưởng trước khi lưu!", true);
+        return;
+      }
+      const rec = {
+        cccd,
+        toTruong,
+        ngayCap: document.getElementById("inNgayCap").value.trim(),
+        noiCap: document.getElementById("inNoiCap").value.trim(),
+        tenTo: document.getElementById("inTenTo").value.trim(),
+        thuocHoi: document.getElementById("inThuocHoi").value.trim(),
+        thon: document.getElementById("inThon").value.trim(),
+        xa: document.getElementById("inXa").value.trim(),
+        tinh: document.getElementById("inTinh").value.trim(),
+        soTaiKhoan: document.getElementById("inSoTaiKhoan").value.trim()
+      };
+      const idx = leaderPool.findIndex(c => c.cccd === cccd);
+      if (idx >= 0) leaderPool[idx] = rec;
+      else leaderPool.unshift(rec);
+      persistPoolToStorage();
+      renderQuickLeaderSelect();
+      renderPoolTable();
+      showToast(`Đã lưu Tổ trưởng ${toTruong} (${cccd}) vào Kho CCCD!`);
+    }
+
+    function renderPoolTable() {
+      const tbody = document.getElementById("poolTableBody");
+      const sum = document.getElementById("poolSummaryText");
+      if (!tbody) return;
+      const q = (document.getElementById("poolSearchInput").value || "").trim().toLowerCase();
+      const list = leaderPool.filter(c => {
+        if (!q) return true;
+        return `${c.cccd} ${c.toTruong} ${c.tenTo} ${c.thuocHoi} ${c.thon} ${c.xa}`.toLowerCase().includes(q);
+      });
+      if (sum) sum.textContent = `Hiển thị ${list.length} / ${leaderPool.length} Tổ trưởng`;
+      tbody.innerHTML = list.map(c => `
+        <tr class="border-b border-slate-100 hover:bg-emerald-50/40">
+          <td class="p-2 font-mono font-bold text-emerald-900">${c.cccd}</td>
+          <td class="p-2 font-semibold text-slate-900">${c.toTruong}</td>
+          <td class="p-2">${c.tenTo || ""} ${c.thuocHoi ? "• " + c.thuocHoi : ""}</td>
+          <td class="p-2">${[c.thon, c.xa, c.tinh].filter(Boolean).join(", ")}</td>
+          <td class="p-2 font-mono">${c.soTaiKhoan || ""}</td>
+          <td class="p-2 text-center">
+            <button type="button" onclick="selectFromPoolAndEdit('${c.cccd}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px]">
+              Điền vào HĐ 11/TD
+            </button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="p-6 text-center text-slate-400">Không tìm thấy Tổ trưởng phù hợp.</td></tr>`;
+    }
+
+    function selectFromPoolAndEdit(cccd) {
+      const found = leaderPool.find(c => c.cccd === cccd);
+      if (!found) return;
+      applyLeaderRecord(found);
+      switchMainTab("editor");
+      showToast(`Đã ánh xạ Tổ trưởng ${found.toTruong} vào Hợp đồng 11/TD!`);
+    }
+
+    function importExcelToPool(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file || typeof XLSX === "undefined") return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+          let added = 0;
+          rows.forEach(r => {
+            const getCol = (keys) => {
+              for (const k of Object.keys(r)) {
+                const nk = k.toLowerCase();
+                if (keys.some(x => nk.includes(x))) return String(r[k] || "").trim();
+              }
+              return "";
+            };
+            const cccd = getCol(["cccd", "cmnd", "căn cước"]).replace(/\D/g, "").slice(0, 12);
+            const toTruong = getCol(["tổ trưởng", "họ tên", "họ và tên", "đại diện"]);
+            if (!cccd || !toTruong) return;
+            const rec = {
+              cccd,
+              toTruong,
+              ngayCap: getCol(["ngày cấp", "ngaycap"]),
+              noiCap: getCol(["nơi cấp", "noicap"]) || "Bộ Công an",
+              tenTo: getCol(["tên tổ", "tổ tk", "bản", "thôn"]),
+              thuocHoi: getCol(["hội", "đoàn thể"]),
+              thon: getCol(["thôn", "bản"]),
+              xa: getCol(["xã", "phường"]),
+              tinh: getCol(["tỉnh", "thành phố"]) || "Điện Biên",
+              soTaiKhoan: getCol(["tài khoản", "stk"])
+            };
+            const idx = leaderPool.findIndex(c => c.cccd === cccd);
+            if (idx >= 0) leaderPool[idx] = rec;
+            else leaderPool.push(rec);
+            added++;
+          });
+          persistPoolToStorage();
+          renderQuickLeaderSelect();
+          renderPoolTable();
+          showToast(`Đã nạp ${added} Tổ trưởng từ file Excel vào Kho CCCD!`);
+        } catch (err) {
+          showToast("Không đọc được file Excel. Vui lòng kiểm tra định dạng .xlsx!", true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportPoolToExcel() {
+      if (typeof XLSX === "undefined") return;
+      const ws = XLSX.utils.json_to_sheet(leaderPool);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Kho_CCCD_ToTruong_11TD");
+      XLSX.writeFile(wb, "Kho_CCCD_ToTruong_HDUN_11TD.xlsx");
+      showToast("Đã xuất Kho CCCD Tổ trưởng ra file Excel!");
+    }
+
+    function clearFormForNew() {
+      document.getElementById("qrCccdInput").value = "";
+      ["inCccd", "inToTruong", "inNgayCap", "inTenTo", "inThuocHoi", "inThon", "inXa", "inSoTaiKhoan", "inNgayBbThanhLap", "inUbndXa1", "inNgayBbThayDoi", "inUbndXa2"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      updateCccdHint("");
+      syncPanelToForm();
+      switchStep(2);
+      document.getElementById("inCccd").focus();
+      showToast("Đã xóa trắng thông tin Tổ trưởng để lập Hợp đồng mới!");
+    }
+
+    function buildClean11TDHtml(forWord) {
+      const src = document.getElementById("printArea11TD");
+      const clone = src.cloneNode(true);
+
+      clone.querySelectorAll(".no-print").forEach(el => el.remove());
+      ["pThuTienCo", "pThuTienKhong"].forEach(pid => {
+        const origP = document.getElementById(pid);
+        const cloneP = clone.querySelector("#" + pid);
+        if (origP && cloneP && origP.style.display === "none") {
+          cloneP.remove();
+        }
+      });
+
+      const origInputs = src.querySelectorAll("input");
+      const cloneInputs = clone.querySelectorAll("input");
+      cloneInputs.forEach((inp, idx) => {
+        const val = origInputs[idx] ? origInputs[idx].value : inp.value;
+        const span = document.createElement("span");
+        span.textContent = (val && val.trim()) ? val.trim() : "..../..../......";
+        span.style.display = "inline";
+        span.style.borderBottom = "1px dotted #000000";
+        span.style.padding = "0 4px";
+        inp.parentNode.replaceChild(span, inp);
+      });
+
+      if (forWord) {
+        clone.querySelectorAll(".dot-fill").forEach(sp => {
+          if (!sp.textContent.trim()) {
+            sp.textContent = "....................................";
+          }
+        });
+        const pages = clone.querySelectorAll(".a4-page");
+        pages.forEach((p, idx) => {
+          if (idx < pages.length - 1) {
+            const br = document.createElement("br");
+            br.setAttribute("clear", "all");
+            br.style.cssText = "page-break-before:always;mso-break-type:section-break;";
+            p.parentNode.insertBefore(br, p.nextSibling);
+          }
+        });
+      }
+
+      clone.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+      clone.querySelectorAll("[onclick],[oninput],[onchange]").forEach(el => {
+        el.removeAttribute("onclick");
+        el.removeAttribute("oninput");
+        el.removeAttribute("onchange");
+      });
+
+      return clone.innerHTML;
+    }
+
+    function print11TD() {
+      switchMainTab("editor");
+      window.print();
+    }
+
+    function export11TDToWord() {
+      const content = buildClean11TDHtml(true);
+      const tenTo = (document.getElementById("inToTruong").value || "Mau_11TD").trim().replace(/\s+/g, "_");
+      const htmlDoc = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <script>window.__HTNV_TOOL_ID = 'mau_11td';</script>
+  <script src="./htnv-online-bridge.js"></script>
+  <meta charset="utf-8" />
+  <title>Hop_Dong_Uy_Nhiem_11TD</title>
+  <!--[if gte mso 9]>
+  <xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml>
+  <![endif]-->
+  <style>
+    @page Section1 { size: 21.0cm 29.7cm; mso-page-orientation: portrait; margin: 1.8cm 1.8cm 1.8cm 2.6cm; }
+    div.Section1 { page: Section1; font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.35; color: #000; }
+    .page-num-top { text-align: center; font-size: 11.5pt; margin-bottom: 6pt; }
+    p { margin: 0 0 5pt 0; text-align: justify; text-indent: 26pt; }
+    p.clause-title { font-weight: bold; margin-top: 6pt; margin-bottom: 4pt; }
+    .dot-fill { border-bottom: 1pt dotted #000000; padding: 0 3pt; }
+    table.formula-tbl { width: 100%; border-collapse: collapse; margin: 6pt 0; font-family: "Times New Roman", serif; font-size: 12.5pt; }
+    table.formula-tbl td { border: none; padding: 2pt 4pt; text-align: center; vertical-align: middle; }
+    .frac-num { border-bottom: 1pt solid #000000; padding-bottom: 3pt; }
+    .frac-den { padding-top: 3pt; }
+    .footnote-box { margin-top: 10pt; font-size: 10pt; line-height: 1.25; text-align: justify; }
+    .footnote-line { width: 140pt; border-top: 1pt solid #000000; margin-bottom: 4pt; }
+    table.sig-tbl { width: 100%; border-collapse: collapse; margin-top: 12pt; font-size: 12.5pt; }
+    table.sig-tbl td { width: 50%; text-align: center; vertical-align: top; border: none; }
+  </style>
+</head>
+<body><div class="Section1">${content}</div></body>
+</html>`;
+
+      const blob = new Blob(["\ufeff", htmlDoc], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `HDUN_11TD_${tenTo}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); } catch (e) {}
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }, 2500);
+      showToast("Đã xuất file Word (.doc) Hợp đồng ủy nhiệm Mẫu 11/TD chuẩn 5 trang A4!");
+    }
+
+    function initEnterNextFieldNavigation() {
+      const stepFieldOrder = {
+        1: [
+          "inNgayBbThanhLap", "inUbndXa1", "inNgayBbThayDoi", "inUbndXa2",
+          "inNgayKyHd", "inDiaDiemKy", "inBenADonVi", "inBenADaiDien",
+          "inBenAChucVu", "inBenADiaChi", "inBenASdt"
+        ],
+        2: [
+          "inTenTo", "inThuocHoi", "inToTruong", "inNgayCap",
+          "inNoiCap", "inThon", "inXa", "inTinh"
+        ],
+        3: [
+          "inThuTienMode", "inTkMoTai", "inSoTaiKhoan"
+        ]
+      };
+
+      const cccdInp = document.getElementById("inCccd");
+      if (cccdInp) {
+        cccdInp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            lookupByCccdButton();
+            switchStep(2);
+            const first2 = document.getElementById("inTenTo");
+            if (first2) { first2.focus(); first2.select(); }
+          }
+        });
+      }
+
+      [1, 2, 3].forEach(stepNum => {
+        const ids = stepFieldOrder[stepNum];
+        ids.forEach((id, idx) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener("keydown", (e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            if (idx < ids.length - 1) {
+              const nextEl = document.getElementById(ids[idx + 1]);
+              if (nextEl) {
+                nextEl.focus();
+                if (nextEl.select) nextEl.select();
+              }
+            } else if (stepNum < 3) {
+              const nextStep = stepNum + 1;
+              switchStep(nextStep);
+              const nextFirst = document.getElementById(stepFieldOrder[nextStep][0]);
+              if (nextFirst) {
+                nextFirst.focus();
+                if (nextFirst.select) nextFirst.select();
+              }
+            } else {
+              showToast("Đã nhập xong toàn bộ trường — bấm 'In Hợp Đồng 11/TD' hoặc 'Tải File Word (.doc)'!");
+            }
+          });
+        });
+      });
+
+      const formInputs = Array.from(document.querySelectorAll("#printArea11TD input.date-slash-input"));
+      formInputs.forEach((inp, idx) => {
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (idx < formInputs.length - 1) {
+              formInputs[idx + 1].focus();
+              formInputs[idx + 1].select();
+            }
+          }
+        });
+      });
+    }
+
+    loadPoolFromStorage();
+    renderQuickLeaderSelect();
+    syncPanelToForm();
+    initEnterNextFieldNavigation();
+  </script>
+</body>
+</html>

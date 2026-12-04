@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script>window.__HTNV_TOOL_ID = 'mau_02tgtt';</script>
+  <script src="./htnv-online-bridge.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng Ký Tài Khoản Cá Nhân (Mẫu 02/TGTT - Chuẩn 4 Trang Gốc) - NHCSXH Điện Biên Đông</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Khung 4 trang biểu mẫu gốc Mẫu 02/TGTT giữ nguyên 100% bố cục và dòng */
+    .contract-paper {
+      width: 100%;
+      max-width: 210mm;
+      margin: 0 auto;
+    }
+
+    .exact-page-sheet {
+      position: relative;
+      width: 100%;
+      min-height: 297mm;
+      background: #ffffff;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      margin-bottom: 22px;
+      border-radius: 4px;
+      padding: 10mm 12mm 9mm 15mm;
+      box-sizing: border-box;
+      font-family: 'Times New Roman', 'Tinos', Georgia, serif;
+      font-size: 11.8pt;
+      line-height: 1.3;
+      color: #000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .exact-page-sheet p {
+      margin-top: 0;
+      margin-bottom: 3pt;
+      text-align: justify;
+    }
+
+    .vbsp-banner {
+      background-color: #548235;
+      color: #ffffff;
+      font-weight: bold;
+      text-align: center;
+      padding: 3.5px 8px;
+      margin: 0;
+      font-size: 11.8pt;
+      text-transform: uppercase;
+      border: 1px solid #000000;
+    }
+
+    .vbsp-subbanner {
+      background-color: #548235;
+      color: #ffffff;
+      font-weight: bold;
+      text-align: left;
+      padding: 3px 8px;
+      margin: 0;
+      font-size: 11.3pt;
+      text-transform: uppercase;
+      border: 1px solid #000000;
+      border-top: none;
+    }
+
+    .form-box-outline {
+      border: 1px solid #000000;
+      padding: 5px 8px;
+    }
+
+    .name-rect-box {
+      display: inline-block;
+      border: 1px solid #000000;
+      padding: 3px 12px;
+      min-width: 350px;
+      min-height: 26px;
+      vertical-align: middle;
+      font-weight: bold;
+      font-size: 12.5pt;
+      margin-left: 8px;
+    }
+
+    .cccd-box-table {
+      display: inline-table;
+      border-collapse: collapse;
+      vertical-align: middle;
+      margin-left: 10px;
+    }
+
+    .cccd-box-table td {
+      border: 1px solid #000000;
+      width: 22px;
+      height: 23px;
+      text-align: center;
+      vertical-align: middle;
+      font-weight: bold;
+      font-size: 12pt;
+      padding: 0;
+      cursor: text;
+    }
+
+    .identity-number-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .identity-number-line .cccd-box-table { margin-left: 0; }
+    .identity-date-line {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11pt;
+    }
+    .identity-date-line td {
+      border: none;
+      padding: 0;
+      white-space: nowrap;
+      vertical-align: baseline;
+    }
+
+    .contract-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'Times New Roman', 'Tinos', Georgia, serif;
+      font-size: 11.3pt;
+    }
+
+    .contract-table th, .contract-table td {
+      border: 1px solid #000000;
+      padding: 4px 6px;
+      vertical-align: top;
+    }
+
+    /* Trường biến động & sửa trực tiếp trên mẫu biểu */
+    .dyn-field, .edit-field {
+      display: inline-block;
+      min-width: 16px;
+      cursor: text;
+      transition: all 0.15s ease;
+      border-radius: 3px;
+      padding: 0 2px;
+      outline: none;
+    }
+
+    .red-mode .dyn-field,
+    .red-mode .edit-field,
+    .red-mode .cccd-digit-cell {
+      color: #dc2626;
+      font-weight: bold;
+      background-color: rgba(254, 226, 226, 0.45);
+      border-bottom: 1px dashed #ef4444;
+    }
+
+    .red-mode .dyn-field:hover,
+    .red-mode .edit-field:hover,
+    .red-mode .dyn-field:focus,
+    .red-mode .edit-field:focus {
+      background-color: #fecaca;
+      box-shadow: 0 0 0 2px #fca5a5;
+    }
+
+    .print-mode .dyn-field,
+    .print-mode .edit-field,
+    .print-mode .cccd-digit-cell {
+      color: #000000;
+      font-weight: bold;
+      background-color: transparent;
+      border-bottom: none;
+      padding: 0;
+    }
+
+    /* Ô tích chọn trực tiếp trên biểu mẫu */
+    .chk-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Times New Roman', 'Tinos', serif;
+      font-size: 12.8pt;
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      padding: 0 2px;
+      border-radius: 3px;
+      transition: all 0.12s ease;
+      vertical-align: baseline;
+    }
+
+    .red-mode .chk-box {
+      color: #b91c1c;
+      font-weight: bold;
+      background-color: rgba(254, 226, 226, 0.55);
+      border: 1px dashed rgba(239, 68, 68, 0.5);
+    }
+
+    .red-mode .chk-box:hover {
+      background-color: #fecaca;
+      transform: scale(1.12);
+      box-shadow: 0 0 0 2px #f87171;
+    }
+
+    .print-mode .chk-box {
+      color: #000000;
+      font-weight: normal;
+      background-color: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    .page-badge-label {
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      z-index: 10;
+      user-select: none;
+    }
+
+    .page-footer-wrap {
+      margin-top: auto;
+      padding-top: 3pt;
+      font-size: 9.2pt;
+      line-height: 1.22;
+      color: #000000;
+    }
+
+    .page-footer-line {
+      border-top: 1px solid #000000;
+      width: 36%;
+      margin-bottom: 2pt;
+    }
+
+    .vbsp-bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9.5pt;
+      margin-top: 4pt;
+      padding-top: 2pt;
+    }
+
+    .free-edit-active .exact-page-sheet [contenteditable="true"]:focus {
+      outline: 2px solid #0ea5e9;
+      background-color: rgba(224, 242, 254, 0.45);
+      border-radius: 2px;
+    }
+
+    .form-input {
+      width: 100%;
+      border-radius: 0.625rem;
+      border: 1px solid #cbd5e1;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.85rem;
+      color: #0f172a;
+      background-color: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: #15803d;
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14);
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print, .page-badge-label {
+        display: none !important;
+      }
+      .print-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      .contract-paper {
+        width: 210mm !important;
+        max-width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .exact-page-sheet {
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        padding: 10mm 12mm 9mm 15mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .exact-page-sheet:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      .dyn-field, .edit-field, .chk-box {
+        color: #000000 !important;
+        background: transparent !important;
+        border-bottom: none !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+      }
+      .cccd-digit-cell {
+        color: #000000 !important;
+        background: transparent !important;
+        border: 1px solid #000000 !important;
+        box-shadow: none !important;
+      }
+      .name-rect-box {
+        border: 1px solid #000000 !important;
+      }
+      .vbsp-banner, .vbsp-subbanner {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Thông báo nổi (Toast) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium transition-all no-print">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">Đã cập nhật Mẫu 02/TGTT</span>
+  </div>
+
+  <!-- Thanh tiêu đề chính -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
+  <script>window.__HTNV_TOOL_ID = 'mau_02tgtt';</script>
+  <script src="./htnv-online-bridge.js"></script>
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          02
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg text-slate-900">Đăng Ký Tài Khoản &amp; Hồ Sơ Cá Nhân (Mẫu 02/TGTT)</h1>
+            <span class="hidden md:inline-block text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">Chuẩn 4 Trang Gốc &bull; Tích Chọn &amp; Sửa Trực Tiếp</span>
+          </div>
+          <p class="text-xs text-slate-500">Giữ nguyên bố cục 4 trang gốc &bull; Hiển thị đầy đủ các ô tích chọn (`☐`/`☑`) &bull; Tự nhảy dấu `/` ngày tháng năm &bull; Cho phép sửa trực tiếp trên mẫu biểu</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportToWordDoc()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition shadow-sm">
+          Tải File Word (.doc)
+        </button>
+
+        <button onclick="printDocument()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white transition shadow-sm">
+          In Mẫu 02/TGTT / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MÀN HÌNH 1: SOẠN MẪU 02/TGTT & XEM TRƯỚC ==================== -->
+  <main id="viewEditor" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 print-container">
+
+    <!-- CỘT TRÁI: FORM NHẬP LIỆU CHIA 3 BƯỚC GỌN GÀNG -->
+    <aside class="lg:col-span-5 flex flex-col gap-3.5 no-print lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto pr-1">
+
+      <!-- Hộp Tra cứu theo Số CCCD -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-3">
+          <label class="block text-xs font-bold text-emerald-950 mb-1">
+            Nhập Số CCCD (12 chữ số) để tự động ánh xạ toàn bộ Mẫu 02/TGTT:
+          </label>
+          <div class="flex gap-1.5">
+            <input id="inp_soCCCD" type="text" maxlength="12" oninput="handleCccdInput(this.value)" placeholder="VD: 011089002834" class="form-input font-mono font-bold text-base text-emerald-900 bg-white">
+            <button type="button" onclick="lookupByCccdButton()" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shrink-0 shadow-sm transition">
+              Tra CCCD
+            </button>
+          </div>
+        </div>
+
+        <!-- Thanh chuyển 3 bước nhập liệu -->
+        <div class="grid grid-cols-3 gap-1.5 pt-1">
+          <button id="stepTab_1" onclick="switchStep(1)" class="py-2 px-2 rounded-xl text-xs font-bold border transition text-center bg-emerald-700 text-white border-emerald-700 shadow-sm">
+            1. Nhân thân &amp; CCCD
+          </button>
+          <button id="stepTab_2" onclick="switchStep(2)" class="py-2 px-2 rounded-xl text-xs font-bold border transition text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+            2. Địa chỉ &amp; Nghề nghiệp
+          </button>
+          <button id="stepTab_3" onclick="switchStep(3)" class="py-2 px-2 rounded-xl text-xs font-bold border transition text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+            3. Tài khoản &amp; Dịch vụ
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== BƯỚC 1: THÔNG TIN NHÂN THÂN & GIẤY TỜ TÙY THÂN ==================== -->
+      <div id="stepPanel_1" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3.5">
+        <div class="border-b border-slate-100 pb-2">
+          <span class="text-[11px] font-bold uppercase text-emerald-700">Bước 1 / 3 &mdash; Mục A.1</span>
+          <h3 class="font-bold text-base text-slate-900">Thông Tin Cá Nhân &amp; Thẻ Căn Cước (Tự Nhảy Dấu `/`)</h3>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Họ, chữ đệm, tên khai sinh (IN HOA) <span class="text-rose-600">*</span></label>
+          <input id="inp_hoTen" type="text" oninput="handleFullNameInput(this.value)" placeholder="VD: THÀO A CHẾNH" class="form-input font-bold uppercase text-rose-700 text-base">
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 mb-1">Ngày sinh (Tự nhảy /) *</label>
+            <input id="inp_ngaySinh" type="text" maxlength="10" oninput="handleDateSlashInput('ngaySinh', this)" onkeydown="handleAutoSlashKeydown(event)" placeholder="dd/mm/yyyy" class="form-input font-mono font-semibold">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Giới tính *</label>
+            <select id="inp_gioiTinh" onchange="updateField('gioiTinh', this.value)" class="form-input font-semibold">
+              <option value="Nam">Nam (☑)</option>
+              <option value="Nữ">Nữ (☑)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dân tộc *</label>
+            <input id="inp_danToc" type="text" oninput="updateField('danToc', this.value)" placeholder="Mông" class="form-input">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 mb-1">Ngày cấp (Tự nhảy /)</label>
+            <input id="inp_ngayCap" type="text" maxlength="10" oninput="handleDateSlashInput('ngayCap', this)" onkeydown="handleAutoSlashKeydown(event)" placeholder="dd/mm/yyyy" class="form-input font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-800 mb-1">Ngày hết hạn (Tự tính theo Luật)</label>
+            <input id="inp_ngayHetHan" type="text" maxlength="20" oninput="handleDateSlashInput('ngayHetHan', this)" onkeydown="handleAutoSlashKeydown(event)" placeholder="Tự tính (VD: 18/09/2029)" class="form-input font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nơi cấp</label>
+            <input id="inp_noiCap" type="text" oninput="updateField('noiCap', this.value)" placeholder="CCS QLHC VỀ TTXH" class="form-input">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Điện thoại liên hệ <span class="text-rose-600">*</span></label>
+            <input id="inp_soDienThoai" type="text" oninput="updateField('soDienThoai', this.value)" placeholder="0396838650" class="form-input font-mono font-bold text-slate-900">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Số Hồ sơ KH (Số CIF cá nhân)</label>
+            <input id="inp_soCif" type="text" oninput="updateField('soCif', this.value)" placeholder="7080096435" class="form-input font-mono font-bold text-rose-700">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Thư điện tử (Email)</label>
+            <input id="inp_email" type="text" oninput="updateField('email', this.value)" placeholder="Để trống sẽ hiện dấu chấm ...." class="form-input">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tình trạng hôn nhân</label>
+            <select id="inp_honNhan" onchange="updateField('honNhan', this.value)" class="form-input">
+              <option value="kethon">Đã kết hôn (☑)</option>
+              <option value="docthan">Độc thân (☑)</option>
+              <option value="khac">Khác (☑)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button onclick="switchStep(2)" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+            Tiếp tục Bước 2: Địa chỉ &amp; Nghề nghiệp &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== BƯỚC 2: ĐỊA CHỈ THƯỜNG TRÚ & NGHỀ NGHIỆP ==================== -->
+      <div id="stepPanel_2" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3.5">
+        <div class="border-b border-slate-100 pb-2">
+          <span class="text-[11px] font-bold uppercase text-emerald-700">Bước 2 / 3 &mdash; Mục A.1 &amp; A.2</span>
+          <h3 class="font-bold text-base text-slate-900">Nơi Thường Trú, Nghề Nghiệp &amp; Thu Nhập</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tổ dân phố / Thôn / Bản *</label>
+            <input id="inp_thonBan" type="text" oninput="updateField('thonBan', this.value)" placeholder="VD: Bản Keo Lôm 1" class="form-input font-semibold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Phường / Xã / Thị trấn *</label>
+            <input id="inp_phuongXa" type="text" oninput="updateField('phuongXa', this.value)" placeholder="VD: Xã Keo Lôm" class="form-input font-semibold">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Quận / Huyện / TX / TP</label>
+            <input id="inp_quanHuyen" type="text" oninput="updateField('quanHuyen', this.value)" placeholder="Để trống hoặc ghi Điện Biên Đông" class="form-input">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tỉnh / Thành phố *</label>
+            <input id="inp_tinhThanh" type="text" oninput="updateField('tinhThanh', this.value)" placeholder="Điện Biên" class="form-input font-semibold">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nghề nghiệp hiện tại *</label>
+            <select id="inp_ngheNghiep" onchange="updateField('ngheNghiep', this.value)" class="form-input font-semibold">
+              <option value="nongdan" selected>Nông dân (☑)</option>
+              <option value="laodongtudo">Lao động tự do (☑)</option>
+              <option value="tukinhdoanh">Tự kinh doanh (☑)</option>
+              <option value="congchuc">Công chức, viên chức (☑)</option>
+              <option value="nhanvienvp">Nhân viên văn phòng (☑)</option>
+              <option value="giaovien">Giáo viên, giảng viên (☑)</option>
+              <option value="congnhan">Công nhân (☑)</option>
+              <option value="noitro">Nội trợ (☑)</option>
+              <option value="hocsinh">Học sinh, sinh viên (☑)</option>
+              <option value="llvt">Lực lượng vũ trang (☑)</option>
+              <option value="nghihuu">Đã nghỉ hưu (☑)</option>
+              <option value="yte">Bác sỹ, Dược sỹ, Y tá, NV y tế (☑)</option>
+              <option value="tuvan">Tư vấn, môi giới CK, TC, BĐS (☑)</option>
+              <option value="khac">Khác (ghi rõ) (☑)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Chức vụ *</label>
+            <select id="inp_chucVu" onchange="updateField('chucVu', this.value)" class="form-input font-semibold">
+              <option value="ldpt" selected>Lao động phổ thông (☑)</option>
+              <option value="nhanvien">Nhân viên (☑)</option>
+              <option value="truongphong">Trưởng phòng/Giám sát (☑)</option>
+              <option value="giamdoc">Giám đốc/Quản lý cấp cao (☑)</option>
+              <option value="khac">Khác (ghi rõ) (☑)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Thu nhập bình quân/tháng</label>
+            <select id="inp_thuNhap" onchange="updateField('thuNhap', this.value)" class="form-input">
+              <option value="duoi10" selected>Dưới 10 triệu VND (☑)</option>
+              <option value="tu10den50">Từ 10 - 50 triệu VND (☑)</option>
+              <option value="tren50">Trên 50 triệu VND (☑)</option>
+              <option value="khac">Khác (ghi rõ) (☑)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nguồn gốc thu nhập</label>
+            <select id="inp_nguonThuNhap" onchange="updateField('nguonThuNhap', this.value)" class="form-input">
+              <option value="sxkd" selected>Lợi nhuận sản xuất, kinh doanh (☑)</option>
+              <option value="luong">Lương (☑)</option>
+              <option value="trocap">Trợ cấp (☑)</option>
+              <option value="thuake">Thừa kế tài sản (☑)</option>
+              <option value="dautu">Lợi nhuận đầu tư, lãi tiền gửi (☑)</option>
+              <option value="chothue">Cho thuê tài sản (☑)</option>
+              <option value="khac">Khác (ghi rõ) (☑)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button onclick="switchStep(1)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            &larr; Quay lại Bước 1
+          </button>
+          <button onclick="switchStep(3)" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+            Tiếp tục Bước 3: Tài khoản &amp; Dịch vụ &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== BƯỚC 3: DỊCH VỤ TÀI KHOẢN, SMARTBANKING & NGÀY MỞ ==================== -->
+      <div id="stepPanel_3" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase text-emerald-700">Bước 3 / 3 &mdash; Mục B &amp; E</span>
+            <h3 class="font-bold text-base text-slate-900">Tên Tài Khoản, SmartBanking &amp; Ngày Mở</h3>
+          </div>
+          <button onclick="setTodayAsOpenDate()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            Lấy ngày hôm nay
+          </button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-slate-700">Tên tài khoản (IN HOA KHÔNG DẤU theo chú thích 2) *</label>
+            <button onclick="regenerateAsciiAccountName()" class="text-xs text-emerald-700 hover:underline font-semibold">Tự bỏ dấu từ Họ tên</button>
+          </div>
+          <input id="inp_tenTaiKhoan" type="text" oninput="updateField('tenTaiKhoan', this.value)" placeholder="VD: THAO A CHENH" class="form-input font-mono font-bold uppercase text-emerald-800">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Số Tài khoản (VND) (Phần E)</label>
+            <input id="inp_soTaiKhoan" type="text" oninput="updateField('soTaiKhoan', this.value)" placeholder="Để trống nếu cấp sau hoặc nhập STK" class="form-input font-mono font-bold text-emerald-700">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-rose-700 mb-1">Gói dịch vụ (*) (Phần E - Ngân hàng)</label>
+            <select id="inp_goiDichVu" onchange="updateField('goiDichVu', this.value)" class="form-input font-semibold text-emerald-900 border-emerald-300 bg-emerald-50/40">
+              <option value="">Chọn (Để dòng chấm ................)</option>
+              <option value="Gói Cơ bản">Gói Cơ bản</option>
+              <option value="Gói Khách hàng thường xuyên" selected>Gói Khách hàng thường xuyên</option>
+              <option value="Gói An sinh xã hội">Gói An sinh xã hội</option>
+              <option value="Gói Khách hàng thân thiết">Gói Khách hàng thân thiết</option>
+              <option value="Hộ kinh doanh 01">Hộ kinh doanh 01</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- MỤC B.1: TÍCH CHỌN LOẠI TÀI KHOẢN & GIAO DỊCH TẠI XÃ (3 DÒNG) -->
+        <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-rose-800">Mục B.1 — Tích chọn Loại tài khoản &amp; Giao dịch tại xã</span>
+            <span class="text-[11px] text-slate-500">Có thể tích trực tiếp trên trang A4</span>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+            <label class="col-span-6 flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input id="inp_chkTkThongThuong" type="checkbox" checked onchange="updateAccountRowCheck('thongthuong', this.checked)" class="w-4 h-4 accent-emerald-700 rounded cursor-pointer">
+              <span>Thanh toán thông thường</span>
+            </label>
+            <div class="col-span-6">
+              <select id="inp_giaoDichTaiXa" onchange="handleGdXaMainSelect(this.value)" class="form-input !py-1 !text-xs font-semibold">
+                <option value="co" selected>GD tại xã: Có (☑)</option>
+                <option value="khong">GD tại xã: Không (☑)</option>
+                <option value="none">GD tại xã: Để trống (☐/☐)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+            <label class="col-span-6 flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input id="inp_chkTkAnSinh" type="checkbox" onchange="updateAccountRowCheck('ansinh', this.checked)" class="w-4 h-4 accent-emerald-700 rounded cursor-pointer">
+              <span>An sinh – xã hội</span>
+            </label>
+            <div class="col-span-6">
+              <select id="inp_gdXaAnSinh" onchange="updateGdXaRowSelect('ansinh', this.value)" class="form-input !py-1 !text-xs font-semibold">
+                <option value="none" selected>GD tại xã: Để trống (☐/☐)</option>
+                <option value="co">GD tại xã: Có (☑)</option>
+                <option value="khong">GD tại xã: Không (☑)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+            <label class="col-span-5 flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+              <input id="inp_chkTkKhac" type="checkbox" onchange="updateAccountRowCheck('khac', this.checked)" class="w-4 h-4 accent-emerald-700 rounded cursor-pointer">
+              <span>Khác (ghi rõ):</span>
+            </label>
+            <div class="col-span-3">
+              <input id="inp_loaiTaiKhoanKhac" type="text" oninput="updateField('loaiTaiKhoanKhac', this.value)" placeholder="Ghi rõ..." class="form-input !py-1 !px-2 !text-xs">
+            </div>
+            <div class="col-span-4">
+              <select id="inp_gdXaKhac" onchange="updateGdXaRowSelect('khac', this.value)" class="form-input !py-1 !text-xs font-semibold">
+                <option value="none" selected>Để trống (☐/☐)</option>
+                <option value="co">GD xã: Có (☑)</option>
+                <option value="khong">GD xã: Không (☑)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- MỤC B.2 & PHẦN E: DỊCH VỤ NGÂN HÀNG ĐIỆN TỬ & MẬT KHẨU LẦN ĐẦU -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-2">
+          <div class="text-xs font-bold text-emerald-900">Mục B.2 &amp; Phần E — SmartBanking, Mật khẩu &amp; Dịch vụ vấn tin</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Đăng ký VBSP SmartBanking</label>
+              <select id="inp_dangKySmartBanking" onchange="updateField('dangKySmartBanking', this.value)" class="form-input !py-1.5 !text-xs font-semibold">
+                <option value="co" selected>Có đăng ký VBSP SmartBanking (☑)</option>
+                <option value="khong">Không đăng ký (☐)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-rose-700 mb-1">Phương thức nhận mật khẩu lần đầu (*)</label>
+              <select id="inp_phuongThucMatKhau" onchange="updateField('phuongThucMatKhau', this.value)" class="form-input !py-1.5 !text-xs font-semibold">
+                <option value="sms" selected>☑ Qua SMS &nbsp;&nbsp; ☐ Email</option>
+                <option value="email">☐ Qua SMS &nbsp;&nbsp; ☑ Email</option>
+                <option value="both">☑ Qua SMS &nbsp;&nbsp; ☑ Email</option>
+                <option value="none">☐ Qua SMS &nbsp;&nbsp; ☐ Email</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="hidden">
+            <select id="inp_loaiVanTin" onchange="handleLegacyLoaiVanTin(this.value)">
+              <option value="ott" selected>Tin OTT trên ứng dụng (Miễn phí)</option>
+              <option value="sms">SMS chủ động (Có tính phí)</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <div class="text-[11px] font-bold text-rose-700">Đăng ký dịch vụ vấn tin (Tích Có / Không từng dòng):</div>
+
+            <div class="grid grid-cols-12 items-center gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+              <span class="col-span-7 text-xs text-slate-700">1. Đăng ký SMS chủ động (có tính phí)</span>
+              <div class="col-span-5">
+                <select id="inp_vanTinSms" onchange="updateField('vanTinSms', this.value)" class="form-input !py-1 !text-xs font-semibold">
+                  <option value="khong" selected>☐ Có &nbsp;|&nbsp; ☑ Không</option>
+                  <option value="co">☑ Có &nbsp;|&nbsp; ☐ Không</option>
+                  <option value="none">☐ Có &nbsp;|&nbsp; ☐ Không</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+              <span class="col-span-7 text-xs text-slate-700">2. Tin OTT trên ứng dụng (miễn phí)</span>
+              <div class="col-span-5">
+                <select id="inp_vanTinOtt" onchange="updateField('vanTinOtt', this.value)" class="form-input !py-1 !text-xs font-semibold">
+                  <option value="co" selected>☑ Có &nbsp;|&nbsp; ☐ Không</option>
+                  <option value="khong">☐ Có &nbsp;|&nbsp; ☑ Không</option>
+                  <option value="none">☐ Có &nbsp;|&nbsp; ☐ Không</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center gap-2 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200">
+              <span class="col-span-4 text-xs text-slate-700">3. Qua Email:</span>
+              <div class="col-span-3">
+                <input id="inp_emailVanTin" type="text" oninput="updateField('emailVanTin', this.value)" placeholder="Để chấm..." class="form-input !py-1 !px-2 !text-xs">
+              </div>
+              <div class="col-span-5">
+                <select id="inp_vanTinEmail" onchange="updateField('vanTinEmail', this.value)" class="form-input !py-1 !text-xs font-semibold">
+                  <option value="khong" selected>☐ Có &nbsp;|&nbsp; ☑ Không</option>
+                  <option value="co">☑ Có &nbsp;|&nbsp; ☐ Không</option>
+                  <option value="none">☐ Có &nbsp;|&nbsp; ☐ Không</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ô Ngày tháng năm tích hợp tự động nhảy dấu / -->
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-950">Ngày mở hồ sơ (Gõ liền số tự nhảy dấu `/`):</span>
+            <span class="text-[11px] text-emerald-700 font-semibold">VD: 19062026 &rarr; 19/06/2026</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Ngày mở (dd/mm/yyyy)</label>
+              <input id="inp_ngayMoFull" type="text" maxlength="10" oninput="handleOpenDateSlashInput(this)" onkeydown="handleAutoSlashKeydown(event)" placeholder="dd/mm/yyyy" class="form-input font-mono font-bold text-emerald-900 text-center bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-0.5">Địa danh ký</label>
+              <input id="inp_diaDanhKy" type="text" oninput="updateField('diaDanhKy', this.value)" placeholder="Na Son" class="form-input text-center font-semibold bg-white">
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Ngày</label>
+              <input id="inp_ngayMo" type="text" maxlength="2" oninput="updateSplitOpenDate()" placeholder="19" class="form-input !py-1 text-center text-xs font-semibold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Tháng</label>
+              <input id="inp_thangMo" type="text" maxlength="2" oninput="updateSplitOpenDate()" placeholder="06" class="form-input !py-1 text-center text-xs font-semibold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Năm</label>
+              <input id="inp_namMo" type="text" maxlength="4" oninput="updateSplitOpenDate()" placeholder="2026" class="form-input !py-1 text-center text-xs font-semibold">
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="exportToWordDoc()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition">
+            Tải Mẫu 02/TGTT Word (.doc)
+          </button>
+          <button onclick="printDocument()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-sm transition">
+            In Mẫu 02/TGTT Ngay (A4)
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- CỘT PHẢI: 4 TRANG GIẤY MẪU 02/TGTT CHUẨN GỐC (TÍCH CHỌN & CHỈNH SỬA TRỰC TIẾP) -->
+    <section class="lg:col-span-7 flex flex-col gap-3 lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto print-container">
+
+      <!-- Thanh điều khiển trên đầu trang giấy -->
+      <div class="bg-white rounded-xl px-3.5 py-2.5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 no-print sticky top-0 z-20">
+        <div class="flex items-center gap-2 text-xs text-slate-700">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+          <span><strong>Tương tác trực tiếp 4 trang</strong>: Nhấp vào ô <code class="font-bold text-rose-700">☐/☑</code> để chọn, hoặc nhấp vào chữ/ngày tháng để sửa ngay!</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="toggleFreeEditBtn" onclick="toggleFreeEditMode()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition">
+            ✏️ Cho phép sửa mọi câu chữ: BẬT
+          </button>
+          <button id="toggleRedBtn" onclick="toggleRedHighlight()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition flex items-center gap-1.5">
+            <span id="redDotIndicator" class="w-2 h-2 rounded-full bg-rose-600"></span>
+            <span id="toggleRedText">Đang BẬT chữ đỏ kiểm tra</span>
+          </button>
+          <button onclick="downloadStandaloneHtmlApp()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 transition">
+            Tải App (.html)
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 TRANG BIỂU MẪU 02/TGTT GIỮ NGUYÊN BỐ CỤC GỐC -->
+      <div id="contractDocumentWrapper" class="contract-paper red-mode free-edit-active">
+
+        <!-- ==================== TRANG 1 / 4 (MẪU 02/TGTT) ==================== -->
+        <div class="exact-page-sheet" id="sheet_page_1">
+          <span class="page-badge-label">Trang 1 / 4 — Mẫu 02/TGTT</span>
+          <div>
+            <!-- Header Logo VBSP & Tiêu đề Mẫu 02/TGTT -->
+            <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 3pt;">
+              <tr>
+                <td style="width: 16%; border: none; vertical-align: top; text-align: left; padding: 0;">
+                  <img src="data:image/png;base64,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" alt="VBSP Logo" style="width: 74px; height: auto;">
+                </td>
+                <td style="width: 84%; border: none; vertical-align: top; text-align: center; padding: 0;">
+                  <div style="text-align: right; margin-bottom: 2pt;">
+                    <span contenteditable="true" style="display: inline-block; border: 1px solid #000; padding: 1px 10px; font-size: 10.5pt;">Mẫu 02/TGTT</span>
+                  </div>
+                  <div contenteditable="true" style="font-size: 10.9pt; font-weight: bold; line-height: 1.28;">
+                    <span style="white-space: nowrap;">GIẤY ĐỀ NGHỊ MỞ HỒ SƠ THÔNG TIN KHÁCH HÀNG CÁ NHÂN - ĐĂNG KÝ SỬ</span><br>
+                    DỤNG DỊCH VỤ NGÂN HÀNG
+                  </div>
+                </td>
+              </tr>
+            </table>
+
+            <p contenteditable="true" style="font-style: italic; margin-bottom: 4pt;">
+              Tôi đề nghị Ngân hàng Chính sách xã hội (NHCSXH) PGD Điện Biên Đông<br>
+              mở hồ sơ thông tin cá nhân và/hoặc đăng ký sử dụng dịch vụ ngân hàng với các thông tin sau.
+            </p>
+
+            <!-- Hộp bo tròn Ngày & Số Hồ sơ thông tin KH (Số CIF) -->
+            <div style="border: 1px solid #000; border-radius: 9px; padding: 4px 14px; width: 66%; margin: 0 auto 5pt auto; font-size: 11.5pt;">
+              <div style="margin-bottom: 2pt;">
+                Ngày: <span class="dyn-field" contenteditable="true" data-date-slash="1" onblur="syncInlineOpenDate(this.textContent)" id="doc_ngayMoTop" title="Gõ ngày tháng năm tự nhảy dấu /"></span>
+              </div>
+              <div>
+                Số Hồ sơ thông tin KH (Số CIF): <span class="dyn-field" style="font-size: 12.5pt;" contenteditable="true" onblur="syncInlineField('soCif', this.textContent)" id="doc_soCifTop"></span>
+              </div>
+            </div>
+
+            <div class="vbsp-banner" contenteditable="true">A- PHẦN DÀNH CHO KHÁCH HÀNG ĐĂNG KÝ THÔNG TIN CÁ NHÂN</div>
+            <div class="vbsp-subbanner" contenteditable="true">1. THÔNG TIN VỀ KHÁCH HÀNG</div>
+
+            <!-- Khung Mục A.1 (Phần trên Trang 1) -->
+            <div class="form-box-outline" style="border-top: none;">
+              <p contenteditable="true" style="font-style: italic; margin-bottom: 4pt;">Quý khách điền đầy đủ nội dung tại các trường thông tin có dấu (*)</p>
+
+              <div style="margin-bottom: 4pt;">
+                <strong contenteditable="true">Họ, chữ đệm, tên khai sinh*:</strong>
+                <span class="name-rect-box dyn-field" contenteditable="true" onblur="handleFullNameInput(this.textContent)" id="doc_hoTenBox"></span>
+              </div>
+
+              <p style="margin-bottom: 3.5pt;">
+                <strong contenteditable="true">Ngày, tháng, năm sinh*:</strong>
+                <span class="dyn-field" contenteditable="true" data-date-slash="1" onblur="syncInlineDateField('ngaySinh', this.textContent)" id="doc_ngaySinh" title="Gõ ngày sinh tự nhảy dấu /"></span>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <strong contenteditable="true">Giới tính*:</strong>
+                &nbsp;<span class="chk-box" onclick="setGender('Nam')" id="doc_chkNam" title="Nhấp để chọn Nam">☑</span><span contenteditable="true">Nam</span>
+                &nbsp;&nbsp;<span class="chk-box" onclick="setGender('Nữ')" id="doc_chkNu" title="Nhấp để chọn Nữ">☐</span><span contenteditable="true">Nữ</span>
+              </p>
+
+              <p style="margin-bottom: 3.5pt;">
+                <strong contenteditable="true">Quốc tịch*:</strong>
+                <span class="chk-box" onclick="setRadioField('quocTich', 'vn')" id="doc_qtVn">☑</span> <span contenteditable="true">Việt Nam</span>
+                &nbsp;&nbsp;<span class="chk-box" onclick="setRadioField('quocTich', 'khac')" id="doc_qtKhac">☐</span> <span contenteditable="true">Khác (ghi rõ)</span><span contenteditable="true" onblur="syncInlineField('quocTichKhac', this.textContent)" class="edit-field" id="doc_qtKhacText">.....................</span>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <strong contenteditable="true">Dân tộc*:</strong>
+                <span class="dyn-field" contenteditable="true" onblur="syncInlineField('danToc', this.textContent)" id="doc_danToc"></span>
+              </p>
+
+              <p style="margin-bottom: 3.5pt;">
+                <strong contenteditable="true">Tình trạng cư trú*:</strong>
+                <span class="chk-box" onclick="setRadioField('cuTru', 'co')" id="doc_cuTruCo">☑</span> <span contenteditable="true">Có cư trú</span>
+                &nbsp;&nbsp;<span class="chk-box" onclick="setRadioField('cuTru', 'khong')" id="doc_cuTruKhong">☐</span> <span contenteditable="true">Không cư trú</span>
+              </p>
+
+              <p style="margin-bottom: 3.5pt;">
+                <strong contenteditable="true">Thông tin giấy tờ tùy thân*:</strong>
+                <span class="chk-box" onclick="setRadioField('loaiGiayTo', 'cccd')" id="doc_gtCccd">☑</span><span contenteditable="true">Thẻ CC công dân/Thẻ CC</span>
+                &nbsp;<span class="chk-box" onclick="setRadioField('loaiGiayTo', 'gcn')" id="doc_gtGcn">☐</span><span contenteditable="true">Giấy chứng nhận CC</span>
+                &nbsp;<span class="chk-box" onclick="setRadioField('loaiGiayTo', 'ccdt')" id="doc_gtCcdt">☐</span><span contenteditable="true">CC điện tử</span>
+                &nbsp;<span class="chk-box" onclick="setRadioField('loaiGiayTo', 'khac')" id="doc_gtKhac">☐</span><span contenteditable="true">Khác:</span><span contenteditable="true" onblur="syncInlineField('loaiGiayToKhac', this.textContent)" class="edit-field" id="doc_gtKhacText">..........</span>
+              </p>
+
+              <div class="identity-number-line" style="margin-bottom: 3.5pt;">
+                <span contenteditable="true">Số:</span>
+                <span id="doc_cccd12Boxes"></span>
+              </div>
+
+              <table class="identity-date-line" style="margin-bottom: 3.5pt;"><tr>
+                <td style="width: 28%;"><span contenteditable="true">Ngày cấp:</span>
+                <span class="dyn-field" contenteditable="true" data-date-slash="1" onblur="syncInlineDateField('ngayCap', this.textContent)" id="doc_ngayCap" title="Gõ ngày cấp tự nhảy dấu /"></span>
+                </td><td style="width: 31%;"><span contenteditable="true">Ngày hết hạn:</span>
+                <span class="dyn-field" contenteditable="true" data-date-slash="1" onblur="syncInlineDateField('ngayHetHan', this.textContent)" id="doc_ngayHetHan" title="Gõ ngày hết hạn tự nhảy dấu /"></span>
+                </td><td style="width: 41%;"><span contenteditable="true">Nơi cấp:</span>
+                <span class="dyn-field" contenteditable="true" onblur="syncInlineField('noiCap', this.textContent)" id="doc_noiCap"></span>
+                </td>
+              </tr></table>
+
+              <p style="margin-bottom: 3.5pt;">
+                <strong contenteditable="true">Mã số thuế cá nhân (nếu có):</strong>
+                <span contenteditable="true" onblur="syncInlineField('maSoThue', this.textContent)" class="edit-field" id="doc_maSoThue">.........................................................................</span>
+              </p>
+
+              <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Nghề nghiệp hiện tại*:</strong></p>
+              <table style="width: 100%; border: none; border-collapse: collapse; font-size: 11.2pt; margin-bottom: 3pt;">
+                <tr>
+                  <td style="border: none; width: 25%; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'nhanvienvp')" id="occ_nhanvienvp">☐</span> Nhân viên văn phòng</td>
+                  <td style="border: none; width: 26%; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'congchuc')" id="occ_congchuc">☐</span> Công chức, viên chức</td>
+                  <td style="border: none; width: 21%; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'noitro')" id="occ_noitro">☐</span> Nội trợ</td>
+                  <td style="border: none; width: 28%; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'hocsinh')" id="occ_hocsinh">☐</span> Học sinh, sinh viên</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'llvt')" id="occ_llvt">☐</span> Lực lượng vũ trang</td>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'nghihuu')" id="occ_nghihuu">☐</span> Đã nghỉ hưu</td>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'tukinhdoanh')" id="occ_tukinhdoanh">☐</span> Tự kinh doanh</td>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'giaovien')" id="occ_giaovien">☐</span> Giáo viên, giảng viên</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'nongdan')" id="occ_nongdan">☑</span> Nông dân</td>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'congnhan')" id="occ_congnhan">☐</span> Công nhân</td>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'laodongtudo')" id="occ_laodongtudo">☐</span> Lao động tự do</td>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'yte')" id="occ_yte">☐</span> Bác sỹ , Dược sỹ, Y tá, Nhân viên y tế</td>
+                </tr>
+                <tr>
+                  <td colspan="3" style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'tuvan')" id="occ_tuvan">☐</span> Tư vấn, môi giới đầu tư chứng khoán, tài chính, bất động sản</td>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('ngheNghiep', 'khac')" id="occ_khac">☐</span> Khác (ghi rõ): <span contenteditable="true" onblur="syncInlineField('ngheNghiepKhac', this.textContent)" class="edit-field" id="doc_ngheNghiepKhac">..................</span></td>
+                </tr>
+              </table>
+
+              <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Chức vụ*:</strong></p>
+              <table style="width: 100%; border: none; border-collapse: collapse; font-size: 11.2pt; margin-bottom: 3pt;">
+                <tr>
+                  <td style="border: none; width: 35%; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('chucVu', 'giamdoc')" id="pos_giamdoc">☐</span> Giám đốc/Quản lý cấp cao</td>
+                  <td style="border: none; width: 35%; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('chucVu', 'truongphong')" id="pos_truongphong">☐</span> Trưởng phòng/Giám sát</td>
+                  <td style="border: none; width: 30%; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('chucVu', 'nhanvien')" id="pos_nhanvien">☐</span> Nhân viên</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('chucVu', 'ldpt')" id="pos_ldpt">☑</span> Lao động phổ thông</td>
+                  <td colspan="2" style="border: none; padding: 1.5px 0;"><span class="chk-box" onclick="setRadioField('chucVu', 'khac')" id="pos_khac">☐</span> Khác (ghi rõ): <span contenteditable="true" onblur="syncInlineField('chucVuKhac', this.textContent)" class="edit-field" id="doc_chucVuKhac">..................................................</span></td>
+                </tr>
+              </table>
+
+              <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Nơi thường trú *:</strong></p>
+              <p style="margin-bottom: 2.5pt;">
+                Số nhà: <span contenteditable="true" class="edit-field">....................</span>
+                Đường: <span contenteditable="true" class="edit-field">....................................</span>
+                Tổ dân phố/Thôn: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('thonBan', this.textContent)" id="doc_thonBan"></span>
+              </p>
+              <p style="margin-bottom: 3pt;">
+                Phường/Xã/TT: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('phuongXa', this.textContent)" id="doc_phuongXa"></span>
+                <span class="hidden" id="doc_quanHuyen"></span>
+                &nbsp;&nbsp;&nbsp;&nbsp;Tỉnh/Thành phố: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('tinhThanh', this.textContent)" id="doc_tinhThanh"></span>
+              </p>
+
+              <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Nơi ở hiện tại khác (nếu có):</strong></p>
+              <p style="margin-bottom: 2.5pt;">
+                Số nhà: <span contenteditable="true" class="edit-field">....................</span>
+                Đường: <span contenteditable="true" class="edit-field">....................................</span>
+                Tổ dân phố/Thôn: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('thonBan', this.textContent)" id="doc_thonBanCurr"></span>
+              </p>
+              <p style="margin-bottom: 3pt;">
+                Phường/Xã/TT: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('phuongXa', this.textContent)" id="doc_phuongXaCurr"></span>
+                <span class="hidden" id="doc_quanHuyenCurr"></span>
+                &nbsp;&nbsp;&nbsp;&nbsp;Tỉnh/Thành phố: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('tinhThanh', this.textContent)" id="doc_tinhThanhCurr"></span>
+              </p>
+
+              <p style="margin-bottom: 2.5pt;">
+                <strong contenteditable="true">Nơi làm việc:</strong> <span contenteditable="true" class="edit-field">.........................................................</span>
+                <strong contenteditable="true">Điện thoại nơi làm việc:</strong> <span contenteditable="true" class="edit-field">..........................................</span>
+              </p>
+              <p style="margin-bottom: 2pt;"><strong contenteditable="true">Địa chỉ nơi làm việc:</strong></p>
+              <p style="margin-bottom: 2pt;" contenteditable="true">Số nhà: ...................... Đường: ........................................ Tổ dân phố/Thôn: .........................................</p>
+              <p style="margin-bottom: 0;" contenteditable="true">Phường/Xã/TT: ........................ Quận/Huyện/TX/TP: .............................. Tỉnh/Thành phố: ......................</p>
+            </div>
+          </div>
+
+          <div class="page-footer-wrap">
+            <div class="vbsp-bottom-bar" contenteditable="true">
+              <span><strong><em>Ngân hàng Chính sách xã hội</em></strong></span>
+              <span><strong>Website: <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span>.Hotline: <span style="color:#475569;">1900 638583</span></strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TRANG 2 / 4 (MẪU 02/TGTT) ==================== -->
+        <div class="exact-page-sheet" id="sheet_page_2">
+          <span class="page-badge-label">Trang 2 / 4 — Mẫu 02/TGTT</span>
+          <div>
+            <div class="form-box-outline" style="margin-bottom: 0;">
+              <p style="margin-bottom: 3.5pt;">
+                <strong contenteditable="true">Điện thoại liên hệ*:</strong>
+                <span class="dyn-field" contenteditable="true" onblur="syncInlineField('soDienThoai', this.textContent)" id="doc_soDienThoai"></span>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <strong contenteditable="true">Thư điện tử (Email)<sup>1</sup>:</strong>
+                <span class="dyn-field" contenteditable="true" onblur="syncInlineField('email', this.textContent)" id="doc_email"></span>
+              </p>
+
+              <p contenteditable="true" style="font-style: italic; font-size: 11pt; line-height: 1.28; margin-bottom: 4pt;">
+                Điện thoại và Email liên hệ là số điện thoại di động chính chủ và địa chỉ thư điện tử mặc định để đăng ký các dịch vụ Ngân hàng điện tử; nhận mật khẩu một lần OTP từ NHCSXH cho các giao dịch trực tuyến và là một trong số các phương thức liên hệ để NHCSXH thông báo cho Quý khách thông tin cần thiết trong quá trình đăng ký và sử dụng dịch vụ. Quý khách lưu ý thông báo ngay cho NHCSXH khi có bất kỳ sự thay đổi về số điện thoại, email liên hệ. NHCSXH cung cấp dịch vụ ngân hàng và thông báo các thông tin cần thiết trong quá trình sử dụng dịch vụ qua số điện thoại và email liên hệ cập nhật của Quý khách chỉ khi nhận được thông báo của Quý khách về việc thay đổi thông tin nêu trên.<br>
+                Để đảm bảo bảo mật và an toàn thông tin cho Quý khách trong quá trình đăng ký và sử dụng dịch vụ ngân hàng, NHCSXH khuyến nghị Quý khách sử dụng thông tin điện thoại và email liên hệ là số điện thoại và email đăng ký tài khoản định danh điện tử của Quý khách trên ứng dụng VNeID, trang thông tin điện tử “dinhdanhdientu.gov.vn” và “vneid.gov.vn”.
+              </p>
+
+              <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Thu nhập bình quân hàng tháng trong 06 tháng gần nhất (đơn vị: triệu VND)</strong></p>
+              <p style="margin-bottom: 4pt;">
+                <span class="chk-box" onclick="setRadioField('thuNhap', 'duoi10')" id="inc_duoi10">☑</span> Dưới 10 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('thuNhap', 'tu10den50')" id="inc_tu10den50">☐</span> Từ 10-50 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('thuNhap', 'tren50')" id="inc_tren50">☐</span> Trên 50 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('thuNhap', 'khac')" id="inc_khac">☐</span> Khác (ghi rõ): <span contenteditable="true" onblur="syncInlineField('thuNhapKhac', this.textContent)" class="edit-field" id="doc_thuNhapKhac">.......................................</span>
+              </p>
+
+              <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Nguồn gốc thu nhập trong 06 tháng gần nhất/tiền gửi của Quý khách tại NHCSXH</strong></p>
+              <p style="margin-bottom: 2.5pt;">
+                <span class="chk-box" onclick="setRadioField('nguonThuNhap', 'thuake')" id="src_thuake">☐</span> Thừa kế tài sản &nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('nguonThuNhap', 'luong')" id="src_luong">☐</span> Lương &nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('nguonThuNhap', 'dautu')" id="src_dautu">☐</span> Lợi nhuận đầu tư, lãi tiền gửi &nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('nguonThuNhap', 'sxkd')" id="src_sxkd">☑</span> Lợi nhuận sản xuất, kinh doanh
+              </p>
+              <p style="margin-bottom: 4pt;">
+                <span class="chk-box" onclick="setRadioField('nguonThuNhap', 'chothue')" id="src_chothue">☐</span> Cho thuê tài sản &nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('nguonThuNhap', 'trocap')" id="src_trocap">☐</span> Trợ cấp &nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('nguonThuNhap', 'khac')" id="src_khac">☐</span> Khác( ghi rõ): <span contenteditable="true" onblur="syncInlineField('nguonThuNhapKhac', this.textContent)" class="edit-field" id="doc_nguonThuNhapKhac">....................................................................</span>
+              </p>
+
+              <p style="margin-bottom: 5pt;">
+                <strong contenteditable="true">Tình trạng hôn nhân:</strong> &nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('honNhan', 'docthan')" id="mar_docthan">☐</span> Độc thân &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('honNhan', 'kethon')" id="mar_kethon">☑</span> Đã kết hôn &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="setRadioField('honNhan', 'khac')" id="mar_khac">☐</span> Khác( ghi rõ): <span contenteditable="true" onblur="syncInlineField('honNhanKhac', this.textContent)" class="edit-field" id="doc_honNhanKhac">......................................</span>
+              </p>
+
+              <!-- Bảng Đăng ký chữ ký mẫu -->
+              <table class="contract-table" style="margin-bottom: 0;">
+                <tr>
+                  <th colspan="2" style="text-align: center; font-size: 11.8pt;" contenteditable="true">ĐĂNG KÝ CHỮ KÝ MẪU</th>
+                </tr>
+                <tr>
+                  <td style="width: 50%; text-align: center;" contenteditable="true">
+                    <strong>Chữ ký mẫu</strong><br>
+                    <div style="border: 1px dashed #334155; margin: 4px 6px 2px 6px; padding-top: 3px; height: 90px;">
+                      <em>(Ký và ghi rõ họ tên)</em>
+                    </div>
+                  </td>
+                  <td style="width: 50%; text-align: center;" contenteditable="true">
+                    <strong>Xác nhận chữ ký mẫu</strong><br>
+                    <div style="border: 1px dashed #334155; margin: 4px 6px 2px 6px; padding-top: 3px; height: 90px;">
+                      <em>(Ký và ghi rõ họ tên)</em>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="2" contenteditable="true" style="font-style: italic; font-size: 10.8pt; line-height: 1.28;">
+                    <strong>Đăng ký chữ ký mẫu:</strong> Chữ ký mẫu đăng ký tại mục này áp dụng cho tất cả các giao dịch qua tài khoản thanh toán, trên chứng từ giao dịch giấy tại NHCSXH theo quy định của pháp luật. Quý khách lưu ý viết đầy đủ họ tên; không viết họ tên/ chữ ký bằng chữ in hoa và đóng dấu chức danh (nếu có); 02 chữ ký mẫu phải giống nhau và giống chữ ký tại mục Cam kết của Khách hàng. Trường hợp Quý khách thay đổi mẫu chữ ký, Quý khách thực hiện thay đổi thông tin mẫu chữ ký theo quy định của NHCSXH. Trường hợp Quý khách đã đăng ký mẫu chữ ký tại NHCSXH cho các giao dịch trước thời điểm Giấy đề nghị này có hiệu lực, tiếp tục sử dụng chữ ký mẫu đã đăng ký cho các thỏa thuận đăng ký trước.
+                  </td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Mục A.2 -->
+            <div class="vbsp-subbanner" contenteditable="true">
+              2. THÔNG TIN CHO MỤC ĐÍCH TUÂN THỦ NHẬN BIẾT KHÁCH HÀNG CÁ NHÂN<br>
+              <span style="font-weight: normal; font-size: 10.5pt; text-transform: none;">(Áp dụng cho Khách hàng lần đầu thiết lập quan hệ với NHCSXH)</span>
+            </div>
+            <div class="form-box-outline" style="border-top: none;">
+              <p contenteditable="true" style="margin-bottom: 3pt;">2.1. Mục đích và bản chất mối quan hệ của Quý khách với NHCSXH (có thể chọn nhiều mục đích)</p>
+              <p style="margin-bottom: 4pt;">
+                <span class="chk-box" onclick="toggleBooleanField('mucDichThanhToan')" id="doc_mdThanhToan">☑</span> Thanh toán &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="toggleBooleanField('mucDichTietKiem')" id="doc_mdTietKiem">☐</span> Tiết kiệm &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="toggleBooleanField('mucDichVayVon')" id="doc_mdVayVon">☐</span> Vay vốn &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <span class="chk-box" onclick="toggleBooleanField('mucDichKhac')" id="doc_mdKhac">☐</span> Khác (ghi rõ): <span contenteditable="true" onblur="syncInlineField('mucDichKhacText', this.textContent)" class="edit-field" id="doc_mdKhacText">.......................................</span>
+              </p>
+              <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 3pt;">
+                <tr>
+                  <td style="border: none; width: 72%; padding: 2px 0;" contenteditable="true">2.2. Quý khách có chủ sở hữu hưởng lợi khác ?</td>
+                  <td style="border: none; width: 14%; padding: 2px 0;"><span class="chk-box" onclick="setRadioField('chuSoHuuHuongLoi', 'co')" id="doc_cshCo">☐</span> Có</td>
+                  <td style="border: none; width: 14%; padding: 2px 0;"><span class="chk-box" onclick="setRadioField('chuSoHuuHuongLoi', 'khong')" id="doc_cshKhong">☑</span> Không</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2px 0;" contenteditable="true">2.3. Quý khách có phải đối tượng tham gia thoả thuận pháp lý ?</td>
+                  <td style="border: none; padding: 2px 0;"><span class="chk-box" onclick="setRadioField('thoaThuanPhapLy', 'co')" id="doc_ttplCo">☐</span> Có</td>
+                  <td style="border: none; padding: 2px 0;"><span class="chk-box" onclick="setRadioField('thoaThuanPhapLy', 'khong')" id="doc_ttplKhong">☑</span> Không</td>
+                </tr>
+              </table>
+              <p contenteditable="true" style="font-style: italic; font-size: 10.8pt; line-height: 1.28; margin-bottom: 0;">
+                Trường hợp một trong số các câu trả lời tại mục 2.2, 2.3 là "Có", quý khách vui lòng bổ sung Thông tin tương ứng theo Mẫu số 02D/TGTT “Phụ lục 01: Thông tin cho mục đích tuân thủ khách hàng cá nhân” theo quy định của NHCSXH. “Phụ lục 01: Thông tin cho mục đích tuân thủ khách hàng cá nhân” là một phần không tách rời Giấy đề nghị này. Quý khách vui lòng thông báo cho NHCSXH trong vòng 30 ngày kể từ ngày có những thay đổi liên quan đến các thông tin cho mục đích tuân thủ nêu trên (nếu có).
+              </p>
+            </div>
+          </div>
+
+          <div class="page-footer-wrap" contenteditable="true">
+            <div class="page-footer-line"></div>
+            <div><sup>1</sup> <em>Thư điện tử là bắt buộc kê khai nếu khách hàng đăng ký dịch vụ Ngân hàng điện tử</em></div>
+            <div class="vbsp-bottom-bar">
+              <span><strong><em>Ngân hàng Chính sách xã hội</em></strong></span>
+              <span><strong>Website: <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span>.Hotline: <span style="color:#475569;">1900 638583</span></strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TRANG 3 / 4 (MẪU 02/TGTT) ==================== -->
+        <div class="exact-page-sheet" id="sheet_page_3">
+          <span class="page-badge-label">Trang 3 / 4 — Mẫu 02/TGTT</span>
+          <div>
+            <div class="vbsp-banner" contenteditable="true">B- PHẦN DÀNH CHO KHÁCH HÀNG ĐĂNG KÝ SỬ DỤNG DỊCH VỤ</div>
+            <div class="form-box-outline" style="border-top: none; margin-bottom: 0;">
+              <p contenteditable="true" style="margin-bottom: 2pt;">Tôi đề nghị NHCSXH cung cấp các dịch vụ sau đây theo các thông tin đã đăng ký tại mục <strong>A- PHẦN DÀNH CHO KHÁCH HÀNG ĐĂNG KÝ THÔNG TIN CÁ NHÂN</strong> nêu trên.</p>
+              <p contenteditable="true" style="font-style: italic; margin-bottom: 0;">Quý khách lưu ý điền hoặc tích chọn đầy đủ thông tin đăng ký dịch vụ.</p>
+            </div>
+
+            <div class="vbsp-subbanner" contenteditable="true">1. DỊCH VỤ TÀI KHOẢN THANH TOÁN</div>
+            <div class="form-box-outline" style="border-top: none; margin-bottom: 0;">
+              <div style="margin-bottom: 4pt;">
+                <strong contenteditable="true">Tên tài khoản:<sup>2</sup></strong>
+                <span class="name-rect-box dyn-field" contenteditable="true" onblur="syncInlineField('tenTaiKhoan', this.textContent)" id="doc_tenTaiKhoanBox"></span>
+              </div>
+              <p style="margin-bottom: 2pt;"><strong contenteditable="true">Loại tài khoản:</strong></p>
+              <table style="width: 92%; margin: 2pt auto 4pt auto; border: none; border-collapse: collapse;">
+                <tr>
+                  <td style="width: 52%; border: none;"></td>
+                  <td colspan="2" style="width: 48%; border: none; text-align: center; font-weight: bold;" contenteditable="true">Giao dịch tại xã<sup>3</sup></td>
+                </tr>
+                <tr>
+                  <td style="border: none;"></td>
+                  <td style="width: 24%; border: none; text-align: center; font-weight: bold;" contenteditable="true">Không</td>
+                  <td style="width: 24%; border: none; text-align: center; font-weight: bold;" contenteditable="true">Có</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2px 0;"><span class="chk-box dyn-field" onclick="toggleAccountTypeCheckbox('thongthuong')" id="doc_chkTkThongThuong" title="Nhấp để tích/bỏ tích Thanh toán thông thường">☑</span> Thanh toán thông thường</td>
+                  <td style="border: none; text-align: center;"><span class="chk-box dyn-field" onclick="clickGdXaCell('thongthuong', 'khong')" id="doc_gdXaKhong" title="Nhấp để tích Không giao dịch tại xã">☐</span></td>
+                  <td style="border: none; text-align: center;"><span class="chk-box dyn-field" onclick="clickGdXaCell('thongthuong', 'co')" id="doc_gdXaCo" title="Nhấp để tích Có giao dịch tại xã">☑</span></td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2px 0;"><span class="chk-box dyn-field" onclick="toggleAccountTypeCheckbox('ansinh')" id="doc_chkTkAnSinh" title="Nhấp để tích/bỏ tích An sinh - xã hội">☐</span> An sinh – xã hội</td>
+                  <td style="border: none; text-align: center;"><span class="chk-box dyn-field" onclick="clickGdXaCell('ansinh', 'khong')" id="doc_gdXaAnSinhKhong" title="Nhấp để tích Không">☐</span></td>
+                  <td style="border: none; text-align: center;"><span class="chk-box dyn-field" onclick="clickGdXaCell('ansinh', 'co')" id="doc_gdXaAnSinhCo" title="Nhấp để tích Có">☐</span></td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2px 0;"><span class="chk-box dyn-field" onclick="toggleAccountTypeCheckbox('khac')" id="doc_chkTkKhac" title="Nhấp để tích/bỏ tích Khác">☐</span> Khác(ghi rõ): <span class="dyn-field" contenteditable="true" onblur="syncInlineField('loaiTaiKhoanKhac', this.textContent)" id="doc_loaiTaiKhoanKhac">................................</span></td>
+                  <td style="border: none; text-align: center;"><span class="chk-box dyn-field" onclick="clickGdXaCell('khac', 'khong')" id="doc_gdXaKhacKhong" title="Nhấp để tích Không">☐</span></td>
+                  <td style="border: none; text-align: center;"><span class="chk-box dyn-field" onclick="clickGdXaCell('khac', 'co')" id="doc_gdXaKhacCo" title="Nhấp để tích Có">☐</span></td>
+                </tr>
+              </table>
+              <p style="margin-bottom: 0;" contenteditable="true"><strong>Loại tiền tệ :</strong> VND</p>
+            </div>
+
+            <div class="vbsp-subbanner" contenteditable="true">2. DỊCH VỤ NGÂN HÀNG ĐIỆN TỬ</div>
+            <div class="form-box-outline" style="border-top: none; margin-bottom: 0;">
+              <p style="margin-bottom: 2pt;"><strong contenteditable="true">Đăng ký sử dụng dịch vụ ngân hàng điện tử:</strong></p>
+              <p style="margin-bottom: 2pt;"><span class="chk-box dyn-field" onclick="toggleSmartBankingCheckbox()" id="doc_chkSmartBanking" title="Nhấp để bật/tắt VBSP SmartBanking">☑</span> VBSP SmartBanking .</p>
+              <p style="margin-bottom: 3pt;">Phương thức nhận mật khẩu lần đầu: &nbsp;&nbsp;<span class="chk-box dyn-field" onclick="clickPasswordMethod('sms')" id="doc_chkPassSms" title="Nhấp để tích chọn Qua SMS">☑</span> Qua SMS &nbsp;&nbsp;&nbsp;<span class="chk-box dyn-field" onclick="clickPasswordMethod('email')" id="doc_chkPassEmail" title="Nhấp để tích chọn Email">☐</span> Email</p>
+              <p style="margin-bottom: 2pt;"><strong contenteditable="true">Đăng ký dịch vụ vấn tin:</strong></p>
+              <table style="width: 100%; border: none; border-collapse: collapse;">
+                <tr>
+                  <td style="border: none; width: 76%; padding: 2pt 0;" contenteditable="true">Đăng ký SMS chủ động <em>(nhận thông báo biến động số dư qua SMS có tính phí)</em></td>
+                  <td style="border: none; width: 12%;"><span class="chk-box dyn-field" onclick="clickVanTinCell('sms', 'co')" id="doc_smsCo" title="Nhấp để tích Có">☐</span> Có</td>
+                  <td style="border: none; width: 12%;"><span class="chk-box dyn-field" onclick="clickVanTinCell('sms', 'khong')" id="doc_smsKhong" title="Nhấp để tích Không">☑</span> Không</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2pt 0;" contenteditable="true">Đăng ký nhận thông báo biến động số dư trên ứng dụng <em>(tin OTT miễn phí)</em></td>
+                  <td style="border: none;"><span class="chk-box dyn-field" onclick="clickVanTinCell('ott', 'co')" id="doc_ottCo" title="Nhấp để tích Có">☑</span> Có</td>
+                  <td style="border: none;"><span class="chk-box dyn-field" onclick="clickVanTinCell('ott', 'khong')" id="doc_ottKhong" title="Nhấp để tích Không">☐</span> Không</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2pt 0;">Đăng ký nhận thông báo biến động số dư qua Email: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('emailVanTin', this.textContent)" id="doc_emailVanTinText">............................................</span></td>
+                  <td style="border: none;"><span class="chk-box dyn-field" onclick="clickVanTinCell('email', 'co')" id="doc_emailVanTinCo" title="Nhấp để tích Có">☐</span> Có</td>
+                  <td style="border: none;"><span class="chk-box dyn-field" onclick="clickVanTinCell('email', 'khong')" id="doc_emailVanTinKhong" title="Nhấp để tích Không">☑</span> Không</td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Mục C -->
+            <div class="vbsp-banner" contenteditable="true">C- HỒ SƠ THÔNG TIN ĐÍNH KÈM</div>
+            <div class="form-box-outline" style="border-top: none; margin-bottom: 0;">
+              <p style="margin-bottom: 2pt;">
+                <span class="chk-box" onclick="toggleBooleanField('chkC_verif')" id="doc_chkC_verif">☑</span>
+                <span contenteditable="true">Tài liệu, thông tin, dữ liệu xác minh thông tin của khách hàng (bản sao);</span>
+              </p>
+              <table style="width: 100%; border: none; border-collapse: collapse;">
+                <tr>
+                  <td style="border: none; width: 76%;"></td>
+                  <td style="border: none; width: 12%; text-align: center;" contenteditable="true"><em>Có</em></td>
+                  <td style="border: none; width: 12%; text-align: center;" contenteditable="true"><em>Không</em></td>
+                </tr>
+                <tr>
+                  <td style="border: none;">
+                    <span class="chk-box" onclick="toggleBooleanField('chkC_phuLucMain')" id="doc_chkC_phuLucMain">☐</span>
+                    <span contenteditable="true">Phụ lục thông tin cho mục đích tuân thủ khách hàng cá nhân</span>
+                  </td>
+                  <td style="border: none; text-align: center;">
+                    <span class="chk-box" onclick="setRadioField('cPhuLucChoice', 'co')" id="doc_cPhuLucCo">☑</span>
+                  </td>
+                  <td style="border: none; text-align: center;">
+                    <span class="chk-box" onclick="setRadioField('cPhuLucChoice', 'khong')" id="doc_cPhuLucKhong">☐</span>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin-bottom: 0;">
+                <span class="chk-box" onclick="toggleBooleanField('chkC_other')" id="doc_chkC_other">☐</span>
+                <span contenteditable="true">Các giấy tờ khác:</span>
+                <span contenteditable="true" onblur="syncInlineField('cOtherText', this.textContent)" class="edit-field" id="doc_cOtherText">........................................................................................................................</span>
+              </p>
+            </div>
+
+            <!-- Mục D (Phần 1 ở cuối Trang 3) -->
+            <div class="vbsp-banner" contenteditable="true">D- CAM KẾT CỦA KHÁCH HÀNG</div>
+            <div class="form-box-outline" style="border-top: none;">
+              <p contenteditable="true">1. Với mọi trách nhiệm thuộc về mình, Tôi cam đoan mọi thông tin đưa ra tại Giấy đề nghị này đều đầy đủ và trung thực. Tôi hiểu và đồng ý rằng NHCSXH có thể yêu cầu thêm thông tin để xác thực các thông tin mà tôi xác nhận ở trên, thay mặt tôi cung cấp thông tin cho các cơ quan nhà nước có thẩm quyền theo quy định của pháp luật. Đề nghị NHCSXH cung cấp các dịch vụ mà Tôi đã đăng ký ở trên.</p>
+              <p contenteditable="true">2. Bằng việc đồng ý sử dụng các dịch vụ Ngân hàng nêu trên, Tôi xác nhận và đồng ý rằng:</p>
+              <p contenteditable="true">(a) Đã được NHCSXH cung cấp đầy đủ thông tin về Thoả thuận/ Hợp đồng/ Giấy đề nghị theo mẫu. Đã đọc, hiểu rõ, tự nguyện đồng ý và cam kết thực hiện <em>“Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân”</em> và <em>“Điều khoản, điều kiện chung về bảo vệ và xử lý dữ liệu cá nhân tại NHCSXH”</em>, sau đây được gọi là ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG và các dịch vụ tại Giấy đề nghị này;</p>
+              <p contenteditable="true" style="margin-bottom: 0;">(b) NHCSXH được xác thực thông tin trên giấy tờ tùy thân định danh của tôi theo quy định của pháp luật từ bất kỳ giải pháp nào mà NHCSXH có được để phục vụ mục đích tuân thủ quy định pháp luật về nhận biết khách hàng; cung cấp cho bên thứ ba (bao gồm nhưng không giới hạn các đối tác…) hợp tác với</p>
+            </div>
+          </div>
+
+          <div class="page-footer-wrap" contenteditable="true">
+            <div class="page-footer-line"></div>
+            <div><sup>2</sup> <em>Tên tài khoản là tên của chủ tài khoản hoặc tên theo nhu cầu của khách hàng dựa trên cơ sở pháp lý rõ ràng, tên tài khoản được viết bằng chữ in hoa không dấu.</em></div>
+            <div><sup>3</sup> <em>Tài khoản chọn “Có” giao dịch tại xã: vào lịch giao dịch cố định theo quy định của NHCSXH, khách hàng được thực hiện các giao dịch trên tài khoản tại Điểm giao dịch xã, đồng thời không được thực hiện các giao dịch thanh toán, rút tiền trên tài khoản tại Trụ sở giao dịch và các kênh giao dịch điện tử.</em></div>
+            <div class="vbsp-bottom-bar">
+              <span><strong><em>Ngân hàng Chính sách xã hội</em></strong></span>
+              <span><strong>Website: <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span>.Hotline: <span style="color:#475569;">1900 638583</span></strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TRANG 4 / 4 (MẪU 02/TGTT) ==================== -->
+        <div class="exact-page-sheet" id="sheet_page_4">
+          <span class="page-badge-label">Trang 4 / 4 — Mẫu 02/TGTT</span>
+          <div>
+            <div class="form-box-outline" style="margin-bottom: 12pt;">
+              <p contenteditable="true">NHCSXH để phát triển và cung cấp các sản phẩm, dịch vụ của NHCSXH; hoặc sử dụng thông tin với mục đích nghiên cứu đánh giá để hiểu về nhu cầu sử dụng sản phẩm dịch vụ ngân hàng của tôi để phục vụ các nghiệp vụ ngân hàng;</p>
+              <p contenteditable="true">(c) Đồng ý rằng khi đại diện hợp pháp của NHCSXH ký vào "Phần dành cho Ngân hàng" tại văn bản này thì văn bản này và các ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG dưới đây được coi là Hợp đồng và có giá trị ràng buộc các bên.</p>
+
+              <table style="width: 96%; margin: 3pt auto; border: none; border-collapse: collapse; font-style: italic;">
+                <tr>
+                  <td style="width: 85%; border: none;"></td>
+                  <td style="width: 15%; border: none; text-align: center;" contenteditable="true">Đồng ý</td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2pt 0;" contenteditable="true">- Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân.</td>
+                  <td style="border: none; text-align: center;">
+                    <span class="chk-box" onclick="toggleBooleanField('chkD_term1')" id="doc_chkD_term1" style="font-style: normal;">☑</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="border: none; padding: 2pt 0;" contenteditable="true">- Điều khoản, điều kiện chung về bảo vệ và xử lý dữ liệu cá nhân tại NHCSXH.</td>
+                  <td style="border: none; text-align: center;">
+                    <span class="chk-box" onclick="toggleBooleanField('chkD_term2')" id="doc_chkD_term2" style="font-style: normal;">☑</span>
+                  </td>
+                </tr>
+              </table>
+
+              <p contenteditable="true">Tôi chịu trách nhiệm cập nhật và tự nguyện chấp thuận không kèm theo bất kỳ điều kiện nào đối với các ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG nói trên được sửa đổi và đăng tải trên website chính thức của NHCSXH trong từng thời kỳ, hiện là <strong>www.vbsp.org.vn</strong> hoặc thông báo đến Tôi thông qua các kênh cung cấp dịch vụ của NHCSXH.</p>
+              <p contenteditable="true">3. Tôi cam kết chịu trách nhiệm quản lý, sử dụng tài khoản, dịch vụ Ngân hàng điện tử theo quy định của pháp luật và của NHCSXH. Đồng ý chi trả các khoản phí liên quan đến việc quản lý và sử dụng tài khoản theo quy định của NHCSXH theo từng thời kỳ, mức phí công khai trên website chính thức của NHCSXH.</p>
+              <p contenteditable="true">4. Trường hợp số điện thoại liên hệ của Tôi không phải số điện thoại di động chính chủ, NHCSXH được miễn trách nhiệm trong việc gửi thông tin cho Tôi qua số điện thoại liên hệ đã khai báo ở trên.</p>
+              <p contenteditable="true">Hợp đồng này được lập thành 02 bản gốc, có giá trị pháp lý ngang nhau, khách hàng và NHCSXH mỗi bên giữ một bản.</p>
+              <p contenteditable="true"><em>Quý khách vui lòng kiểm tra thông tin tại Hợp đồng này trước khi ký xác nhận./.</em></p>
+
+              <div style="text-align: center; margin-top: 6pt; margin-bottom: 6pt;">
+                <div style="font-style: italic;">
+                  <span class="dyn-field" contenteditable="true" onblur="syncInlineField('diaDanhKy', this.textContent)" id="doc_diaDanh_D"></span>, Ngày <span class="dyn-field" contenteditable="true" id="doc_ngayChu_D"></span>
+                </div>
+                <div style="font-weight: bold;" contenteditable="true">Khách hàng</div>
+                <div style="font-style: italic;" contenteditable="true">(Ký và ghi rõ họ tên)</div>
+                <div style="height: 60px;"></div>
+              </div>
+            </div>
+
+            <!-- Mục E - Phần dành cho Ngân hàng -->
+            <div class="vbsp-banner" contenteditable="true">E - PHẦN DÀNH CHO NGÂN HÀNG</div>
+            <table class="contract-table" style="margin-top: 0;">
+              <tr>
+                <td style="width: 25%; text-align: center; font-style: italic;">
+                  Tiếp nhận ngày <span class="dyn-field" contenteditable="true" data-date-slash="1" onblur="syncInlineOpenDate(this.textContent)" id="doc_ngayMo_E1"></span>
+                </td>
+                <td colspan="3" style="width: 75%; text-align: center; font-style: italic;">
+                  Ngày <span class="dyn-field" contenteditable="true" id="doc_ngayChu_E"></span>
+                </td>
+              </tr>
+              <tr>
+                <td style="text-align: center;" contenteditable="true">
+                  <strong>Cán bộ tiếp nhận</strong><br>
+                  <em>(ký, ghi rõ họ tên)</em>
+                  <div style="height: 80px;"></div>
+                </td>
+                <td style="width: 24%; text-align: center;" contenteditable="true">
+                  <strong>Giao dịch viên</strong><br>
+                  <em>(ký, ghi rõ họ tên)</em>
+                  <div style="height: 80px;"></div>
+                </td>
+                <td style="width: 24%; text-align: center;" contenteditable="true">
+                  <strong>Kiểm soát viên</strong><br>
+                  <em>(ký, ghi rõ họ tên)</em>
+                  <div style="height: 80px;"></div>
+                </td>
+                <td style="width: 27%; text-align: center;" contenteditable="true">
+                  <strong>Đại diện hợp pháp của NHCSXH</strong><br>
+                  <em>(ký, đóng dấu)</em>
+                  <div style="height: 80px;"></div>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="4" style="padding: 8px 10px;">
+                  <div style="margin-bottom: 5pt;">
+                    <strong contenteditable="true">Số CIF:</strong> <span class="dyn-field" contenteditable="true" onblur="syncInlineField('soCif', this.textContent)" id="doc_soCif_E"></span>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                    <strong contenteditable="true">Số Tài khoản (VND):</strong> <span class="dyn-field" contenteditable="true" onblur="syncInlineField('soTaiKhoan', this.textContent)" id="doc_soTaiKhoan_E"></span>
+                  </div>
+                  <div style="margin-bottom: 5pt;">
+                    <strong contenteditable="true">Dịch vụ ngân hàng điện tử:</strong><br>
+                    <span class="chk-box dyn-field" onclick="toggleSmartBankingCheckbox()" id="doc_chkSmartBanking_E" title="Nhấp để bật/tắt VBSP SmartBanking">☑</span> VBSP SmartBanking &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Gói dịch vụ : <span class="dyn-field" contenteditable="true" onblur="syncInlineField('goiDichVu', this.textContent)" id="doc_goiDichVu_E" title="Nhấp để sửa hoặc chọn Gói dịch vụ">Gói Khách hàng thường xuyên</span>
+                  </div>
+                  <div style="margin-bottom: 5pt;">
+                    Phương thức nhận mật khẩu lần đầu: &nbsp;&nbsp;<span class="chk-box dyn-field" onclick="clickPasswordMethod('sms')" id="doc_chkPassSms_E" title="Nhấp để tích chọn Qua SMS">☑</span> Qua SMS &nbsp;&nbsp;&nbsp;<span class="chk-box dyn-field" onclick="clickPasswordMethod('email')" id="doc_chkPassEmail_E" title="Nhấp để tích chọn Email">☐</span> Email
+                  </div>
+                  <div>
+                    Hiệu lực từ ngày: <span class="dyn-field" contenteditable="true" data-date-slash="1" onblur="syncInlineOpenDate(this.textContent)" id="doc_hieuLucNgay_E" title="Gõ ngày tháng năm tự nhảy dấu /"></span>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="page-footer-wrap">
+            <div class="vbsp-bottom-bar" contenteditable="true">
+              <span><strong><em>Ngân hàng Chính sách xã hội</em></strong></span>
+              <span><strong>Website: <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span>.Hotline: <span style="color:#475569;">1900 638583</span></strong></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MÀN HÌNH 2: KHO DỮ LIỆU CCCD KHÁCH HÀNG ==================== -->
+  <section id="viewPool" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5 no-print">
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="font-bold text-base text-slate-900">Kho Dữ Liệu Khách Hàng Cá Nhân (Tra Cứu Ánh Xạ Bằng Số CCCD)</h2>
+          <p class="text-xs text-slate-500">Nhấn "Chọn làm Mẫu 02/TGTT" ở bất kỳ dòng nào để tự động điền toàn bộ hồ sơ mở tài khoản cá nhân.</p>
+        </div>
+        <div class="flex gap-2">
+          <label class="cursor-pointer px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-sm transition">
+            + Nạp từ File Excel HTNV
+            <input id="poolExcelInput" type="file" accept=".xlsx,.xls,.csv,.txt" onchange="handlePoolExcelUpload(this)" class="hidden">
+          </label>
+          <button onclick="saveCurrentToPool()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
+            + Lưu khách đang soạn
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Dán nhanh các dòng khách hàng từ Excel / HTNV:</span>
+          <button onclick="parsePoolPasteBox()" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+            Nạp dữ liệu vừa dán
+          </button>
+        </div>
+        <textarea id="poolPasteTextarea" rows="2" placeholder="Copy các dòng từ Excel dán vào đây (Thứ tự cột: Số CCCD | Họ tên | Ngày sinh | Giới tính | Dân tộc | Ngày cấp | Ngày hết hạn | Nơi cấp | Thôn/Bản | Xã | SĐT | Số CIF)..." class="w-full rounded-lg border border-slate-300 p-2 text-xs font-mono bg-white focus:outline-none"></textarea>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2.5 font-bold">Số CCCD (12 số)</th>
+              <th class="p-2.5 font-bold">Họ và tên khai sinh</th>
+              <th class="p-2.5 font-bold">Tên tài khoản (Không dấu)</th>
+              <th class="p-2.5 font-bold">Ngày sinh / Dân tộc</th>
+              <th class="p-2.5 font-bold">Số CIF</th>
+              <th class="p-2.5 font-bold">Điện thoại</th>
+              <th class="p-2.5 font-bold">Thôn/Bản &amp; Xã</th>
+              <th class="p-2.5 font-bold text-center">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="poolTableBody" class="divide-y divide-slate-200">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // 1. HÀM CHUYỂN HỌ TÊN SANG CHỮ IN HOA KHÔNG DẤU & TỰ ĐỘNG NHẢY DẤU /
+    // =========================================================================
+    function toUpperAsciiNoDiacritics(str) {
+      return String(str || "")
+        .trim()
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/Đ/g, "D")
+        .replace(/[^A-Z0-9\s]/g, "")
+        .replace(/\s+/g, " ");
+    }
+
+    function formatAutoSlashDateDigits(rawVal) {
+      const digits = String(rawVal || "").replace(/\D/g, "").slice(0, 8);
+      if (digits.length < 2) return digits;
+      if (digits.length === 2) return digits + "/";
+      if (digits.length === 3) return digits.slice(0, 2) + "/" + digits.slice(2);
+      if (digits.length === 4) return digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/";
+      return digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4, 8);
+    }
+
+    function handleAutoSlashKeydown(e) {
+      if (e.key === "Backspace") {
+        const el = e.target;
+        const val = el.value !== undefined ? el.value : el.textContent;
+        if (el.value !== undefined && el.selectionStart === val.length && el.selectionEnd === val.length && val.endsWith("/")) {
+          e.preventDefault();
+          el.value = val.slice(0, -2);
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    }
+
+    function autoCalcCccdExpiry(birthStr, issueStr) {
+      const bParts = String(birthStr || "").split("/");
+      if (bParts.length !== 3 || bParts[2].length !== 4) return "";
+      const bDay = parseInt(bParts[0], 10);
+      const bMonth = parseInt(bParts[1], 10);
+      const bYear = parseInt(bParts[2], 10);
+      if (!bDay || !bMonth || !bYear) return "";
+
+      const now = new Date();
+      let iDay = now.getDate(), iMonth = now.getMonth() + 1, iYear = now.getFullYear();
+      const iParts = String(issueStr || "").split("/");
+      if (iParts.length === 3 && iParts[2].length === 4) {
+        iDay = parseInt(iParts[0], 10) || iDay;
+        iMonth = parseInt(iParts[1], 10) || iMonth;
+        iYear = parseInt(iParts[2], 10) || iYear;
+      }
+
+      const issueDate = new Date(iYear, iMonth - 1, iDay);
+      // Điều 21 Luật Căn cước 2023: mốc 25, 40, 60 tuổi; nếu cấp trong vòng 2 năm trước mốc tuổi thì có giá trị đến mốc tuổi tiếp theo (>= 58 tuổi: Không thời hạn)
+      const milestones = [25, 40, 60];
+      for (const age of milestones) {
+        const twoYearsBefore = new Date(bYear + age - 2, bMonth - 1, bDay);
+        if (issueDate < twoYearsBefore) {
+          return `${String(bDay).padStart(2, "0")}/${String(bMonth).padStart(2, "0")}/${bYear + age}`;
+        }
+      }
+      return "Không thời hạn";
+    }
+
+    function handleDateSlashInput(fieldKey, el) {
+      if (fieldKey === "ngayHetHan" && /[a-zA-ZÀ-ỹ]/.test(el.value)) {
+        formState[fieldKey] = el.value;
+        renderDocumentPreview();
+        return;
+      }
+      const formatted = formatAutoSlashDateDigits(el.value);
+      if (el.value !== formatted) el.value = formatted;
+      formState[fieldKey] = formatted;
+      if ((fieldKey === "ngaySinh" || fieldKey === "ngayCap") && formatted.length === 10) {
+        const exp = autoCalcCccdExpiry(formState.ngaySinh, formState.ngayCap);
+        if (exp) {
+          formState.ngayHetHan = exp;
+          const expEl = document.getElementById("inp_ngayHetHan");
+          if (expEl && document.activeElement !== expEl) expEl.value = exp;
+        }
+      }
+      renderDocumentPreview();
+    }
+
+    function handleOpenDateSlashInput(el) {
+      const formatted = formatAutoSlashDateDigits(el.value);
+      if (el.value !== formatted) el.value = formatted;
+      const parts = formatted.split("/");
+      if (parts[0]) formState.ngayMo = parts[0];
+      if (parts[1]) formState.thangMo = parts[1];
+      if (parts[2] && parts[2].length === 4) formState.namMo = parts[2];
+      const dEl = document.getElementById("inp_ngayMo");
+      const mEl = document.getElementById("inp_thangMo");
+      const yEl = document.getElementById("inp_namMo");
+      if (dEl) dEl.value = formState.ngayMo || "";
+      if (mEl) mEl.value = formState.thangMo || "";
+      if (yEl) yEl.value = formState.namMo || "";
+      renderDocumentPreview();
+    }
+
+    function updateSplitOpenDate() {
+      const dEl = document.getElementById("inp_ngayMo");
+      const mEl = document.getElementById("inp_thangMo");
+      const yEl = document.getElementById("inp_namMo");
+      formState.ngayMo = dEl ? dEl.value.replace(/\D/g, "").slice(0, 2) : formState.ngayMo;
+      formState.thangMo = mEl ? mEl.value.replace(/\D/g, "").slice(0, 2) : formState.thangMo;
+      formState.namMo = yEl ? yEl.value.replace(/\D/g, "").slice(0, 4) : formState.namMo;
+      const full = `${formState.ngayMo || ""}/${formState.thangMo || ""}/${formState.namMo || ""}`;
+      const fEl = document.getElementById("inp_ngayMoFull");
+      if (fEl && document.activeElement !== fEl) fEl.value = full;
+      renderDocumentPreview();
+    }
+
+    // Tự động nhảy dấu / khi người dùng gõ ngày tháng trực tiếp trên tờ A4
+    document.addEventListener("input", (e) => {
+      const target = e.target;
+      if (target && target.getAttribute && target.getAttribute("data-date-slash") === "1") {
+        const raw = target.textContent || "";
+        const digits = raw.replace(/\D/g, "");
+        if (digits.length >= 2 && !raw.includes("/")) {
+          const formatted = formatAutoSlashDateDigits(digits);
+          target.textContent = formatted;
+          const range = document.createRange();
+          const sel = window.getSelection();
+          range.selectNodeContents(target);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } else if (/^\d{2}\d+$/.test(raw.replace(/\//g, "")) && raw.length <= 10) {
+          const formatted = formatAutoSlashDateDigits(raw);
+          if (formatted !== raw) {
+            target.textContent = formatted;
+            const range = document.createRange();
+            const sel = window.getSelection();
+            range.selectNodeContents(target);
+            range.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        }
+      }
+    });
+
+    // =========================================================================
+    // 2. KHO DỮ LIỆU KHÁCH HÀNG MẪU (BAO GỒM CẢ 3 THÀNH VIÊN BẢN KEO LÔM I & HOSONHCS)
+    // =========================================================================
+    const defaultCustomerPool = [
+      {
+        soCCCD: "011089002834",
+        hoTen: "THÀO A CHẾNH",
+        tenTaiKhoan: "THAO A CHENH",
+        ngaySinh: "15/08/1989",
+        gioiTinh: "Nam",
+        danToc: "Mông",
+        ngayCap: "01/05/2021",
+        ngayHetHan: "18/09/2029",
+        noiCap: "CCS QLHC VỀ TTXH",
+        soDienThoai: "0396838650",
+        soCif: "7080096435",
+        soTaiKhoan: "",
+        email: "",
+        honNhan: "kethon",
+        thonBan: "Bản Keo Lôm 1",
+        phuongXa: "Xã Keo Lôm",
+        quanHuyen: "",
+        tinhThanh: "Điện Biên",
+        ngheNghiep: "nongdan",
+        chucVu: "ldpt",
+        thuNhap: "duoi10",
+        nguonThuNhap: "sxkd",
+        giaoDichTaiXa: "co",
+        dangKySmartBanking: "co",
+        loaiVanTin: "ott",
+        ngayMo: "19",
+        thangMo: "06",
+        namMo: "2026",
+        diaDanhKy: "Na Son"
+      },
+      {
+        soCCCD: "011085002784",
+        hoTen: "LY A SÍNH",
+        tenTaiKhoan: "LY A SINH",
+        ngaySinh: "10/08/1985",
+        gioiTinh: "Nam",
+        danToc: "Mông",
+        ngayCap: "29/05/2025",
+        ngayHetHan: "10/08/2045",
+        noiCap: "BỘ CÔNG AN",
+        soDienThoai: "0945154095",
+        soCif: "7093772982",
+        soTaiKhoan: "",
+        email: "",
+        honNhan: "kethon",
+        thonBan: "Bản Keo Lôm 1",
+        phuongXa: "Xã Keo Lôm",
+        quanHuyen: "",
+        tinhThanh: "Điện Biên",
+        ngheNghiep: "nongdan",
+        chucVu: "ldpt",
+        thuNhap: "duoi10",
+        nguonThuNhap: "sxkd",
+        giaoDichTaiXa: "co",
+        dangKySmartBanking: "co",
+        loaiVanTin: "ott",
+        ngayMo: "19",
+        thangMo: "06",
+        namMo: "2026",
+        diaDanhKy: "Na Son"
+      },
+      {
+        soCCCD: "011200006365",
+        hoTen: "MÙA A THANH",
+        tenTaiKhoan: "MUA A THANH",
+        ngaySinh: "05/06/2000",
+        gioiTinh: "Nam",
+        danToc: "Mông",
+        ngayCap: "17/06/2025",
+        ngayHetHan: "05/06/2040",
+        noiCap: "BỘ CÔNG AN",
+        soDienThoai: "0339528106",
+        soCif: "7118653009",
+        soTaiKhoan: "",
+        email: "",
+        honNhan: "kethon",
+        thonBan: "Bản Keo Lôm 1",
+        phuongXa: "Xã Keo Lôm",
+        quanHuyen: "",
+        tinhThanh: "Điện Biên",
+        ngheNghiep: "nongdan",
+        chucVu: "ldpt",
+        thuNhap: "duoi10",
+        nguonThuNhap: "sxkd",
+        giaoDichTaiXa: "co",
+        dangKySmartBanking: "co",
+        loaiVanTin: "ott",
+        ngayMo: "19",
+        thangMo: "06",
+        namMo: "2026",
+        diaDanhKy: "Na Son"
+      },
+      {
+        soCCCD: "011197005744",
+        hoTen: "LÒ THỊ DUÂN",
+        tenTaiKhoan: "LO THI DUAN",
+        ngaySinh: "26/03/1997",
+        gioiTinh: "Nữ",
+        danToc: "Thái",
+        ngayCap: "09/05/2021",
+        ngayHetHan: "26/03/2037",
+        noiCap: "CỤC CSQLHC VỀ TTXH",
+        soDienThoai: "0362949318",
+        soCif: "7141793320",
+        soTaiKhoan: "",
+        email: "",
+        honNhan: "kethon",
+        thonBan: "Bản Pá Vạt",
+        phuongXa: "Xã Mường Luân",
+        quanHuyen: "",
+        tinhThanh: "Điện Biên",
+        ngheNghiep: "nongdan",
+        chucVu: "ldpt",
+        thuNhap: "duoi10",
+        nguonThuNhap: "sxkd",
+        giaoDichTaiXa: "co",
+        dangKySmartBanking: "co",
+        loaiVanTin: "ott",
+        ngayMo: "19",
+        thangMo: "06",
+        namMo: "2026",
+        diaDanhKy: "Mường Luân"
+      },
+      {
+        soCCCD: "011188003246",
+        hoTen: "LƯỜNG THỊ DƯƠNG",
+        tenTaiKhoan: "LUONG THI DUONG",
+        ngaySinh: "01/01/1988",
+        gioiTinh: "Nữ",
+        danToc: "Tày",
+        ngayCap: "01/05/2021",
+        ngayHetHan: "01/01/2048",
+        noiCap: "CCS QLHC VỀ TTXH",
+        soDienThoai: "0334922335",
+        soCif: "7141793318",
+        soTaiKhoan: "",
+        email: "",
+        honNhan: "kethon",
+        thonBan: "Bản Huổi Xa",
+        phuongXa: "Xã Na Son",
+        quanHuyen: "",
+        tinhThanh: "Điện Biên",
+        ngheNghiep: "nongdan",
+        chucVu: "ldpt",
+        thuNhap: "duoi10",
+        nguonThuNhap: "sxkd",
+        giaoDichTaiXa: "co",
+        dangKySmartBanking: "co",
+        loaiVanTin: "ott",
+        ngayMo: "19",
+        thangMo: "06",
+        namMo: "2026",
+        diaDanhKy: "Na Son"
+      }
+    ];
+
+    function createBlank02State() {
+      const now = new Date();
+      return {
+        soCCCD: "",
+        hoTen: "",
+        tenTaiKhoan: "",
+        ngaySinh: "",
+        gioiTinh: "Nam",
+        danToc: "",
+        ngayCap: "",
+        ngayHetHan: "",
+        noiCap: "",
+        soDienThoai: "",
+        soCif: "",
+        soTaiKhoan: "",
+        email: "",
+        honNhan: "",
+        thonBan: "",
+        phuongXa: "",
+        quanHuyen: "",
+        tinhThanh: "",
+        ngheNghiep: "",
+        chucVu: "",
+        thuNhap: "",
+        nguonThuNhap: "",
+        giaoDichTaiXa: "co",
+        dangKySmartBanking: "co",
+        loaiVanTin: "ott",
+        ngayMo: String(now.getDate()).padStart(2, "0"),
+        thangMo: String(now.getMonth() + 1).padStart(2, "0"),
+        namMo: String(now.getFullYear()),
+        diaDanhKy: "Na Son"
+      };
+    }
+
+    let customerPool = [];
+    let isRedHighlight = true;
+    let isFreeEditMode = true;
+    let currentStep = 1;
+    let formState = createBlank02State();
+
+    function ensureExtendedServiceFields(obj) {
+      if (!obj) return;
+      if (!obj.quocTich) obj.quocTich = "vn";
+      if (!obj.cuTru) obj.cuTru = "co";
+      if (!obj.loaiGiayTo) obj.loaiGiayTo = "cccd";
+      if (typeof obj.mucDichThanhToan !== "boolean") obj.mucDichThanhToan = true;
+      if (typeof obj.mucDichTietKiem !== "boolean") obj.mucDichTietKiem = false;
+      if (typeof obj.mucDichVayVon !== "boolean") obj.mucDichVayVon = false;
+      if (typeof obj.mucDichKhac !== "boolean") obj.mucDichKhac = false;
+      if (!obj.chuSoHuuHuongLoi) obj.chuSoHuuHuongLoi = "khong";
+      if (!obj.thoaThuanPhapLy) obj.thoaThuanPhapLy = "khong";
+      if (typeof obj.chkTkThongThuong !== "boolean") obj.chkTkThongThuong = true;
+      if (typeof obj.chkTkAnSinh !== "boolean") obj.chkTkAnSinh = false;
+      if (typeof obj.chkTkKhac !== "boolean") obj.chkTkKhac = false;
+      if (!obj.giaoDichTaiXa) obj.giaoDichTaiXa = "co";
+      if (!obj.gdXaAnSinh) obj.gdXaAnSinh = "none";
+      if (!obj.gdXaKhac) obj.gdXaKhac = "none";
+      if (typeof obj.loaiTaiKhoanKhac !== "string") obj.loaiTaiKhoanKhac = "";
+      if (typeof obj.goiDichVu !== "string") obj.goiDichVu = "Gói Khách hàng thường xuyên";
+      if (!obj.phuongThucMatKhau) obj.phuongThucMatKhau = "sms";
+      if (!obj.vanTinSms) obj.vanTinSms = obj.loaiVanTin === "sms" ? "co" : "khong";
+      if (!obj.vanTinOtt) obj.vanTinOtt = obj.loaiVanTin === "sms" ? "khong" : "co";
+      if (!obj.vanTinEmail) obj.vanTinEmail = "khong";
+      if (typeof obj.emailVanTin !== "string") obj.emailVanTin = "";
+      if (typeof obj.chkC_verif !== "boolean") obj.chkC_verif = true;
+      if (typeof obj.chkC_phuLucMain !== "boolean") obj.chkC_phuLucMain = false;
+      if (!obj.cPhuLucChoice) obj.cPhuLucChoice = "co";
+      if (typeof obj.chkC_other !== "boolean") obj.chkC_other = false;
+      if (typeof obj.chkD_term1 !== "boolean") obj.chkD_term1 = true;
+      if (typeof obj.chkD_term2 !== "boolean") obj.chkD_term2 = true;
+    }
+
+    defaultCustomerPool.forEach(ensureExtendedServiceFields);
+    customerPool.forEach(ensureExtendedServiceFields);
+    ensureExtendedServiceFields(formState);
+
+    // =========================================================================
+    // 3. HÀM TIỆN ÍCH, TƯƠNG TÁC Ô TÍCH CHỌN & SỬA TRỰC TIẾP TRÊN 4 TRANG A4
+    // =========================================================================
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      const text = document.getElementById("toastMsg");
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+      }, 2400);
+    }
+
+    function valOrDots(val, dotLen) {
+      const v = String(val || "").trim();
+      if (v) return v;
+      return ".".repeat(dotLen || 24);
+    }
+
+    function switchStep(stepNo) {
+      currentStep = stepNo;
+      for (let i = 1; i <= 3; i++) {
+        const panel = document.getElementById("stepPanel_" + i);
+        const btn = document.getElementById("stepTab_" + i);
+        if (panel && btn) {
+          if (i === stepNo) {
+            panel.classList.remove("hidden");
+            btn.className = "py-2 px-2 rounded-xl text-xs font-bold border transition text-center bg-emerald-700 text-white border-emerald-700 shadow-sm";
+          } else {
+            panel.classList.add("hidden");
+            btn.className = "py-2 px-2 rounded-xl text-xs font-bold border transition text-center bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100";
+          }
+        }
+      }
+    }
+
+    function jumpToField(stepNo, inputId) {
+      switchMainTab("editor");
+      switchStep(stepNo);
+      const el = document.getElementById(inputId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.focus();
+        el.classList.add("ring-2", "ring-emerald-600");
+        setTimeout(() => el.classList.remove("ring-2", "ring-emerald-600"), 1400);
+      }
+    }
+
+    function setGender(val) {
+      formState.gioiTinh = val;
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function setRadioField(prop, val) {
+      ensureExtendedServiceFields(formState);
+      formState[prop] = val;
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function toggleBooleanField(prop) {
+      ensureExtendedServiceFields(formState);
+      formState[prop] = !formState[prop];
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function syncInlineField(key, rawText) {
+      const cleaned = String(rawText || "").trim();
+      formState[key] = /^[\.\s]+$/.test(cleaned) ? "" : cleaned;
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function syncInlineDateField(key, rawText) {
+      const formatted = formatAutoSlashDateDigits(rawText);
+      formState[key] = formatted;
+      if ((key === "ngaySinh" || key === "ngayCap") && formatted.length === 10) {
+        const exp = autoCalcCccdExpiry(formState.ngaySinh, formState.ngayCap);
+        if (exp) formState.ngayHetHan = exp;
+      }
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function syncInlineOpenDate(rawText) {
+      const formatted = formatAutoSlashDateDigits(rawText);
+      const parts = formatted.split("/");
+      if (parts[0]) formState.ngayMo = parts[0];
+      if (parts[1]) formState.thangMo = parts[1];
+      if (parts[2] && parts[2].length === 4) formState.namMo = parts[2];
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function syncInlineCccdDigit(digitIdx, el) {
+      const ch = String(el.textContent || "").replace(/\D/g, "").slice(-1);
+      el.textContent = ch;
+      const cur = String(formState.soCCCD || "").padEnd(12, " ").split("");
+      cur[digitIdx] = ch || " ";
+      formState.soCCCD = cur.join("").replace(/\s+$/g, "");
+      syncInputsFromState();
+    }
+
+    function build12BoxesCccdHtml(cccdStr) {
+      const clean = String(cccdStr || "").replace(/\s+/g, "");
+      let cells = "";
+      for (let i = 0; i < 12; i++) {
+        const ch = clean[i] || "";
+        cells += `<td class="cccd-digit-cell" contenteditable="true" oninput="syncInlineCccdDigit(${i}, this)" title="Gõ hoặc sửa số CCCD thứ ${i + 1}">${ch}</td>`;
+      }
+      return `<table class="cccd-box-table"><tr>${cells}</tr></table>`;
+    }
+
+    function syncInputsFromState() {
+      ensureExtendedServiceFields(formState);
+      const keys = [
+        "soCCCD", "hoTen", "tenTaiKhoan", "ngaySinh", "gioiTinh", "danToc",
+        "ngayCap", "ngayHetHan", "noiCap", "soDienThoai", "soCif", "soTaiKhoan",
+        "email", "honNhan", "thonBan", "phuongXa", "quanHuyen", "tinhThanh",
+        "ngheNghiep", "chucVu", "thuNhap", "nguonThuNhap", "giaoDichTaiXa",
+        "gdXaAnSinh", "gdXaKhac", "loaiTaiKhoanKhac", "goiDichVu",
+        "dangKySmartBanking", "phuongThucMatKhau", "loaiVanTin",
+        "vanTinSms", "vanTinOtt", "vanTinEmail", "emailVanTin",
+        "ngayMo", "thangMo", "namMo", "diaDanhKy"
+      ];
+      keys.forEach((k) => {
+        const el = document.getElementById("inp_" + k);
+        if (el && document.activeElement !== el) {
+          el.value = formState[k] !== undefined ? formState[k] : "";
+        }
+      });
+      const fullOpen = `${String(formState.ngayMo || "19").padStart(2, "0")}/${String(formState.thangMo || "06").padStart(2, "0")}/${String(formState.namMo || "2026")}`;
+      const fEl = document.getElementById("inp_ngayMoFull");
+      if (fEl && document.activeElement !== fEl) fEl.value = fullOpen;
+
+      const chkMap = {
+        inp_chkTkThongThuong: !!formState.chkTkThongThuong,
+        inp_chkTkAnSinh: !!formState.chkTkAnSinh,
+        inp_chkTkKhac: !!formState.chkTkKhac
+      };
+      Object.keys(chkMap).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = chkMap[id];
+      });
+    }
+
+    function renderDocumentPreview() {
+      ensureExtendedServiceFields(formState);
+      const s = formState;
+      const dd = String(s.ngayMo || "").trim() || "19";
+      const mm = String(s.thangMo || "").trim() || "06";
+      const yyyy = String(s.namMo || "").trim() || "2026";
+      const fullDateSlash = `${dd}/${mm}/${yyyy}`;
+      const fullDateWords = `${dd} tháng ${mm} năm ${yyyy}`;
+
+      const setTxt = (id, text) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.textContent = text;
+      };
+
+      // Trang 1: Hộp Ngày & Số CIF, Thông tin cá nhân
+      setTxt("doc_ngayMoTop", fullDateSlash);
+      setTxt("doc_soCifTop", valOrDots(s.soCif, 24));
+      setTxt("doc_hoTenBox", s.hoTen || "");
+      setTxt("doc_ngaySinh", valOrDots(s.ngaySinh, 16));
+      setTxt("doc_chkNam", s.gioiTinh === "Nữ" ? "☐" : "☑");
+      setTxt("doc_chkNu", s.gioiTinh === "Nữ" ? "☑" : "☐");
+
+      setTxt("doc_qtVn", s.quocTich === "khac" ? "☐" : "☑");
+      setTxt("doc_qtKhac", s.quocTich === "khac" ? "☑" : "☐");
+      setTxt("doc_danToc", valOrDots(s.danToc, 20));
+
+      setTxt("doc_cuTruCo", s.cuTru === "khong" ? "☐" : "☑");
+      setTxt("doc_cuTruKhong", s.cuTru === "khong" ? "☑" : "☐");
+
+      setTxt("doc_gtCccd", s.loaiGiayTo === "cccd" ? "☑" : "☐");
+      setTxt("doc_gtGcn", s.loaiGiayTo === "gcn" ? "☑" : "☐");
+      setTxt("doc_gtCcdt", s.loaiGiayTo === "ccdt" ? "☑" : "☐");
+      setTxt("doc_gtKhac", s.loaiGiayTo === "khac" ? "☑" : "☐");
+
+      const cccdContainer = document.getElementById("doc_cccd12Boxes");
+      if (cccdContainer) cccdContainer.innerHTML = build12BoxesCccdHtml(s.soCCCD);
+
+      setTxt("doc_ngayCap", valOrDots(s.ngayCap, 14));
+      setTxt("doc_ngayHetHan", valOrDots(s.ngayHetHan, 14));
+      setTxt("doc_noiCap", valOrDots(s.noiCap, 24));
+
+      // Nghề nghiệp (14 ô tích)
+      const occKeys = ["nhanvienvp", "congchuc", "noitro", "hocsinh", "llvt", "nghihuu", "tukinhdoanh", "giaovien", "nongdan", "congnhan", "laodongtudo", "yte", "tuvan", "khac"];
+      occKeys.forEach((k) => setTxt("occ_" + k, s.ngheNghiep === k ? "☑" : "☐"));
+
+      // Chức vụ (5 ô tích)
+      const posKeys = ["giamdoc", "truongphong", "nhanvien", "ldpt", "khac"];
+      posKeys.forEach((k) => setTxt("pos_" + k, s.chucVu === k ? "☑" : "☐"));
+
+      // Địa chỉ thường trú & hiện tại
+      setTxt("doc_thonBan", valOrDots(s.thonBan, 22));
+      setTxt("doc_phuongXa", valOrDots(s.phuongXa, 20));
+      setTxt("doc_quanHuyen", valOrDots(s.quanHuyen, 20));
+      setTxt("doc_tinhThanh", valOrDots(s.tinhThanh, 18));
+
+      setTxt("doc_thonBanCurr", valOrDots(s.thonBan, 22));
+      setTxt("doc_phuongXaCurr", valOrDots(s.phuongXa, 20));
+      setTxt("doc_quanHuyenCurr", valOrDots(s.quanHuyen, 20));
+      setTxt("doc_tinhThanhCurr", valOrDots(s.tinhThanh, 18));
+
+      // Trang 2: Điện thoại, Email, Thu nhập, Nguồn thu nhập, Hôn nhân, Mục A.2
+      setTxt("doc_soDienThoai", valOrDots(s.soDienThoai, 20));
+      setTxt("doc_email", valOrDots(s.email, 34));
+
+      ["duoi10", "tu10den50", "tren50", "khac"].forEach((k) => setTxt("inc_" + k, s.thuNhap === k ? "☑" : "☐"));
+      ["thuake", "luong", "dautu", "sxkd", "chothue", "trocap", "khac"].forEach((k) => setTxt("src_" + k, s.nguonThuNhap === k ? "☑" : "☐"));
+      ["docthan", "kethon", "khac"].forEach((k) => setTxt("mar_" + k, s.honNhan === k ? "☑" : "☐"));
+
+      setTxt("doc_mdThanhToan", s.mucDichThanhToan ? "☑" : "☐");
+      setTxt("doc_mdTietKiem", s.mucDichTietKiem ? "☑" : "☐");
+      setTxt("doc_mdVayVon", s.mucDichVayVon ? "☑" : "☐");
+      setTxt("doc_mdKhac", s.mucDichKhac ? "☑" : "☐");
+
+      setTxt("doc_cshCo", s.chuSoHuuHuongLoi === "co" ? "☑" : "☐");
+      setTxt("doc_cshKhong", s.chuSoHuuHuongLoi !== "co" ? "☑" : "☐");
+      setTxt("doc_ttplCo", s.thoaThuanPhapLy === "co" ? "☑" : "☐");
+      setTxt("doc_ttplKhong", s.thoaThuanPhapLy !== "co" ? "☑" : "☐");
+
+      // Trang 3: Mục B.1, B.2 & Mục C
+      setTxt("doc_tenTaiKhoanBox", s.tenTaiKhoan || toUpperAsciiNoDiacritics(s.hoTen));
+
+      setTxt("doc_chkTkThongThuong", s.chkTkThongThuong ? "☑" : "☐");
+      setTxt("doc_gdXaKhong", s.giaoDichTaiXa === "khong" ? "☑" : "☐");
+      setTxt("doc_gdXaCo", s.giaoDichTaiXa === "co" ? "☑" : "☐");
+
+      setTxt("doc_chkTkAnSinh", s.chkTkAnSinh ? "☑" : "☐");
+      setTxt("doc_gdXaAnSinhKhong", s.gdXaAnSinh === "khong" ? "☑" : "☐");
+      setTxt("doc_gdXaAnSinhCo", s.gdXaAnSinh === "co" ? "☑" : "☐");
+
+      setTxt("doc_chkTkKhac", s.chkTkKhac ? "☑" : "☐");
+      setTxt("doc_loaiTaiKhoanKhac", valOrDots(s.loaiTaiKhoanKhac, 32));
+      setTxt("doc_gdXaKhacKhong", s.gdXaKhac === "khong" ? "☑" : "☐");
+      setTxt("doc_gdXaKhacCo", s.gdXaKhac === "co" ? "☑" : "☐");
+
+      const isSb = s.dangKySmartBanking !== "khong";
+      setTxt("doc_chkSmartBanking", isSb ? "☑" : "☐");
+      setTxt("doc_chkSmartBanking_E", isSb ? "☑" : "☐");
+
+      const passMode = s.phuongThucMatKhau || "sms";
+      const passSmsChecked = passMode === "sms" || passMode === "both";
+      const passEmailChecked = passMode === "email" || passMode === "both";
+      setTxt("doc_chkPassSms", passSmsChecked ? "☑" : "☐");
+      setTxt("doc_chkPassEmail", passEmailChecked ? "☑" : "☐");
+      setTxt("doc_chkPassSms_E", passSmsChecked ? "☑" : "☐");
+      setTxt("doc_chkPassEmail_E", passEmailChecked ? "☑" : "☐");
+
+      setTxt("doc_smsCo", s.vanTinSms === "co" ? "☑" : "☐");
+      setTxt("doc_smsKhong", s.vanTinSms === "khong" ? "☑" : "☐");
+      setTxt("doc_ottCo", s.vanTinOtt === "co" ? "☑" : "☐");
+      setTxt("doc_ottKhong", s.vanTinOtt === "khong" ? "☑" : "☐");
+      setTxt("doc_emailVanTinText", valOrDots(s.emailVanTin || s.email, 44));
+      setTxt("doc_emailVanTinCo", s.vanTinEmail === "co" ? "☑" : "☐");
+      setTxt("doc_emailVanTinKhong", s.vanTinEmail === "khong" ? "☑" : "☐");
+
+      setTxt("doc_chkC_verif", s.chkC_verif ? "☑" : "☐");
+      setTxt("doc_chkC_phuLucMain", s.chkC_phuLucMain ? "☑" : "☐");
+      setTxt("doc_cPhuLucCo", s.cPhuLucChoice === "co" ? "☑" : "☐");
+      setTxt("doc_cPhuLucKhong", s.cPhuLucChoice === "khong" ? "☑" : "☐");
+      setTxt("doc_chkC_other", s.chkC_other ? "☑" : "☐");
+
+      // Trang 4: Mục D & E
+      setTxt("doc_chkD_term1", s.chkD_term1 ? "☑" : "☐");
+      setTxt("doc_chkD_term2", s.chkD_term2 ? "☑" : "☐");
+      setTxt("doc_diaDanh_D", valOrDots(s.diaDanhKy, 10));
+      setTxt("doc_ngayChu_D", fullDateWords);
+      setTxt("doc_ngayMo_E1", fullDateSlash);
+      setTxt("doc_ngayChu_E", fullDateWords);
+      setTxt("doc_soCif_E", valOrDots(s.soCif, 26));
+      setTxt("doc_soTaiKhoan_E", valOrDots(s.soTaiKhoan, 36));
+      setTxt("doc_goiDichVu_E", valOrDots(s.goiDichVu, 52));
+      setTxt("doc_hieuLucNgay_E", fullDateSlash);
+    }
+
+    // =========================================================================
+    // 4. TRA CỨU & ÁNH XẠ TỰ ĐỘNG BẰNG SỐ CCCD
+    // =========================================================================
+    function handleCccdInput(val) {
+      const digits = String(val || "").replace(/[^\d]/g, "").slice(0, 12);
+      formState.soCCCD = digits;
+      const inp = document.getElementById("inp_soCCCD");
+      if (inp && inp.value !== digits) inp.value = digits;
+      if (digits.length === 12) {
+        const matched = lookupByCccd(digits, true);
+        if (matched) return;
+      }
+      renderDocumentPreview();
+    }
+
+    function lookupByCccdButton() {
+      lookupByCccd(formState.soCCCD, false);
+    }
+
+    function lookupByCccd(cccdQuery, silent) {
+      const q = String(cccdQuery || "").trim();
+      if (!q) {
+        if (!silent) showToast("Vui lòng nhập Số CCCD để tra cứu");
+        return false;
+      }
+      const found = customerPool.find((c) => c.soCCCD === q || c.soCCCD.endsWith(q));
+      if (found) {
+        formState = JSON.parse(JSON.stringify(found));
+        if (!formState.tenTaiKhoan) {
+          formState.tenTaiKhoan = toUpperAsciiNoDiacritics(formState.hoTen);
+        }
+        syncInputsFromState();
+        renderDocumentPreview();
+        renderPoolDropdownAndTable();
+        showToast(`Đã ánh xạ CCCD ${found.soCCCD} → ${found.hoTen} (CIF: ${found.soCif})`);
+        return true;
+      } else {
+        if (!silent) showToast("Số CCCD mới: Mời bạn điền thông tin bên dưới rồi nhấn 'Lưu CCCD này'");
+        return false;
+      }
+    }
+
+    function handleFullNameInput(val) {
+      const upper = String(val || "").trim().toUpperCase();
+      formState.hoTen = upper;
+      formState.tenTaiKhoan = toUpperAsciiNoDiacritics(upper);
+      const tkEl = document.getElementById("inp_tenTaiKhoan");
+      if (tkEl) tkEl.value = formState.tenTaiKhoan;
+      const htEl = document.getElementById("inp_hoTen");
+      if (htEl && document.activeElement !== htEl) htEl.value = upper;
+      renderDocumentPreview();
+    }
+
+    function regenerateAsciiAccountName() {
+      formState.tenTaiKhoan = toUpperAsciiNoDiacritics(formState.hoTen);
+      const tkEl = document.getElementById("inp_tenTaiKhoan");
+      if (tkEl) tkEl.value = formState.tenTaiKhoan;
+      renderDocumentPreview();
+      showToast("Đã chuyển Tên tài khoản sang chữ IN HOA KHÔNG DẤU: " + formState.tenTaiKhoan);
+    }
+
+    function updateField(key, value) {
+      formState[key] = value;
+      renderDocumentPreview();
+    }
+
+    function updateAccountRowCheck(rowType, isChecked) {
+      ensureExtendedServiceFields(formState);
+      if (rowType === "thongthuong") {
+        formState.chkTkThongThuong = isChecked;
+        if (!isChecked) formState.giaoDichTaiXa = "none";
+        else if (formState.giaoDichTaiXa === "none") formState.giaoDichTaiXa = "co";
+      } else if (rowType === "ansinh") {
+        formState.chkTkAnSinh = isChecked;
+        if (!isChecked) formState.gdXaAnSinh = "none";
+        else if (formState.gdXaAnSinh === "none") formState.gdXaAnSinh = "co";
+      } else if (rowType === "khac") {
+        formState.chkTkKhac = isChecked;
+        if (!isChecked) formState.gdXaKhac = "none";
+        else if (formState.gdXaKhac === "none") formState.gdXaKhac = "co";
+      }
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function toggleAccountTypeCheckbox(rowType) {
+      ensureExtendedServiceFields(formState);
+      if (rowType === "thongthuong") {
+        updateAccountRowCheck("thongthuong", !formState.chkTkThongThuong);
+      } else if (rowType === "ansinh") {
+        updateAccountRowCheck("ansinh", !formState.chkTkAnSinh);
+      } else if (rowType === "khac") {
+        updateAccountRowCheck("khac", !formState.chkTkKhac);
+      }
+    }
+
+    function handleGdXaMainSelect(val) {
+      ensureExtendedServiceFields(formState);
+      formState.giaoDichTaiXa = val;
+      if (val === "co" || val === "khong") {
+        formState.chkTkThongThuong = true;
+      }
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function updateGdXaRowSelect(rowType, val) {
+      ensureExtendedServiceFields(formState);
+      if (rowType === "ansinh") {
+        formState.gdXaAnSinh = val;
+        if (val === "co" || val === "khong") formState.chkTkAnSinh = true;
+      } else if (rowType === "khac") {
+        formState.gdXaKhac = val;
+        if (val === "co" || val === "khong") formState.chkTkKhac = true;
+      }
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function clickGdXaCell(rowType, choice) {
+      ensureExtendedServiceFields(formState);
+      if (rowType === "thongthuong") {
+        formState.giaoDichTaiXa = formState.giaoDichTaiXa === choice ? "none" : choice;
+        if (formState.giaoDichTaiXa !== "none") formState.chkTkThongThuong = true;
+      } else if (rowType === "ansinh") {
+        formState.gdXaAnSinh = formState.gdXaAnSinh === choice ? "none" : choice;
+        if (formState.gdXaAnSinh !== "none") formState.chkTkAnSinh = true;
+      } else if (rowType === "khac") {
+        formState.gdXaKhac = formState.gdXaKhac === choice ? "none" : choice;
+        if (formState.gdXaKhac !== "none") formState.chkTkKhac = true;
+      }
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function toggleSmartBankingCheckbox() {
+      ensureExtendedServiceFields(formState);
+      formState.dangKySmartBanking = formState.dangKySmartBanking === "khong" ? "co" : "khong";
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function clickPasswordMethod(method) {
+      ensureExtendedServiceFields(formState);
+      const cur = formState.phuongThucMatKhau || "sms";
+      if (cur === method) {
+        formState.phuongThucMatKhau = method === "sms" ? "email" : "sms";
+      } else {
+        formState.phuongThucMatKhau = method;
+      }
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function clickVanTinCell(rowKey, choice) {
+      ensureExtendedServiceFields(formState);
+      const prop = rowKey === "sms" ? "vanTinSms" : (rowKey === "ott" ? "vanTinOtt" : "vanTinEmail");
+      formState[prop] = formState[prop] === choice ? "none" : choice;
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function handleLegacyLoaiVanTin(val) {
+      ensureExtendedServiceFields(formState);
+      formState.loaiVanTin = val;
+      if (val === "sms") {
+        formState.vanTinSms = "co";
+        formState.vanTinOtt = "khong";
+      } else {
+        formState.vanTinSms = "khong";
+        formState.vanTinOtt = "co";
+      }
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function setTodayAsOpenDate() {
+      const today = new Date();
+      formState.ngayMo = String(today.getDate()).padStart(2, "0");
+      formState.thangMo = String(today.getMonth() + 1).padStart(2, "0");
+      formState.namMo = String(today.getFullYear());
+      syncInputsFromState();
+      renderDocumentPreview();
+      showToast("Đã lấy ngày hôm nay");
+    }
+
+    function createNewBlankCustomer() {
+      const today = new Date();
+      formState = {
+        ...JSON.parse(JSON.stringify(defaultCustomerPool[0])),
+        soCCCD: "",
+        hoTen: "",
+        tenTaiKhoan: "",
+        ngaySinh: "",
+        soDienThoai: "",
+        soCif: "",
+        soTaiKhoan: "",
+        email: "",
+        ngayMo: String(today.getDate()).padStart(2, "0"),
+        thangMo: String(today.getMonth() + 1).padStart(2, "0"),
+        namMo: String(today.getFullYear())
+      };
+      syncInputsFromState();
+      renderDocumentPreview();
+      switchMainTab("editor");
+      switchStep(1);
+      const el = document.getElementById("inp_soCCCD");
+      if (el) el.focus();
+      showToast("Mời bạn nhập Số CCCD và Họ tên khách hàng mới!");
+    }
+
+    function persistPoolToStorage() {
+      try {
+        localStorage.setItem("nhcsxh_02tgtt_pool", JSON.stringify(customerPool));
+      } catch (e) {}
+    }
+
+    function loadPoolFromStorage() {
+      try {
+        const saved = localStorage.getItem("nhcsxh_02tgtt_pool");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            customerPool = parsed;
+            formState = JSON.parse(JSON.stringify(customerPool[0]));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function renderPoolDropdownAndTable() {
+      const sel = document.getElementById("quickCustomerSelect");
+      if (sel) {
+        sel.innerHTML = customerPool.map((c, idx) =>
+          `<option value="${idx}" ${c.soCCCD === formState.soCCCD ? "selected" : ""}>CCCD: ${c.soCCCD} — ${c.hoTen} (CIF: ${c.soCif || "Chưa có"})</option>`
+        ).join("");
+      }
+
+      const dl = document.getElementById("cccdSuggestionsList");
+      if (dl) {
+        dl.innerHTML = customerPool.map((c) =>
+          `<option value="${c.soCCCD}">${c.soCCCD} — ${c.hoTen} (CIF: ${c.soCif})</option>`
+        ).join("");
+      }
+
+      const tbody = document.getElementById("poolTableBody");
+      if (tbody) {
+        tbody.innerHTML = customerPool.map((c, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-mono font-bold text-emerald-800">${c.soCCCD}</td>
+            <td class="p-2.5 font-bold text-rose-700">${c.hoTen}</td>
+            <td class="p-2.5 font-mono font-semibold text-slate-700">${c.tenTaiKhoan || toUpperAsciiNoDiacritics(c.hoTen)}</td>
+            <td class="p-2.5 text-slate-600">${c.ngaySinh} (${c.danToc} - ${c.gioiTinh})</td>
+            <td class="p-2.5 font-mono font-semibold text-slate-800">${c.soCif}</td>
+            <td class="p-2.5 font-mono text-slate-600">${c.soDienThoai}</td>
+            <td class="p-2.5 text-slate-600">${c.thonBan}, ${c.phuongXa}</td>
+            <td class="p-2.5 text-center">
+              <button onclick="applyCustomerFromPool(${idx})" class="px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Chọn làm Mẫu 02/TGTT</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function handleQuickCustomerChange(idxStr) {
+      const idx = parseInt(idxStr, 10);
+      if (!isNaN(idx) && customerPool[idx]) {
+        formState = JSON.parse(JSON.stringify(customerPool[idx]));
+        syncInputsFromState();
+        renderDocumentPreview();
+        showToast("Đã ánh xạ khách hàng: " + customerPool[idx].hoTen);
+      }
+    }
+
+    function applyCustomerFromPool(idx) {
+      handleQuickCustomerChange(idx);
+      switchMainTab("editor");
+    }
+
+    function saveCurrentToPool() {
+      const cccd = String(formState.soCCCD || "").trim();
+      if (!cccd) {
+        showToast("Vui lòng nhập Số CCCD trước khi lưu");
+        return;
+      }
+      const exIdx = customerPool.findIndex((c) => c.soCCCD === cccd);
+      const copy = JSON.parse(JSON.stringify(formState));
+      if (exIdx >= 0) {
+        customerPool[exIdx] = copy;
+        showToast("Đã cập nhật thông tin CCCD " + cccd);
+      } else {
+        customerPool.unshift(copy);
+        showToast("Đã lưu mới CCCD " + cccd + " vào Kho dữ liệu!");
+      }
+      persistPoolToStorage();
+      renderPoolDropdownAndTable();
+    }
+
+    function ingestPoolRowsText(rawText) {
+      const lines = String(rawText || "").trim().split(/\r?\n/).filter((l) => l.trim().length > 0);
+      let count = 0;
+      lines.forEach((line) => {
+        const cols = line.includes("\t") ? line.split("\t") : line.split(",");
+        const clean = cols.map((c) => c.trim().replace(/^"|"$/g, ""));
+        const cccdMatch = line.match(/\b(0\d{11})\b/);
+        const cccd = cccdMatch ? cccdMatch[1] : (clean[0] || "").replace(/[^\d]/g, "");
+        if (!cccd || cccd.length < 9) return;
+        const nameUpper = (clean[1] || "KHÁCH HÀNG MỚI").toUpperCase();
+        const rec = {
+          ...JSON.parse(JSON.stringify(defaultCustomerPool[0])),
+          soCCCD: cccd,
+          hoTen: nameUpper,
+          tenTaiKhoan: toUpperAsciiNoDiacritics(nameUpper),
+          ngaySinh: clean[2] || "01/01/1990",
+          gioiTinh: clean[3] || "Nam",
+          danToc: clean[4] || "Mông",
+          ngayCap: clean[5] || "01/05/2021",
+          ngayHetHan: clean[6] || "01/05/2040",
+          noiCap: clean[7] || "BỘ CÔNG AN",
+          thonBan: clean[8] || "Bản Keo Lôm 1",
+          phuongXa: clean[9] || "Xã Keo Lôm",
+          soDienThoai: clean[10] || "",
+          soCif: clean[11] || ""
+        };
+        const idx = customerPool.findIndex((x) => x.soCCCD === cccd);
+        if (idx >= 0) customerPool[idx] = rec;
+        else customerPool.unshift(rec);
+        formState = JSON.parse(JSON.stringify(rec));
+        count++;
+      });
+      if (count > 0) {
+        persistPoolToStorage();
+        renderPoolDropdownAndTable();
+        syncInputsFromState();
+        renderDocumentPreview();
+        switchMainTab("editor");
+        showToast("Đã nạp thành công " + count + " khách hàng vào Kho CCCD!");
+      } else {
+        showToast("Không tìm thấy số CCCD hợp lệ");
+      }
+    }
+
+    function parsePoolPasteBox() {
+      const el = document.getElementById("poolPasteTextarea");
+      if (el) ingestPoolRowsText(el.value);
+    }
+
+    function handlePoolExcelUpload(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const ext = file.name.split(".").pop().toLowerCase();
+      if ((ext === "xlsx" || ext === "xls") && typeof XLSX !== "undefined") {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: "array" });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            ingestPoolRowsText(aoa.map((r) => r.join("\t")).join("\n"));
+          } catch (err) {
+            showToast("Không thể đọc file Excel");
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = (e) => ingestPoolRowsText(e.target.result || "");
+        reader.readAsText(file, "UTF-8");
+      }
+    }
+
+    // =========================================================================
+    // 5. CHUYỂN TAB, CHẾ ĐỘ SỬA TRỰC TIẾP, XUẤT WORD (.DOC) 4 TRANG & IN ẤN
+    // =========================================================================
+    function switchMainTab(tabName) {
+      const views = {
+        editor: document.getElementById("viewEditor"),
+        pool: document.getElementById("viewPool")
+      };
+      const btns = {
+        editor: document.getElementById("tabBtnEditor"),
+        pool: document.getElementById("tabBtnPool")
+      };
+      Object.keys(views).forEach((k) => {
+        if (k === tabName) {
+          if (views[k]) views[k].classList.remove("hidden");
+          if (btns[k]) btns[k].className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-800 shadow-sm";
+        } else {
+          if (views[k]) views[k].classList.add("hidden");
+          if (btns[k]) btns[k].className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
+        }
+      });
+    }
+
+    function toggleFreeEditMode() {
+      isFreeEditMode = !isFreeEditMode;
+      const wrapper = document.getElementById("contractDocumentWrapper");
+      const btn = document.getElementById("toggleFreeEditBtn");
+      const staticEls = wrapper.querySelectorAll("p, div.vbsp-banner, div.vbsp-subbanner, th, td, span");
+      staticEls.forEach((el) => {
+        if (!el.classList.contains("chk-box") && !el.classList.contains("page-badge-label")) {
+          el.setAttribute("contenteditable", isFreeEditMode ? "true" : "false");
+        }
+      });
+      wrapper.querySelectorAll(".dyn-field, .edit-field, .cccd-digit-cell").forEach((el) => {
+        el.setAttribute("contenteditable", "true");
+      });
+      if (isFreeEditMode) {
+        wrapper.classList.add("free-edit-active");
+        btn.textContent = "✏️ Cho phép sửa mọi câu chữ: BẬT";
+        btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition";
+        showToast("Đã BẬT chế độ sửa trực tiếp mọi câu chữ trên 4 trang Mẫu 02/TGTT!");
+      } else {
+        wrapper.classList.remove("free-edit-active");
+        btn.textContent = "🔒 Chỉ sửa các trường dữ liệu";
+        btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition";
+        showToast("Chỉ cho phép sửa các trường dữ liệu động và tích chọn ☐/☑");
+      }
+    }
+
+    function toggleRedHighlight() {
+      isRedHighlight = !isRedHighlight;
+      const wrapper = document.getElementById("contractDocumentWrapper");
+      const txt = document.getElementById("toggleRedText");
+      const dot = document.getElementById("redDotIndicator");
+      const btn = document.getElementById("toggleRedBtn");
+      if (isRedHighlight) {
+        wrapper.classList.remove("print-mode");
+        wrapper.classList.add("red-mode");
+        txt.textContent = "Đang BẬT chữ đỏ kiểm tra";
+        dot.className = "w-2 h-2 rounded-full bg-rose-600";
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition flex items-center gap-1.5";
+      } else {
+        wrapper.classList.remove("red-mode");
+        wrapper.classList.add("print-mode");
+        txt.textContent = "Chế độ IN ẤN (Chữ đen 100%)";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-600";
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition flex items-center gap-1.5";
+      }
+    }
+
+    function downloadStandaloneHtmlApp() {
+      const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Ung_Dung_Dang_Ky_Tai_Khoan_02TGTT_NHCSXH.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Đã tải ứng dụng Web (.html) Mẫu 02/TGTT về máy!");
+    }
+
+    function printDocument() {
+      switchMainTab("editor");
+      window.print();
+    }
+
+    function exportToWordDoc() {
+      const wrapperClone = document.getElementById("contractDocumentWrapper").cloneNode(true);
+      wrapperClone.querySelectorAll(".page-badge-label, .hidden").forEach((el) => el.remove());
+      wrapperClone.querySelectorAll("[contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
+
+      const pages = wrapperClone.querySelectorAll(".exact-page-sheet");
+      let wordPagesHtml = "";
+      pages.forEach((p, idx) => {
+        const pageBreak = idx < pages.length - 1
+          ? `<br clear="all" style="page-break-before:always; mso-break-type:section-break">`
+          : "";
+        wordPagesHtml += `<div class="word-page">${p.innerHTML}</div>${pageBreak}`;
+      });
+
+      const redStyles = isRedHighlight
+        ? `.dyn-field, .edit-field, .cccd-digit-cell, .chk-box { color: #c00000; font-weight: bold; }`
+        : `.dyn-field, .edit-field, .cccd-digit-cell, .chk-box { color: #000000; }`;
+
+      const htmlString = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+  <script>window.__HTNV_TOOL_ID = 'mau_02tgtt';</script>
+  <script src="./htnv-online-bridge.js"></script>
+          <meta charset="utf-8">
+          <title>Mau 02 TGTT Dang Ky Tai Khoan Ca Nhan</title>
+          <style>
+            @page Section1 {
+              size: 21cm 29.7cm;
+              margin: 1.0cm 1.2cm 0.9cm 1.5cm;
+            }
+            div.Section1 { page: Section1; }
+            body {
+              font-family: "Times New Roman", serif;
+              font-size: 11.8pt;
+              line-height: 1.3;
+              color: #000000;
+            }
+            p {
+              margin-top: 0pt;
+              margin-bottom: 3pt;
+              text-align: justify;
+            }
+            .vbsp-banner {
+              background-color: #548235;
+              color: #ffffff;
+              font-weight: bold;
+              text-align: center;
+              padding: 3.5pt 8pt;
+              border: 1pt solid #000000;
+            }
+            .vbsp-subbanner {
+              background-color: #548235;
+              color: #ffffff;
+              font-weight: bold;
+              text-align: left;
+              padding: 3pt 8pt;
+              border: 1pt solid #000000;
+              border-top: none;
+            }
+            .form-box-outline {
+              border: 1pt solid #000000;
+              padding: 5pt 8pt;
+            }
+            .name-rect-box {
+              border: 1pt solid #000000;
+              padding: 2pt 10pt;
+              font-weight: bold;
+            }
+            table.contract-table {
+              width: 100%;
+              border-collapse: collapse;
+              font-family: "Times New Roman", serif;
+              font-size: 11.3pt;
+            }
+            table.contract-table th, table.contract-table td {
+              border: 1pt solid #000000;
+              padding: 4pt 5pt;
+              vertical-align: top;
+            }
+            table.cccd-box-table {
+              border-collapse: collapse;
+              display: inline-table;
+            }
+            table.cccd-box-table td {
+              border: 1pt solid #000000;
+              width: 17pt;
+              height: 18pt;
+              text-align: center;
+              font-weight: bold;
+            }
+            .page-footer-wrap {
+              margin-top: 8pt;
+              font-size: 9.2pt;
+              line-height: 1.22;
+            }
+            .page-footer-line {
+              border-top: 1pt solid #000000;
+              width: 36%;
+              margin-bottom: 2pt;
+            }
+            ${redStyles}
+          </style>
+        </head>
+        <body>
+          <div class="Section1">
+            ${wordPagesHtml}
+          </div>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(["\ufeff", htmlString], { type: "application/msword" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const nameClean = (formState.tenTaiKhoan || formState.soCCCD || "Mau02TGTT").replace(/\s+/g, "_");
+      a.href = url;
+      a.download = `Mau02_TGTT_${nameClean}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Đã tải file Word (.doc) Mẫu 02/TGTT giữ nguyên bố cục 4 trang, các ô tích và nội dung đã chỉnh sửa!");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      syncInputsFromState();
+      renderDocumentPreview();
+      if (window.chrome?.webview) {
+        window.chrome.webview.postMessage({ type: "ready" });
+      }
+    });
+  
+  const htnvLocalLookup02 = lookupByCccd;
+  lookupByCccd = function(cccdQuery, silent) {
+    const q = String(cccdQuery || '').replace(/\D/g, '');
+    if (q.length !== 12) {
+      if (!silent) showToast('Vui lòng nhập đủ 12 số CCCD.');
+      return false;
+    }
+    if (window.chrome?.webview) {
+      clearTimeout(window.htnvLookupTimer02);
+      window.htnvLookupTimer02 = setTimeout(() =>
+        window.chrome.webview.postMessage({type: 'lookupCccd', cccd: q}), silent ? 300 : 0);
+      return true;
+    }
+    if (htnvLocalLookup02(q, true)) return true;
+    if (!silent) showToast('Chưa tìm thấy CCCD trong dữ liệu đã lưu.');
+    return false;
+  };
+
+  function applyMappedCustomer02(customer) {
+    if (!customer) return;
+    const now = new Date();
+    const blank = createBlank02State();
+    formState = { ...blank, ...customer };
+    formState.ngayMo = String(now.getDate()).padStart(2, "0");
+    formState.thangMo = String(now.getMonth() + 1).padStart(2, "0");
+    formState.namMo = String(now.getFullYear());
+    formState.tenTaiKhoan = toUpperAsciiNoDiacritics(formState.hoTen || '');
+    // Tự tính hạn CCCD theo Luật Căn cước 2023 nếu có ngày sinh (ưu tiên tính toán chuẩn theo độ tuổi)
+    const calcExp = autoCalcCccdExpiry(formState.ngaySinh, formState.ngayCap);
+    if (calcExp) {
+      formState.ngayHetHan = calcExp;
+    }
+    ensureExtendedServiceFields(formState);
+    syncInputsFromState();
+    renderDocumentPreview();
+  }
+
+  window.chrome?.webview?.addEventListener('message', event => {
+    const result = event.data;
+    if (!result || !result.type) return;
+    if (result.type === 'prefillCustomer' && result.customer) {
+      applyMappedCustomer02(result.customer);
+      showToast('Đã ánh xạ khách hàng từ Truy vấn HTNV: ' + (result.customer.hoTen || ''));
+      return;
+    }
+    if (result.type !== 'lookupResult' || result.cccd !== formState.soCCCD) return;
+    if (!result.customer) { showToast(result.error || 'Không tìm thấy CCCD.'); return; }
+    applyMappedCustomer02(result.customer);
+    showToast('Đã điền thông tin khách hàng từ HTNV.');
+  });
+
+  // Enter đi tới trường nhập kế tiếp; F2 quay lại trường trước.
+  document.addEventListener('keydown', event => {
+    if (!['Enter', 'F2'].includes(event.key) || event.isComposing) return;
+    const current = event.target;
+    if (!current.matches?.('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]), select, textarea')) return;
+    if (current.tagName === 'TEXTAREA' && event.key === 'Enter') return;
+    const fields = [...document.querySelectorAll('input, select, textarea')].filter(el =>
+      !el.disabled && !el.readOnly && el.getClientRects().length &&
+      !['hidden', 'button', 'submit', 'checkbox', 'radio', 'file'].includes(el.type));
+    const index = fields.indexOf(current);
+    const next = fields[index + (event.key === 'Enter' ? 1 : -1)];
+    if (index < 0 || !next) return;
+    event.preventDefault();
+    next.focus();
+    next.select?.();
+  }, true);
+
+  </script>
+</body>
+</html>
