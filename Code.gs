@@ -1278,6 +1278,84 @@ function doGet(e) {
     }
   }
 
+  // =========================================================================
+  // BÁO CÁO 1 (VB 4336): KIỆN TOÀN & SÁP NHẬP TỔ TK&VV + KẾ TOÁN NHẬN HỒ SƠ
+  // =========================================================================
+  if (p.api === "report4336_get" || p.api === "report4336_save") {
+    var sR = verifySessionToken(p.tk);
+    if (!sR) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var rUnit = resolveAuthorizedUnit(sR, p.unit || "");
+    if (!rUnit || rUnit === "*") rUnit = HTNV_DEFAULT_UNIT_CODE;
+    var rFileName = "htnv_report4336_" + rUnit + ".json";
+
+    var readReport4336Map = function() {
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var it = folder.getFilesByName(rFileName);
+        if (!it.hasNext()) return {};
+        var parsed = JSON.parse(it.next().getBlob().getDataAsString("UTF-8"));
+        return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+      } catch (eR) {
+        return {};
+      }
+    };
+    var saveReport4336Map = function(mapObj) {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(15000);
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var it = folder.getFilesByName(rFileName);
+        var txt = JSON.stringify(mapObj);
+        if (it.hasNext()) {
+          it.next().setContent(txt);
+        } else {
+          folder.createFile(rFileName, txt, MimeType.PLAIN_TEXT);
+        }
+      } finally {
+        lock.releaseLock();
+      }
+    };
+
+    if (p.api === "report4336_get") {
+      return outputJsonOrJsonp({
+        status: "ok",
+        unitCode: rUnit,
+        records: readReport4336Map()
+      }, cb);
+    }
+
+    if (p.api === "report4336_save") {
+      var gcode = String(p.gcode || "").trim();
+      if (!gcode) return outputJsonOrJsonp({ status: "error", message: "Thiếu mã Tổ TK&VV." }, cb);
+      var mapR = readReport4336Map();
+      var docsObj = {};
+      try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
+      var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+      mapR[gcode] = {
+        status: String(p.st || "chua_thuc_hien").trim(), // chua_thuc_hien | kien_toan | sap_nhap
+        acctReceived: String(p.acct || "0") === "1",
+        docs: {
+          "10A": !!docsObj["10A"],
+          "10B": !!docsObj["10B"],
+          "10C": !!docsObj["10C"],
+          "11TD": !!docsObj["11TD"],
+          "01BG_02BG": !!docsObj["01BG_02BG"]
+        },
+        mergeTo: String(p.mergeTo || "").trim(),
+        note: String(p.note || "").trim(),
+        updatedBy: sR.fullname || sR.username,
+        updatedAt: nowR
+      };
+      saveReport4336Map(mapR);
+      return outputJsonOrJsonp({
+        status: "ok",
+        gcode: gcode,
+        record: mapR[gcode],
+        message: "✅ Đã lưu hồ sơ Tổ " + gcode
+      }, cb);
+    }
+  }
+
   return HtmlService.createHtmlOutputFromFile("Index")
     .setTitle("HTNV Online — Tra cứu Khách hàng & Báo cáo PGD")
     .addMetaTag("viewport", "width=device-width, initial-scale=1, maximum-scale=1")
