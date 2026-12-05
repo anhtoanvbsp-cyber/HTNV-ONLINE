@@ -285,7 +285,7 @@
       <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="px-6 pt-3 pb-6 space-y-4">
         <div>
           <label class="block text-xs font-bold text-emerald-900 uppercase mb-1">Tài khoản cán bộ</label>
-          <input id="loginUsername" type="text" autocomplete="username" required placeholder="VD: admin hoặc tên đăng nhập"
+          <input id="loginUsername" type="text" autocomplete="username" required placeholder="VD: Điền mã cán bộ để đăng nhập"
             class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 text-sm font-medium bg-emerald-50/25 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
         </div>
         <div>
@@ -380,6 +380,7 @@
           <button onclick="switchTab('overdue')" data-tab="overdue" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">⚠️ Quá hạn &amp; Đến hạn</button>
           <button onclick="switchTab('plan')" data-tab="plan" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🎯 Kế hoạch thực hiện</button>
           <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Báo cáo, Giao việc</button>
+          <button onclick="switchTab('chat')" data-tab="chat" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-sky-100 hover:bg-white/15 cursor-pointer transition">💬 Tin nhắn <span id="navChatOnlineDot" class="inline-block w-2 h-2 rounded-full bg-emerald-400 ml-0.5 align-middle"></span></button>
           <button onclick="switchTab('tools')" data-tab="tools" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-100 hover:bg-white/15 cursor-pointer transition">🧰 Tiện ích Hồ sơ &amp; TK</button>
           <button id="navDesktopAdmin" onclick="switchTab('admin')" data-tab="admin" class="desktop-tab hidden ml-auto px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-200 hover:bg-white/15 cursor-pointer transition">⚙️ Quản trị TK</button>
         </div>
@@ -635,8 +636,9 @@
             </select>
             <select id="admPosition" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-emerald-50/40 text-emerald-950">
               <option value="tin_dung">💼 Cán bộ tín dụng</option>
-              <option value="ke_toan">🧮 Cán bộ kế toán</option>
-              <option value="truong_bp">🧭 Trưởng bộ phận</option>
+              <option value="ke_toan">📒 Cán bộ kế toán</option>
+              <option value="truong_td">🧭 Trưởng bộ phận Tín dụng</option>
+              <option value="truong_kt">🧮 Trưởng bộ phận Kế toán</option>
               <option value="lanh_dao">👑 Lãnh đạo PGD / CN</option>
             </select>
             <input id="admAssignedArea" type="text" placeholder="Địa bàn Xã / Điểm GD (VD: Mường Luân, Na Son — trống = cả PGD)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-emerald-200 text-xs bg-white" />
@@ -1054,26 +1056,92 @@
         </div>
       </section>
 
+      <!-- ==================== TAB 8: NHẮN TIN NHÓM & NHẮN TIN RIÊNG (KIỂU ZALO) ==================== -->
+      <section id="tabChat" class="tab-panel hidden">
+        <div class="bg-white/95 rounded-2xl border border-sky-200 shadow-sm overflow-hidden flex flex-col md:flex-row h-[calc(100vh-175px)] min-h-[480px] max-h-[760px]">
+          <!-- CỘT TRÁI: DANH SÁCH NHÓM PGD · LIÊN PGD · DANH BẠ CÁN BỘ ONLINE -->
+          <div id="chatSidebarPane" class="w-full md:w-80 lg:w-96 flex-shrink-0 border-r border-slate-200 flex flex-col bg-slate-50/60 h-full">
+            <div class="p-3 bg-sky-700 text-white space-y-2 flex-shrink-0">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-extrabold flex items-center gap-1.5">💬 Tin nhắn HTNV <span id="chatOnlineCountBadge" class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-emerald-950 text-[10px] font-extrabold">0 online</span></h2>
+                  <p class="text-[10.5px] text-sky-100">Nhóm PGD · Liên PGD · Nhắn tin riêng cán bộ</p>
+                </div>
+                <button type="button" onclick="syncChatNow(true)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer" title="Làm mới tin nhắn & trạng thái online">🔄</button>
+              </div>
+              <input id="chatContactSearch" type="search" oninput="renderChatSidebar()" placeholder="🔍 Tìm tên cán bộ, mã CB, mã PGD..."
+                class="w-full px-3 py-1.5 rounded-xl bg-white text-slate-800 text-xs font-medium focus:outline-none" />
+              <div class="flex items-center gap-1 text-[10.5px]">
+                <button type="button" onclick="setChatContactFilter('all')" data-cf="all" class="chat-cf-btn px-2 py-1 rounded-lg bg-white text-sky-900 font-extrabold cursor-pointer">Tất cả</button>
+                <button type="button" onclick="setChatContactFilter('same_pgd')" data-cf="same_pgd" class="chat-cf-btn px-2 py-1 rounded-lg bg-white/15 text-white font-bold cursor-pointer">Cùng PGD</button>
+                <button type="button" onclick="setChatContactFilter('other_pgd')" data-cf="other_pgd" class="chat-cf-btn px-2 py-1 rounded-lg bg-white/15 text-white font-bold cursor-pointer">Liên PGD</button>
+                <button type="button" onclick="setChatContactFilter('online')" data-cf="online" class="chat-cf-btn px-2 py-1 rounded-lg bg-white/15 text-white font-bold cursor-pointer">🟢 Online</button>
+              </div>
+            </div>
+            <div id="chatRoomsAndContactsList" class="flex-1 overflow-y-auto divide-y divide-slate-200/70"></div>
+          </div>
+
+          <!-- CỘT PHẢI: KHUNG CHAT GIỐNG ZALO -->
+          <div id="chatMainPane" class="hidden md:flex flex-1 flex-col bg-[#e8eff7] h-full min-w-0">
+            <!-- Header phòng chat -->
+            <div class="px-3 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 flex-shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <button type="button" onclick="showChatSidebarMobile()" class="md:hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer">←</button>
+                <div id="chatActiveAvatar" class="w-9 h-9 rounded-full bg-sky-600 text-white font-extrabold text-sm flex items-center justify-center flex-shrink-0 relative">🏢</div>
+                <div class="min-w-0">
+                  <div id="chatActiveTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Nhóm PGD hiện tại</div>
+                  <div id="chatActiveSub" class="text-[10.5px] text-emerald-700 font-semibold truncate">🟢 Đang kết nối...</div>
+                </div>
+              </div>
+              <button type="button" onclick="syncChatNow(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold cursor-pointer">🔄 Tải tin</button>
+            </div>
+
+            <!-- Danh sách tin nhắn -->
+            <div id="chatMessagesBox" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+
+            <!-- Khay chọn Biểu tượng Icon / Emoji -->
+            <div id="chatEmojiTray" class="hidden bg-white border-t border-slate-200 p-2 max-h-36 overflow-y-auto">
+              <div class="flex items-center justify-between mb-1 px-1">
+                <span class="text-[10.5px] font-extrabold text-slate-600">😊 Chọn biểu tượng cảm xúc &amp; công việc</span>
+                <button type="button" onclick="toggleChatEmojiTray(false)" class="text-xs font-bold text-slate-500 cursor-pointer px-1">✕</button>
+              </div>
+              <div id="chatEmojiGrid" class="flex flex-wrap gap-1"></div>
+            </div>
+
+            <!-- Thanh soạn tin nhắn -->
+            <form onsubmit="handleChatSendSubmit(event)" class="p-2.5 bg-white border-t border-slate-200 flex items-end gap-1.5 flex-shrink-0">
+              <button type="button" onclick="toggleChatEmojiTray()" title="Chọn biểu tượng cảm xúc / icon"
+                class="w-9 h-9 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-lg flex items-center justify-center cursor-pointer flex-shrink-0">😊</button>
+              <textarea id="chatMessageInput" rows="1" onkeydown="onChatInputKeydown(event)"
+                placeholder="Nhập tin nhắn gửi nhóm hoặc cán bộ..."
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none text-xs sm:text-sm resize-none max-h-24"></textarea>
+              <button type="submit" id="chatSendBtn"
+                class="px-3.5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer flex-shrink-0 shadow-xs">Gửi ➤</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <!-- MOBILE BOTTOM NAVIGATION BAR -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-emerald-200 shadow-lg flex items-center justify-around py-1.5 px-1">
-      <button onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer mobile-nav-active">
+      <button onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer mobile-nav-active">
         <span class="text-base leading-none">🔍</span><span>Tra cứu</span>
       </button>
-      <button onclick="switchTab('summary')" data-tab="summary" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
+      <button onclick="switchTab('summary')" data-tab="summary" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">📊</span><span>Dư nợ</span>
       </button>
-      <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
+      <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">⚠️</span><span>Quá hạn</span>
       </button>
-      <button onclick="switchTab('plan')" data-tab="plan" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">🎯</span><span>Kế hoạch</span>
+      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">📋</span><span>Báo cáo</span>
       </button>
-      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">📋</span><span>Giao việc</span>
+      <button onclick="switchTab('chat')" data-tab="chat" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">💬</span><span>Tin nhắn</span>
       </button>
-      <button id="navMobileAdmin" onclick="switchTab('admin')" data-tab="admin" class="mobile-tab hidden flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
+      <button id="navMobileAdmin" onclick="switchTab('admin')" data-tab="admin" class="mobile-tab hidden flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">⚙️</span><span>Quản trị</span>
       </button>
     </nav>
@@ -2818,9 +2886,9 @@
           ? `🕒 Đăng nhập gần nhất: <strong>${escapeHtml(act.lastLoginAt || act.lastSeenAt)}</strong>${act.device ? " · " + escapeHtml(act.device) : ""}${act.loginCount ? " · " + act.loginCount + " lượt" : ""}`
           : "";
         const contactTxt = [u.email ? `📧 ${u.email}` : "", u.phone ? `📱 ${u.phone}` : ""].filter(Boolean).join(" · ");
-        const posMap = { lanh_dao: "👑 Lãnh đạo", truong_bp: "🧭 Trưởng BP", ke_toan: "🧮 CB Kế toán", tin_dung: "💼 CB Tín dụng", can_bo: "💼 CB Tín dụng" };
-        const posCode = (u.position === "can_bo" ? "tin_dung" : u.position) || (u.username === "admin" ? "lanh_dao" : "tin_dung");
-        const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_bp' ? 'bg-sky-100 text-sky-900' : (posCode === 'ke_toan' ? 'bg-purple-100 text-purple-900' : 'bg-teal-100 text-teal-900'))}">${posMap[posCode] || "💼 CB Tín dụng"}</span>`;
+        const posMap = { lanh_dao: "👑 Lãnh đạo", truong_td: "🧭 Trưởng BP Tín dụng", truong_kt: "🧮 Trưởng BP Kế toán", truong_bp: "🧭 Trưởng BP Tín dụng", ke_toan: "📒 CB Kế toán", tin_dung: "💼 CB Tín dụng", can_bo: "💼 CB Tín dụng" };
+        const posCode = (u.position === "can_bo" ? "tin_dung" : (u.position === "truong_bp" ? "truong_td" : u.position)) || (u.username === "admin" ? "lanh_dao" : "tin_dung");
+        const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_td' ? 'bg-sky-100 text-sky-900' : (posCode === 'truong_kt' ? 'bg-rose-100 text-rose-900' : (posCode === 'ke_toan' ? 'bg-purple-100 text-purple-900' : 'bg-teal-100 text-teal-900')))}">${posMap[posCode] || "💼 CB Tín dụng"}</span>`;
         const areaBadge = u.assignedArea ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-900">📍 ${escapeHtml(u.assignedArea)}</span>` : "";
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
@@ -3223,7 +3291,7 @@
       document.getElementById("admName").value = fn;
       document.getElementById("admRole").value = role;
       const posEl = document.getElementById("admPosition");
-      if (posEl) posEl.value = (pos === "can_bo" ? "tin_dung" : pos) || (u === "admin" ? "lanh_dao" : "tin_dung");
+      if (posEl) posEl.value = (pos === "can_bo" ? "tin_dung" : (pos === "truong_bp" ? "truong_td" : pos)) || (u === "admin" ? "lanh_dao" : "tin_dung");
       const areaEl = document.getElementById("admAssignedArea");
       if (areaEl) areaEl.value = area || "";
       populateAdminUnitDropdown(uc || "006310");
@@ -3624,7 +3692,7 @@
       }
       currentTab = tab;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", plan: "tabPlan", tasks: "tabTasks", tools: "tabTools", admin: "tabAdmin" };
+      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", plan: "tabPlan", tasks: "tabTasks", chat: "tabChat", tools: "tabTools", admin: "tabAdmin" };
       const target = document.getElementById(panelMap[tab]);
       if (target) target.classList.remove("hidden");
 
@@ -3633,6 +3701,11 @@
       if (tab === "admin") loadAdminUsers();
       if (tab === "tools") renderToolsHub();
       if (tab === "tasks") loadTasksData();
+      if (tab === "chat") {
+        initChatTab();
+      } else {
+        stopChatAutoPoll();
+      }
     }
 
     // ==================== BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ ====================
@@ -3649,8 +3722,10 @@
 
     const TASK_POS_LABELS = {
       lanh_dao: "👑 Lãnh đạo",
-      truong_bp: "🧭 Trưởng bộ phận",
-      ke_toan: "🧮 Cán bộ kế toán",
+      truong_td: "🧭 Trưởng BP Tín dụng",
+      truong_kt: "🧮 Trưởng BP Kế toán",
+      truong_bp: "🧭 Trưởng BP Tín dụng",
+      ke_toan: "📒 Cán bộ kế toán",
       tin_dung: "💼 Cán bộ tín dụng",
       can_bo: "💼 Cán bộ tín dụng"
     };
@@ -3828,14 +3903,15 @@
           chainHtml += ` <span class="text-emerald-600 font-extrabold">➜</span> <span class="font-bold text-emerald-800">👤 Cán bộ QL: ${escapeHtml(it.subAssigneeName || it.subAssignee)}</span>`;
         }
 
+        const isDeptHead = myPos === "truong_td" || myPos === "truong_kt" || myPos === "truong_bp";
         const canDelegate = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
-          (myPos === "truong_bp" || myPos === "lanh_dao" || isRootAdminUser() || it.assignee === me);
+          (isDeptHead || myPos === "lanh_dao" || isRootAdminUser() || it.assignee === me);
         const canUpdateProgress = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
-          (it.assignee === me || it.subAssignee === me || it.createdBy === me || myPos === "lanh_dao" || myPos === "truong_bp" || isRootAdminUser());
+          (it.assignee === me || it.subAssignee === me || it.createdBy === me || myPos === "lanh_dao" || isDeptHead || isRootAdminUser());
         const canConfirmHandover = it.kind === "chung_tu" && it.status === "cho_nhan" &&
-          (it.assignee === me || myPos === "lanh_dao" || myPos === "truong_bp" || isRootAdminUser());
+          (it.assignee === me || myPos === "truong_kt" || myPos === "lanh_dao" || isRootAdminUser());
         const canApprove = (it.kind === "giao_viec" || it.kind === "bao_cao") && it.status !== "hoan_thanh" &&
-          (myPos === "lanh_dao" || myPos === "truong_bp" || isRootAdminUser() || it.createdBy === me);
+          (myPos === "lanh_dao" || isDeptHead || isRootAdminUser() || it.createdBy === me);
         const canDelete = myPos === "lanh_dao" || isRootAdminUser() || it.createdBy === me;
 
         const latestLog = Array.isArray(it.logs) && it.logs[0]
@@ -3957,7 +4033,7 @@
       document.getElementById("tfAttachWrap").classList.toggle("hidden", !isRep);
       document.getElementById("tfBtnInsertStats").classList.toggle("hidden", !isRep);
 
-      const preferPos = isRep ? "lanh_dao" : (tasksState.myPosition === "lanh_dao" ? "truong_bp" : "can_bo");
+      const preferPos = isRep ? "lanh_dao" : (tasksState.myPosition === "lanh_dao" ? "truong_td" : (tasksState.myPosition === "truong_kt" ? "ke_toan" : "tin_dung"));
       populateTaskStaffDropdown("tfAssignee", preferPos);
 
       const modal = document.getElementById("taskFormModal");
@@ -4371,12 +4447,12 @@
 
     function canAccountantCheck4336() {
       const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
-      return isRootAdminUser() || pos === "ke_toan" || pos === "truong_bp" || pos === "lanh_dao";
+      return pos === "truong_kt";
     }
 
     function getMyAssignedAreaList() {
       const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
-      if (isRootAdminUser() || pos === "lanh_dao" || pos === "truong_bp" || pos === "ke_toan") return [];
+      if (isRootAdminUser() || pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt" || pos === "truong_bp" || pos === "ke_toan") return [];
       const raw = tasksState.myAssignedArea || (sessionState && sessionState.user && sessionState.user.assignedArea) || "";
       return String(raw).split(/[,;|]/).map(s => normVn(s.trim())).filter(Boolean);
     }
@@ -4587,7 +4663,8 @@
       } catch (e) {}
     }
 
-    async function persistReport4336Record(gcode, rec) {
+    async function persistReport4336Record(gcode, rec, saveMode) {
+      const mode = saveMode || "acct";
       const curUser = (sessionState && sessionState.user) || {};
       rec.status = (rec.status === "sap_nhap") ? "sap_nhap" : (rec.acctReceived ? "kien_toan" : "chua_thuc_hien");
       rec.updatedBy = curUser.fullname || curUser.username || "Cán bộ";
@@ -4601,6 +4678,7 @@
           api: "report4336_save",
           tk: sessionState.token,
           unit: activeUnitCode || "006310",
+          mode,
           gcode,
           st: rec.status,
           acct: rec.acctReceived ? "1" : "0",
@@ -4615,6 +4693,9 @@
         if (res && res.status === "ok" && res.record) {
           report4336State.records[gcode] = res.record;
           try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(report4336State.records)); } catch (e) {}
+        } else if (res && res.status === "error") {
+          showToast(res.message || "Không lưu được thay đổi.");
+          loadReport4336Data(true);
         }
       } catch (err) {
         showToast("⚠️ Đã lưu tạm trên máy (Deploy lại Code.gs mới để đồng bộ đa máy).");
@@ -4698,7 +4779,7 @@
       rec.tongTvToMoi = parseInt(document.getElementById("mpTongTvMoi")?.value || "0", 10) || 0;
       rec.note = (document.getElementById("mpNote")?.value || "").trim();
       closeReport4336MergePicker();
-      persistReport4336Record(oldCode, rec);
+      persistReport4336Record(oldCode, rec, "merge");
       showToast(`🔄 Đã nhặt Tổ ${oldCode} vào Mục I (Sáp nhập sang ${rec.mergeToLeader})!`);
     }
 
@@ -4707,12 +4788,13 @@
       if (!oldCode) return;
       const rec = getReport4336Record(oldCode);
       rec.status = rec.acctReceived ? "kien_toan" : "chua_thuc_hien";
+      rec.unmergedManual = true;
       rec.mergeToCode = "";
       rec.mergeToLeader = "";
       rec.soTvSapNhap = 0;
       rec.tongTvToMoi = 0;
       closeReport4336MergePicker();
-      persistReport4336Record(oldCode, rec);
+      persistReport4336Record(oldCode, rec, "merge");
       showToast(`↩️ Đã bỏ Tổ ${oldCode} khỏi Danh sách Sáp nhập.`);
     }
 
@@ -4725,7 +4807,7 @@
 
     function toggleReport4336Doc(gcode, docKey) {
       if (!canAccountantCheck4336()) {
-        showToast("🧮 Chỉ Cán bộ kế toán / Trưởng BP / Lãnh đạo mới được tích xác nhận đã nhận hồ sơ.");
+        showToast("🔒 Chỉ Trưởng bộ phận Kế toán mới được tích xác nhận hoặc thay đổi hồ sơ đã nhận.");
         return;
       }
       const rec = getReport4336Record(gcode);
@@ -4735,12 +4817,12 @@
       if (rec.status !== "sap_nhap") {
         rec.status = anyChecked ? "kien_toan" : "chua_thuc_hien";
       }
-      persistReport4336Record(gcode, rec);
+      persistReport4336Record(gcode, rec, "acct");
     }
 
     function toggleReport4336AcctAll(gcode) {
       if (!canAccountantCheck4336()) {
-        showToast("🧮 Chỉ Cán bộ kế toán / Trưởng BP / Lãnh đạo mới được tích xác nhận đã nhận hồ sơ.");
+        showToast("🔒 Chỉ Trưởng bộ phận Kế toán mới được tích xác nhận hoặc thay đổi hồ sơ đã nhận.");
         return;
       }
       const rec = getReport4336Record(gcode);
@@ -4750,7 +4832,7 @@
       if (rec.status !== "sap_nhap") {
         rec.status = nextVal ? "kien_toan" : "chua_thuc_hien";
       }
-      persistReport4336Record(gcode, rec);
+      persistReport4336Record(gcode, rec, "acct");
     }
 
     function editReport4336Note(gcode) {
@@ -4758,7 +4840,7 @@
       const val = window.prompt("Nhập ghi chú cho Tổ " + gcode + ":", rec.note || "");
       if (val === null) return;
       rec.note = val.trim();
-      persistReport4336Record(gcode, rec);
+      persistReport4336Record(gcode, rec, "note");
     }
 
     function getFilteredReport4336Groups() {
@@ -5237,6 +5319,384 @@
       openReportPrintOverlay("BC Phụ VB 4336 · Danh sách Tổ trưởng Sáp nhập (44 tổ)", html);
     }
 
+    // ==================== NHẮN TIN NHÓM PGD · LIÊN PGD · CHAT RIÊNG (KIỂU ZALO) ====================
+    const CHAT_EMOJIS = [
+      "👍", "❤️", "😂", "😊", "😍", "🙏", "👏", "🤝", "👌", "💪", "🔥", "🎉",
+      "✅", "❌", "⚠️", "📌", "📄", "📑", "📦", "💰", "🏦", "💼", "🧮", "👑",
+      "🧭", "📞", "📩", "⏰", "📅", "✍️", "👀", "🤔", "😅", "😢", "🚀", "⭐",
+      "💯", "🔔", "💐", "☕", "🌟", "🙌", "🥳", "🤗", "😎", "🫡", "📝", "🔒"
+    ];
+
+    let chatState = {
+      activeRoom: "",
+      contactFilter: "all",
+      myUsername: "",
+      myFullname: "",
+      myUnitCode: "",
+      contacts: [],
+      roomPreviews: {},
+      messages: [],
+      pollTimer: null,
+      sending: false
+    };
+
+    function getDmRoomId(u1, u2) {
+      const pair = [String(u1 || "").trim().toLowerCase(), String(u2 || "").trim().toLowerCase()].sort();
+      return "dm_" + pair[0] + "__" + pair[1];
+    }
+
+    function getInitials(name) {
+      const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return "?";
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function initChatTab() {
+      const uCode = activeUnitCode || "006310";
+      const curUser = (sessionState && sessionState.user) || {};
+      chatState.myUsername = String(curUser.username || "").trim().toLowerCase();
+      chatState.myFullname = curUser.fullname || curUser.username || "";
+      chatState.myUnitCode = curUser.unitCode || uCode;
+      if (!chatState.activeRoom) {
+        chatState.activeRoom = "pgd_" + uCode.toLowerCase();
+      }
+      renderChatEmojiGrid();
+      syncChatNow(true);
+      startChatAutoPoll();
+    }
+
+    function startChatAutoPoll() {
+      stopChatAutoPoll();
+      chatState.pollTimer = setInterval(() => {
+        if (currentTab === "chat" && sessionState && sessionState.token) {
+          syncChatNow(false);
+        }
+      }, 5000);
+    }
+
+    function stopChatAutoPoll() {
+      if (chatState.pollTimer) {
+        clearInterval(chatState.pollTimer);
+        chatState.pollTimer = null;
+      }
+    }
+
+    function renderChatEmojiGrid() {
+      const grid = document.getElementById("chatEmojiGrid");
+      if (!grid || grid.childElementCount > 0) return;
+      grid.innerHTML = CHAT_EMOJIS.map(em =>
+        `<button type="button" onclick="insertChatEmoji('${em}')" class="w-8 h-8 rounded-lg hover:bg-sky-100 text-lg flex items-center justify-center cursor-pointer transition">${em}</button>`
+      ).join("");
+    }
+
+    function toggleChatEmojiTray(forceState) {
+      const tray = document.getElementById("chatEmojiTray");
+      if (!tray) return;
+      const show = typeof forceState === "boolean" ? forceState : tray.classList.contains("hidden");
+      tray.classList.toggle("hidden", !show);
+      if (show) renderChatEmojiGrid();
+    }
+
+    function insertChatEmoji(em) {
+      const inp = document.getElementById("chatMessageInput");
+      if (!inp) return;
+      const start = inp.selectionStart || inp.value.length;
+      const end = inp.selectionEnd || inp.value.length;
+      inp.value = inp.value.slice(0, start) + em + inp.value.slice(end);
+      inp.focus();
+      const pos = start + em.length;
+      try { inp.setSelectionRange(pos, pos); } catch (e) {}
+    }
+
+    function setChatContactFilter(f) {
+      chatState.contactFilter = f;
+      document.querySelectorAll(".chat-cf-btn").forEach(b => {
+        const active = b.dataset.cf === f;
+        b.classList.toggle("bg-white", active);
+        b.classList.toggle("text-sky-900", active);
+        b.classList.toggle("font-extrabold", active);
+        b.classList.toggle("bg-white/15", !active);
+        b.classList.toggle("text-white", !active);
+        b.classList.toggle("font-bold", !active);
+      });
+      renderChatSidebar();
+    }
+
+    function showChatSidebarMobile() {
+      const side = document.getElementById("chatSidebarPane");
+      const main = document.getElementById("chatMainPane");
+      if (side) side.classList.remove("hidden");
+      if (main) main.classList.add("hidden");
+    }
+
+    function showChatMainMobile() {
+      if (window.innerWidth < 768) {
+        const side = document.getElementById("chatSidebarPane");
+        const main = document.getElementById("chatMainPane");
+        if (side) side.classList.add("hidden");
+        if (main) {
+          main.classList.remove("hidden");
+          main.classList.add("flex");
+        }
+      }
+    }
+
+    function selectChatRoom(roomId) {
+      chatState.activeRoom = roomId;
+      toggleChatEmojiTray(false);
+      renderChatSidebar();
+      updateChatRoomHeader();
+      showChatMainMobile();
+      syncChatNow(true);
+    }
+
+    function updateChatRoomHeader() {
+      const avEl = document.getElementById("chatActiveAvatar");
+      const titleEl = document.getElementById("chatActiveTitle");
+      const subEl = document.getElementById("chatActiveSub");
+      const room = chatState.activeRoom;
+      const uCode = activeUnitCode || "006310";
+      const pgdRoom = "pgd_" + uCode.toLowerCase();
+
+      if (room === pgdRoom) {
+        const pgdOnline = chatState.contacts.filter(c => c.online && (c.unitCode === uCode || c.unitCode === "*")).length;
+        if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-emerald-600 text-white font-extrabold text-base flex items-center justify-center flex-shrink-0"; avEl.textContent = "🏢"; }
+        if (titleEl) titleEl.textContent = "Nhóm PGD " + getUnitDisplayLabel(uCode);
+        if (subEl) subEl.textContent = `🟢 ${pgdOnline} cán bộ đang online trong PGD`;
+      } else if (room === "branch_all") {
+        const allOnline = chatState.contacts.filter(c => c.online).length;
+        if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-sky-600 text-white font-extrabold text-base flex items-center justify-center flex-shrink-0"; avEl.textContent = "🌐"; }
+        if (titleEl) titleEl.textContent = "Nhóm Liên PGD — Toàn Chi nhánh Điện Biên";
+        if (subEl) subEl.textContent = `🟢 ${allOnline} cán bộ đang online toàn tỉnh · ${chatState.contacts.length} thành viên`;
+      } else if (room.startsWith("dm_")) {
+        const parts = room.slice(3).split("__");
+        const peerU = parts[0] === chatState.myUsername ? parts[1] : parts[0];
+        const peer = chatState.contacts.find(c => c.username === peerU);
+        const peerName = peer ? peer.fullname : ("@" + peerU);
+        const peerPos = peer ? (TASK_POS_LABELS[peer.position] || "💼 CB Tín dụng") : "";
+        const peerUnit = peer ? (peer.unitCode === "*" ? "Toàn tỉnh" : ("PGD " + peer.unitCode)) : "";
+        if (avEl) {
+          avEl.className = "w-9 h-9 rounded-full bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center flex-shrink-0 relative";
+          avEl.innerHTML = `${escapeHtml(getInitials(peerName))}${peer && peer.online ? `<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white"></span>` : ""}`;
+        }
+        if (titleEl) titleEl.textContent = peerName;
+        if (subEl) {
+          subEl.textContent = peer && peer.online
+            ? `🟢 Đang hoạt động · ${peerPos} · ${peerUnit}`
+            : `⚪ Ngoại tuyến${peer && peer.lastSeenAt ? " (gần nhất: " + peer.lastSeenAt + ")" : ""} · ${peerPos} · ${peerUnit}`;
+        }
+      }
+    }
+
+    function renderChatSidebar() {
+      const box = document.getElementById("chatRoomsAndContactsList");
+      if (!box) return;
+      const uCode = activeUnitCode || "006310";
+      const pgdRoom = "pgd_" + uCode.toLowerCase();
+      const q = normVn((document.getElementById("chatContactSearch")?.value || "").trim());
+      const f = chatState.contactFilter;
+      const previews = chatState.roomPreviews || {};
+
+      const onlineCount = (chatState.contacts || []).filter(c => c.online).length;
+      const badge = document.getElementById("chatOnlineCountBadge");
+      if (badge) badge.textContent = `${onlineCount} online`;
+
+      const renderRoomRow = (id, iconHtml, title, sub, previewObj, isGroup) => {
+        const active = chatState.activeRoom === id;
+        const pTxt = previewObj ? `${previewObj.from === chatState.myUsername ? "Bạn: " : (isGroup ? (previewObj.fromName.split(" ").pop() + ": ") : "")}${previewObj.text}` : sub;
+        const pTime = previewObj ? previewObj.at : "";
+        return `
+          <div onclick="selectChatRoom('${escapeHtml(id)}')" class="p-2.5 flex items-center gap-2.5 cursor-pointer transition ${active ? 'bg-sky-100/90 border-l-4 border-sky-600' : 'bg-white hover:bg-sky-50/50'}">
+            ${iconHtml}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(title)}</span>
+                ${pTime ? `<span class="text-[9.5px] text-slate-400 flex-shrink-0">${escapeHtml(pTime)}</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(pTxt)}</div>
+            </div>
+          </div>`;
+      };
+
+      let html = `<div class="px-3 py-1.5 bg-slate-100 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Nhóm trao đổi chung</div>`;
+      html += renderRoomRow(
+        pgdRoom,
+        `<div class="w-10 h-10 rounded-full bg-emerald-600 text-white text-lg flex items-center justify-center flex-shrink-0">🏢</div>`,
+        `Nhóm PGD ${uCode}`,
+        `Trao đổi nội bộ ${getUnitDisplayLabel(uCode)}`,
+        previews[pgdRoom],
+        true
+      );
+      html += renderRoomRow(
+        "branch_all",
+        `<div class="w-10 h-10 rounded-full bg-sky-600 text-white text-lg flex items-center justify-center flex-shrink-0">🌐</div>`,
+        "Nhóm Liên PGD (Toàn tỉnh)",
+        "Trao đổi nghiệp vụ giữa các PGD Chi nhánh",
+        previews["branch_all"],
+        true
+      );
+
+      // Danh bạ cán bộ (Nhắn tin riêng 1-1)
+      const peers = (chatState.contacts || [])
+        .filter(c => c.username !== chatState.myUsername)
+        .filter(c => {
+          if (f === "same_pgd" && c.unitCode !== uCode) return false;
+          if (f === "other_pgd" && c.unitCode === uCode) return false;
+          if (f === "online" && !c.online) return false;
+          if (q && !normVn(`${c.fullname} ${c.username} ${c.unitCode} ${TASK_POS_LABELS[c.position] || ""}`).includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const dmA = previews[getDmRoomId(chatState.myUsername, a.username)];
+          const dmB = previews[getDmRoomId(chatState.myUsername, b.username)];
+          const tsA = dmA ? Number(dmA.ts || 0) : 0;
+          const tsB = dmB ? Number(dmB.ts || 0) : 0;
+          if (tsA !== tsB) return tsB - tsA;
+          if (a.online !== b.online) return a.online ? -1 : 1;
+          return String(a.fullname).localeCompare(String(b.fullname), "vi");
+        });
+
+      html += `<div class="px-3 py-1.5 bg-slate-100 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Nhắn tin riêng Cán bộ (${peers.length})</div>`;
+      if (peers.length === 0) {
+        html += `<div class="p-4 text-center text-[11px] text-slate-400">Không có cán bộ nào khớp bộ lọc.</div>`;
+      } else {
+        peers.forEach(c => {
+          const dmId = getDmRoomId(chatState.myUsername, c.username);
+          const posLbl = TASK_POS_LABELS[c.position] || "💼 CB Tín dụng";
+          const avHtml = `
+            <div class="w-10 h-10 rounded-full ${c.online ? 'bg-indigo-600' : 'bg-slate-400'} text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 relative">
+              ${escapeHtml(getInitials(c.fullname))}
+              <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${c.online ? 'bg-emerald-400' : 'bg-slate-300'}"></span>
+            </div>`;
+          const subTxt = `${c.online ? "🟢 Online" : "⚪ Offline"} · ${posLbl} · PGD ${c.unitCode}`;
+          html += renderRoomRow(dmId, avHtml, c.fullname, subTxt, previews[dmId], false);
+        });
+      }
+      box.innerHTML = html;
+    }
+
+    function renderChatMessages(scrollToBottom) {
+      const box = document.getElementById("chatMessagesBox");
+      if (!box) return;
+      const msgs = chatState.messages || [];
+      if (msgs.length === 0) {
+        box.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-xs text-slate-500 p-6 space-y-1">
+          <div class="text-3xl">💬</div>
+          <div class="font-bold text-slate-700">Chưa có tin nhắn nào trong cuộc trò chuyện này</div>
+          <div>Hãy nhập nội dung bên dưới hoặc bấm 😊 chọn biểu tượng để bắt đầu trao đổi!</div>
+        </div>`;
+        return;
+      }
+      const nearBottom = scrollToBottom || (box.scrollHeight - box.scrollTop - box.clientHeight < 120);
+      box.innerHTML = msgs.map(m => {
+        const mine = m.from === chatState.myUsername;
+        const posLbl = TASK_POS_LABELS[m.fromPos] || "";
+        if (mine) {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[82%] sm:max-w-[70%] rounded-2xl rounded-tr-sm bg-[#d5f1ff] border border-sky-200 px-3 py-2 shadow-xs">
+                <div class="text-xs sm:text-[13px] text-slate-900 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</div>
+                <div class="text-[9.5px] text-sky-800/70 text-right mt-1">${escapeHtml(m.at || "")} ✓</div>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="flex items-start gap-2">
+            <div class="w-8 h-8 rounded-full bg-emerald-700 text-white text-[10px] font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">${escapeHtml(getInitials(m.fromName))}</div>
+            <div class="max-w-[82%] sm:max-w-[70%] rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-3 py-2 shadow-xs">
+              <div class="text-[10.5px] font-extrabold text-emerald-900 mb-0.5">${escapeHtml(m.fromName)} <span class="font-semibold text-slate-400">· ${escapeHtml(posLbl)} · PGD ${escapeHtml(m.fromUnit || "")}</span></div>
+              <div class="text-xs sm:text-[13px] text-slate-900 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</div>
+              <div class="text-[9.5px] text-slate-400 mt-1">${escapeHtml(m.at || "")}</div>
+            </div>
+          </div>`;
+      }).join("");
+      if (nearBottom) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    async function syncChatNow(scrollOnLoad) {
+      if (!sessionState || !sessionState.token) return;
+      const unit = activeUnitCode || "006310";
+      const room = chatState.activeRoom || ("pgd_" + unit.toLowerCase());
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "chat_sync",
+          tk: sessionState.token,
+          unit,
+          room,
+          dev: (typeof getShortDeviceLabel === "function" ? getShortDeviceLabel() : "")
+        }, 12000);
+        if (res && res.status === "ok") {
+          chatState.myUsername = res.myUsername || chatState.myUsername;
+          chatState.myFullname = res.myFullname || chatState.myFullname;
+          chatState.contacts = Array.isArray(res.contacts) ? res.contacts : [];
+          chatState.roomPreviews = res.roomPreviews || {};
+          const prevCount = chatState.messages.length;
+          const prevLastId = prevCount > 0 ? chatState.messages[prevCount - 1].id : "";
+          chatState.messages = Array.isArray(res.messages) ? res.messages : [];
+          const newLastId = chatState.messages.length > 0 ? chatState.messages[chatState.messages.length - 1].id : "";
+          renderChatSidebar();
+          updateChatRoomHeader();
+          renderChatMessages(scrollOnLoad || prevLastId !== newLastId);
+        }
+      } catch (e) {
+        if (scrollOnLoad) {
+          const box = document.getElementById("chatMessagesBox");
+          if (box && chatState.messages.length === 0) {
+            box.innerHTML = `<div class="p-6 text-center text-xs text-rose-700 font-semibold">⚠️ Chưa kết nối được máy chủ Tin nhắn (Hãy dán &amp; Deploy phiên bản mới của <strong>Code.gs</strong> lên Apps Script).</div>`;
+          }
+        }
+      }
+    }
+
+    function onChatInputKeydown(ev) {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        handleChatSendSubmit(ev);
+      }
+    }
+
+    async function handleChatSendSubmit(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      if (chatState.sending) return;
+      const inp = document.getElementById("chatMessageInput");
+      const btn = document.getElementById("chatSendBtn");
+      const text = (inp && inp.value || "").trim();
+      if (!text) return;
+      const unit = activeUnitCode || "006310";
+      const room = chatState.activeRoom || ("pgd_" + unit.toLowerCase());
+      chatState.sending = true;
+      if (btn) btn.disabled = true;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "chat_send",
+          tk: sessionState.token,
+          unit,
+          room,
+          text,
+          dev: (typeof getShortDeviceLabel === "function" ? getShortDeviceLabel() : "")
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi được tin nhắn.");
+        if (inp) inp.value = "";
+        toggleChatEmojiTray(false);
+        if (Array.isArray(res.messages)) {
+          chatState.messages = res.messages;
+          if (res.message) chatState.roomPreviews[room] = res.message;
+          renderChatSidebar();
+          renderChatMessages(true);
+        } else {
+          syncChatNow(true);
+        }
+      } catch (err) {
+        showToast("❌ " + err.message + " (Nhớ Deploy lại Code.gs mới)");
+      } finally {
+        chatState.sending = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
     // ==================== BOOT ====================
     async function bootHtnvOnline() {
       const btnLogin = document.getElementById("btnLoginSubmit");
@@ -5483,7 +5943,8 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_bp" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "truong_bp") return "truong_td";
   if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
   return "tin_dung";
@@ -6667,30 +7128,52 @@ function doGet(e) {
     if (p.api === "report4336_save") {
       var gcode = String(p.gcode || "").trim();
       if (!gcode) return outputJsonOrJsonp({ status: "error", message: "Thiếu mã Tổ TK&VV." }, cb);
+      var myPosR = normalizePosition(sR.position, sR.username, sR.role);
+      var saveMode = String(p.mode || "acct").trim();
       var mapR = readReport4336Map();
-      var docsObj = {};
-      try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
+      var prev = mapR[gcode] || {};
+      var prevDocs = prev.docs || {};
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
-      var acctBool = String(p.acct || "0") === "1";
-      var rawStatus = String(p.st || "chua_thuc_hien").trim();
-      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
-      mapR[gcode] = {
-        status: finalStatus,
-        acctReceived: acctBool,
-        docs: {
+
+      if (saveMode === "acct" && myPosR !== "truong_kt") {
+        return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng bộ phận Kế toán mới được tích xác nhận hoặc thay đổi hồ sơ đã nhận." }, cb);
+      }
+
+      var acctBool = prev.acctReceived === true;
+      var nextDocs = {
+        "10A": !!prevDocs["10A"],
+        "10B": !!prevDocs["10B"],
+        "10C": !!prevDocs["10C"],
+        "10D": !!prevDocs["10D"],
+        "11TD": !!prevDocs["11TD"],
+        "01BG_02BG": !!prevDocs["01BG_02BG"]
+      };
+      if (saveMode === "acct") {
+        var docsObj = {};
+        try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
+        acctBool = String(p.acct || "0") === "1";
+        nextDocs = {
           "10A": !!docsObj["10A"],
           "10B": !!docsObj["10B"],
           "10C": !!docsObj["10C"],
           "10D": !!docsObj["10D"],
           "11TD": !!docsObj["11TD"],
           "01BG_02BG": !!docsObj["01BG_02BG"]
-        },
-        mergeToCode: String(p.mergeToCode || "").trim(),
-        mergeToLeader: String(p.mergeToLeader || "").trim(),
-        soTvSapNhap: parseInt(p.soTvSapNhap || "0", 10) || 0,
-        tongTvToMoi: parseInt(p.tongTvToMoi || "0", 10) || 0,
-        mergeTo: String(p.mergeTo || "").trim(),
-        note: String(p.note || "").trim(),
+        };
+      }
+
+      var rawStatus = String(p.st || prev.status || "chua_thuc_hien").trim();
+      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
+      mapR[gcode] = {
+        status: finalStatus,
+        acctReceived: acctBool,
+        docs: nextDocs,
+        mergeToCode: p.mergeToCode !== undefined ? String(p.mergeToCode || "").trim() : String(prev.mergeToCode || ""),
+        mergeToLeader: p.mergeToLeader !== undefined ? String(p.mergeToLeader || "").trim() : String(prev.mergeToLeader || ""),
+        soTvSapNhap: p.soTvSapNhap !== undefined ? (parseInt(p.soTvSapNhap || "0", 10) || 0) : (Number(prev.soTvSapNhap) || 0),
+        tongTvToMoi: p.tongTvToMoi !== undefined ? (parseInt(p.tongTvToMoi || "0", 10) || 0) : (Number(prev.tongTvToMoi) || 0),
+        mergeTo: p.mergeTo !== undefined ? String(p.mergeTo || "").trim() : String(prev.mergeTo || ""),
+        note: p.note !== undefined ? String(p.note || "").trim() : String(prev.note || ""),
         updatedBy: sR.fullname || sR.username,
         updatedAt: nowR
       };
@@ -6702,6 +7185,153 @@ function doGet(e) {
         message: "✅ Đã lưu hồ sơ Tổ " + gcode
       }, cb);
     }
+  }
+
+  // =========================================================================
+  // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE)
+  // =========================================================================
+  if (p.api === "chat_sync" || p.api === "chat_send") {
+    var sChat = verifySessionToken(p.tk);
+    if (!sChat) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var cUnit = resolveAuthorizedUnit(sChat, p.unit || "");
+    if (!cUnit || cUnit === "*") cUnit = HTNV_DEFAULT_UNIT_CODE;
+    var myU = String(sChat.username || "").trim().toLowerCase();
+    var myPosC = normalizePosition(sChat.position, sChat.username, sChat.role);
+    recordUserActivity(sChat, p.dev || "", false);
+
+    var readJsonDriveFile = function(fname, fallbackVal) {
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var it = folder.getFilesByName(fname);
+        if (!it.hasNext()) return fallbackVal;
+        return JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) || fallbackVal;
+      } catch (eR) { return fallbackVal; }
+    };
+    var writeJsonDriveFile = function(fname, dataObj) {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(15000);
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var it = folder.getFilesByName(fname);
+        var txt = JSON.stringify(dataObj);
+        if (it.hasNext()) it.next().setContent(txt);
+        else folder.createFile(fname, txt, MimeType.PLAIN_TEXT);
+      } finally {
+        lock.releaseLock();
+      }
+    };
+    var sanitizeRoom = function(rawRoom) {
+      var r = String(rawRoom || "").trim().toLowerCase();
+      if (r === "branch_all") return "branch_all";
+      if (/^pgd_[a-z0-9_-]{2,24}$/.test(r)) return r;
+      if (/^dm_[a-z0-9._-]{2,32}__[a-z0-9._-]{2,32}$/.test(r)) {
+        var parts = r.slice(3).split("__");
+        if (parts.length === 2 && (parts[0] === myU || parts[1] === myU)) {
+          parts.sort();
+          return "dm_" + parts[0] + "__" + parts[1];
+        }
+      }
+      return "pgd_" + cUnit.toLowerCase();
+    };
+    var readRoomMsgs = function(roomId) {
+      if (roomId === "branch_all") return readJsonDriveFile("htnv_chat_branch_all.json", []);
+      if (roomId.indexOf("pgd_") === 0) return readJsonDriveFile("htnv_chat_" + roomId + ".json", []);
+      var dms = readJsonDriveFile("htnv_chat_dms.json", {});
+      return Array.isArray(dms[roomId]) ? dms[roomId] : [];
+    };
+
+    var roomId = sanitizeRoom(p.room || ("pgd_" + cUnit.toLowerCase()));
+
+    if (p.api === "chat_send") {
+      var msgText = String(p.text || "").trim();
+      if (!msgText) return outputJsonOrJsonp({ status: "error", message: "Tin nhắn trống." }, cb);
+      if (msgText.length > 1500) msgText = msgText.substring(0, 1500);
+      var nowMsC = Date.now();
+      var atStr = Utilities.formatDate(new Date(nowMsC), "Asia/Ho_Chi_Minh", "HH:mm dd/MM");
+      var newMsg = {
+        id: "M_" + nowMsC.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+        from: myU,
+        fromName: sChat.fullname || sChat.username,
+        fromPos: myPosC,
+        fromUnit: sChat.unitCode || cUnit,
+        text: msgText,
+        at: atStr,
+        ts: nowMsC
+      };
+      if (roomId === "branch_all" || roomId.indexOf("pgd_") === 0) {
+        var fName = roomId === "branch_all" ? "htnv_chat_branch_all.json" : ("htnv_chat_" + roomId + ".json");
+        var arrC = readJsonDriveFile(fName, []);
+        if (!Array.isArray(arrC)) arrC = [];
+        arrC.push(newMsg);
+        if (arrC.length > 150) arrC = arrC.slice(arrC.length - 150);
+        writeJsonDriveFile(fName, arrC);
+        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: arrC.slice(-80) }, cb);
+      } else {
+        var dmsMap = readJsonDriveFile("htnv_chat_dms.json", {});
+        if (!dmsMap || typeof dmsMap !== "object") dmsMap = {};
+        var dmArr = Array.isArray(dmsMap[roomId]) ? dmsMap[roomId] : [];
+        dmArr.push(newMsg);
+        if (dmArr.length > 120) dmArr = dmArr.slice(dmArr.length - 120);
+        dmsMap[roomId] = dmArr;
+        writeJsonDriveFile("htnv_chat_dms.json", dmsMap);
+        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: dmArr.slice(-80) }, cb);
+      }
+    }
+
+    // chat_sync
+    var nowMsS = Date.now();
+    var actObj = getUserActivityObj();
+    var allAccsC = getAccountsList().filter(function(a) { return a.active !== false; });
+    var contacts = allAccsC.map(function(a) {
+      var uKey = String(a.username || "").trim().toLowerCase();
+      var actRec = actObj[uKey] || null;
+      var lastMs = actRec && actRec.lastSeenMs ? Number(actRec.lastSeenMs) : 0;
+      var isOnline = lastMs > 0 && (nowMsS - lastMs) <= 5 * 60 * 1000;
+      return {
+        username: uKey,
+        fullname: a.fullname || a.username,
+        position: normalizePosition(a.position, a.username, a.role),
+        unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+        online: isOnline,
+        lastSeenMs: lastMs,
+        lastSeenAt: (actRec && actRec.lastSeenAt) || ""
+      };
+    });
+
+    var pgdRoomKey = "pgd_" + cUnit.toLowerCase();
+    var pgdMsgs = readJsonDriveFile("htnv_chat_" + pgdRoomKey + ".json", []);
+    var branchMsgs = readJsonDriveFile("htnv_chat_branch_all.json", []);
+    var allDms = readJsonDriveFile("htnv_chat_dms.json", {});
+    var previews = {};
+    if (Array.isArray(pgdMsgs) && pgdMsgs.length > 0) previews[pgdRoomKey] = pgdMsgs[pgdMsgs.length - 1];
+    if (Array.isArray(branchMsgs) && branchMsgs.length > 0) previews["branch_all"] = branchMsgs[branchMsgs.length - 1];
+    if (allDms && typeof allDms === "object") {
+      Object.keys(allDms).forEach(function(k) {
+        if (k.indexOf("dm_") === 0 && (k.indexOf("_" + myU + "__") >= 0 || k.indexOf("__" + myU) === k.length - myU.length - 2)) {
+          var arr = allDms[k];
+          if (Array.isArray(arr) && arr.length > 0) previews[k] = arr[arr.length - 1];
+        }
+      });
+    }
+
+    var activeMsgs = [];
+    if (roomId === pgdRoomKey) activeMsgs = Array.isArray(pgdMsgs) ? pgdMsgs : [];
+    else if (roomId === "branch_all") activeMsgs = Array.isArray(branchMsgs) ? branchMsgs : [];
+    else if (roomId.indexOf("dm_") === 0) activeMsgs = (allDms && Array.isArray(allDms[roomId])) ? allDms[roomId] : [];
+    else activeMsgs = readRoomMsgs(roomId);
+
+    return outputJsonOrJsonp({
+      status: "ok",
+      unitCode: cUnit,
+      room: roomId,
+      myUsername: myU,
+      myFullname: sChat.fullname || sChat.username,
+      myPosition: myPosC,
+      contacts: contacts,
+      roomPreviews: previews,
+      messages: activeMsgs.slice(-80),
+      serverNowMs: nowMsS
+    }, cb);
   }
 
   return HtmlService.createHtmlOutputFromFile("Index")

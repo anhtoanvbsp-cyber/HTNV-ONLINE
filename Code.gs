@@ -153,7 +153,8 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_bp" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "truong_bp") return "truong_td";
   if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
   return "tin_dung";
@@ -1337,30 +1338,52 @@ function doGet(e) {
     if (p.api === "report4336_save") {
       var gcode = String(p.gcode || "").trim();
       if (!gcode) return outputJsonOrJsonp({ status: "error", message: "Thiếu mã Tổ TK&VV." }, cb);
+      var myPosR = normalizePosition(sR.position, sR.username, sR.role);
+      var saveMode = String(p.mode || "acct").trim();
       var mapR = readReport4336Map();
-      var docsObj = {};
-      try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
+      var prev = mapR[gcode] || {};
+      var prevDocs = prev.docs || {};
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
-      var acctBool = String(p.acct || "0") === "1";
-      var rawStatus = String(p.st || "chua_thuc_hien").trim();
-      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
-      mapR[gcode] = {
-        status: finalStatus,
-        acctReceived: acctBool,
-        docs: {
+
+      if (saveMode === "acct" && myPosR !== "truong_kt") {
+        return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng bộ phận Kế toán mới được tích xác nhận hoặc thay đổi hồ sơ đã nhận." }, cb);
+      }
+
+      var acctBool = prev.acctReceived === true;
+      var nextDocs = {
+        "10A": !!prevDocs["10A"],
+        "10B": !!prevDocs["10B"],
+        "10C": !!prevDocs["10C"],
+        "10D": !!prevDocs["10D"],
+        "11TD": !!prevDocs["11TD"],
+        "01BG_02BG": !!prevDocs["01BG_02BG"]
+      };
+      if (saveMode === "acct") {
+        var docsObj = {};
+        try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
+        acctBool = String(p.acct || "0") === "1";
+        nextDocs = {
           "10A": !!docsObj["10A"],
           "10B": !!docsObj["10B"],
           "10C": !!docsObj["10C"],
           "10D": !!docsObj["10D"],
           "11TD": !!docsObj["11TD"],
           "01BG_02BG": !!docsObj["01BG_02BG"]
-        },
-        mergeToCode: String(p.mergeToCode || "").trim(),
-        mergeToLeader: String(p.mergeToLeader || "").trim(),
-        soTvSapNhap: parseInt(p.soTvSapNhap || "0", 10) || 0,
-        tongTvToMoi: parseInt(p.tongTvToMoi || "0", 10) || 0,
-        mergeTo: String(p.mergeTo || "").trim(),
-        note: String(p.note || "").trim(),
+        };
+      }
+
+      var rawStatus = String(p.st || prev.status || "chua_thuc_hien").trim();
+      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
+      mapR[gcode] = {
+        status: finalStatus,
+        acctReceived: acctBool,
+        docs: nextDocs,
+        mergeToCode: p.mergeToCode !== undefined ? String(p.mergeToCode || "").trim() : String(prev.mergeToCode || ""),
+        mergeToLeader: p.mergeToLeader !== undefined ? String(p.mergeToLeader || "").trim() : String(prev.mergeToLeader || ""),
+        soTvSapNhap: p.soTvSapNhap !== undefined ? (parseInt(p.soTvSapNhap || "0", 10) || 0) : (Number(prev.soTvSapNhap) || 0),
+        tongTvToMoi: p.tongTvToMoi !== undefined ? (parseInt(p.tongTvToMoi || "0", 10) || 0) : (Number(prev.tongTvToMoi) || 0),
+        mergeTo: p.mergeTo !== undefined ? String(p.mergeTo || "").trim() : String(prev.mergeTo || ""),
+        note: p.note !== undefined ? String(p.note || "").trim() : String(prev.note || ""),
         updatedBy: sR.fullname || sR.username,
         updatedAt: nowR
       };
@@ -1372,6 +1395,153 @@ function doGet(e) {
         message: "✅ Đã lưu hồ sơ Tổ " + gcode
       }, cb);
     }
+  }
+
+  // =========================================================================
+  // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE)
+  // =========================================================================
+  if (p.api === "chat_sync" || p.api === "chat_send") {
+    var sChat = verifySessionToken(p.tk);
+    if (!sChat) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var cUnit = resolveAuthorizedUnit(sChat, p.unit || "");
+    if (!cUnit || cUnit === "*") cUnit = HTNV_DEFAULT_UNIT_CODE;
+    var myU = String(sChat.username || "").trim().toLowerCase();
+    var myPosC = normalizePosition(sChat.position, sChat.username, sChat.role);
+    recordUserActivity(sChat, p.dev || "", false);
+
+    var readJsonDriveFile = function(fname, fallbackVal) {
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var it = folder.getFilesByName(fname);
+        if (!it.hasNext()) return fallbackVal;
+        return JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) || fallbackVal;
+      } catch (eR) { return fallbackVal; }
+    };
+    var writeJsonDriveFile = function(fname, dataObj) {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(15000);
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var it = folder.getFilesByName(fname);
+        var txt = JSON.stringify(dataObj);
+        if (it.hasNext()) it.next().setContent(txt);
+        else folder.createFile(fname, txt, MimeType.PLAIN_TEXT);
+      } finally {
+        lock.releaseLock();
+      }
+    };
+    var sanitizeRoom = function(rawRoom) {
+      var r = String(rawRoom || "").trim().toLowerCase();
+      if (r === "branch_all") return "branch_all";
+      if (/^pgd_[a-z0-9_-]{2,24}$/.test(r)) return r;
+      if (/^dm_[a-z0-9._-]{2,32}__[a-z0-9._-]{2,32}$/.test(r)) {
+        var parts = r.slice(3).split("__");
+        if (parts.length === 2 && (parts[0] === myU || parts[1] === myU)) {
+          parts.sort();
+          return "dm_" + parts[0] + "__" + parts[1];
+        }
+      }
+      return "pgd_" + cUnit.toLowerCase();
+    };
+    var readRoomMsgs = function(roomId) {
+      if (roomId === "branch_all") return readJsonDriveFile("htnv_chat_branch_all.json", []);
+      if (roomId.indexOf("pgd_") === 0) return readJsonDriveFile("htnv_chat_" + roomId + ".json", []);
+      var dms = readJsonDriveFile("htnv_chat_dms.json", {});
+      return Array.isArray(dms[roomId]) ? dms[roomId] : [];
+    };
+
+    var roomId = sanitizeRoom(p.room || ("pgd_" + cUnit.toLowerCase()));
+
+    if (p.api === "chat_send") {
+      var msgText = String(p.text || "").trim();
+      if (!msgText) return outputJsonOrJsonp({ status: "error", message: "Tin nhắn trống." }, cb);
+      if (msgText.length > 1500) msgText = msgText.substring(0, 1500);
+      var nowMsC = Date.now();
+      var atStr = Utilities.formatDate(new Date(nowMsC), "Asia/Ho_Chi_Minh", "HH:mm dd/MM");
+      var newMsg = {
+        id: "M_" + nowMsC.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+        from: myU,
+        fromName: sChat.fullname || sChat.username,
+        fromPos: myPosC,
+        fromUnit: sChat.unitCode || cUnit,
+        text: msgText,
+        at: atStr,
+        ts: nowMsC
+      };
+      if (roomId === "branch_all" || roomId.indexOf("pgd_") === 0) {
+        var fName = roomId === "branch_all" ? "htnv_chat_branch_all.json" : ("htnv_chat_" + roomId + ".json");
+        var arrC = readJsonDriveFile(fName, []);
+        if (!Array.isArray(arrC)) arrC = [];
+        arrC.push(newMsg);
+        if (arrC.length > 150) arrC = arrC.slice(arrC.length - 150);
+        writeJsonDriveFile(fName, arrC);
+        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: arrC.slice(-80) }, cb);
+      } else {
+        var dmsMap = readJsonDriveFile("htnv_chat_dms.json", {});
+        if (!dmsMap || typeof dmsMap !== "object") dmsMap = {};
+        var dmArr = Array.isArray(dmsMap[roomId]) ? dmsMap[roomId] : [];
+        dmArr.push(newMsg);
+        if (dmArr.length > 120) dmArr = dmArr.slice(dmArr.length - 120);
+        dmsMap[roomId] = dmArr;
+        writeJsonDriveFile("htnv_chat_dms.json", dmsMap);
+        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: dmArr.slice(-80) }, cb);
+      }
+    }
+
+    // chat_sync
+    var nowMsS = Date.now();
+    var actObj = getUserActivityObj();
+    var allAccsC = getAccountsList().filter(function(a) { return a.active !== false; });
+    var contacts = allAccsC.map(function(a) {
+      var uKey = String(a.username || "").trim().toLowerCase();
+      var actRec = actObj[uKey] || null;
+      var lastMs = actRec && actRec.lastSeenMs ? Number(actRec.lastSeenMs) : 0;
+      var isOnline = lastMs > 0 && (nowMsS - lastMs) <= 5 * 60 * 1000;
+      return {
+        username: uKey,
+        fullname: a.fullname || a.username,
+        position: normalizePosition(a.position, a.username, a.role),
+        unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+        online: isOnline,
+        lastSeenMs: lastMs,
+        lastSeenAt: (actRec && actRec.lastSeenAt) || ""
+      };
+    });
+
+    var pgdRoomKey = "pgd_" + cUnit.toLowerCase();
+    var pgdMsgs = readJsonDriveFile("htnv_chat_" + pgdRoomKey + ".json", []);
+    var branchMsgs = readJsonDriveFile("htnv_chat_branch_all.json", []);
+    var allDms = readJsonDriveFile("htnv_chat_dms.json", {});
+    var previews = {};
+    if (Array.isArray(pgdMsgs) && pgdMsgs.length > 0) previews[pgdRoomKey] = pgdMsgs[pgdMsgs.length - 1];
+    if (Array.isArray(branchMsgs) && branchMsgs.length > 0) previews["branch_all"] = branchMsgs[branchMsgs.length - 1];
+    if (allDms && typeof allDms === "object") {
+      Object.keys(allDms).forEach(function(k) {
+        if (k.indexOf("dm_") === 0 && (k.indexOf("_" + myU + "__") >= 0 || k.indexOf("__" + myU) === k.length - myU.length - 2)) {
+          var arr = allDms[k];
+          if (Array.isArray(arr) && arr.length > 0) previews[k] = arr[arr.length - 1];
+        }
+      });
+    }
+
+    var activeMsgs = [];
+    if (roomId === pgdRoomKey) activeMsgs = Array.isArray(pgdMsgs) ? pgdMsgs : [];
+    else if (roomId === "branch_all") activeMsgs = Array.isArray(branchMsgs) ? branchMsgs : [];
+    else if (roomId.indexOf("dm_") === 0) activeMsgs = (allDms && Array.isArray(allDms[roomId])) ? allDms[roomId] : [];
+    else activeMsgs = readRoomMsgs(roomId);
+
+    return outputJsonOrJsonp({
+      status: "ok",
+      unitCode: cUnit,
+      room: roomId,
+      myUsername: myU,
+      myFullname: sChat.fullname || sChat.username,
+      myPosition: myPosC,
+      contacts: contacts,
+      roomPreviews: previews,
+      messages: activeMsgs.slice(-80),
+      serverNowMs: nowMsS
+    }, cb);
   }
 
   return HtmlService.createHtmlOutputFromFile("Index")
