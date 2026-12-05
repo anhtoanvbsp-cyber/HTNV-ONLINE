@@ -181,7 +181,7 @@ function getAccountsList() {
   var defaults = [
     {
       username: "admin",
-      fullname: "Quản trị viên tổng (Toàn tỉnh)",
+      fullname: "Quản trị viên toàn chi nhánh",
       role: "admin",
       position: "lanh_dao",
       unitCode: "*",
@@ -265,6 +265,46 @@ function verifySessionToken(token) {
 
 function isRootAdminSession(s) {
   return !!(s && String(s.username || "").trim().toLowerCase() === "admin" && s.role === "admin");
+}
+
+function readDriveJsonHelper(fname, fallbackVal) {
+  try {
+    var folder = getOrCreatePrivateFolder();
+    var it = folder.getFilesByName(fname);
+    if (!it.hasNext()) return fallbackVal;
+    return JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) || fallbackVal;
+  } catch (e) {
+    return fallbackVal;
+  }
+}
+
+function writeDriveJsonHelper(fname, dataObj) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var folder = getOrCreatePrivateFolder();
+    var it = folder.getFilesByName(fname);
+    var txt = JSON.stringify(dataObj);
+    if (it.hasNext()) it.next().setContent(txt);
+    else folder.createFile(fname, txt, MimeType.PLAIN_TEXT);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getAvatarsMap() {
+  return readDriveJsonHelper("htnv_avatars.json", {});
+}
+
+function saveAvatarForUsername(uname, dataUri) {
+  var key = String(uname || "").trim().toLowerCase();
+  if (!key) return "";
+  var map = getAvatarsMap();
+  if (!map || typeof map !== "object") map = {};
+  if (!dataUri) delete map[key];
+  else map[key] = String(dataUri).substring(0, 65000);
+  writeDriveJsonHelper("htnv_avatars.json", map);
+  return map[key] || "";
 }
 
 function getOrCreatePrivateFolder() {
@@ -668,9 +708,10 @@ function doGet(e) {
     if (!sMeta) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
     recordUserActivity(sMeta, p.dev || "", false);
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
+    var avatarsM = getAvatarsMap();
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode, avatar: avatarsM[String(sMeta.username || "").toLowerCase()] || "" },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -709,9 +750,11 @@ function doGet(e) {
     if (!isRootAdminSession(sList)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xem và quản trị tài khoản." }, cb);
     }
+    var avatarsList = getAvatarsMap();
     var list = getAccountsList()
       .filter(function(a) { return sList.unitCode === "*" || a.unitCode === sList.unitCode; })
       .map(function(a) {
+        var uk = String(a.username || "").trim().toLowerCase();
         return {
           username: a.username,
           fullname: a.fullname,
@@ -721,6 +764,7 @@ function doGet(e) {
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
           email: a.email || "",
           phone: a.phone || "",
+          avatar: avatarsList[uk] || "",
           active: a.active !== false
         };
       });
@@ -1328,10 +1372,12 @@ function doGet(e) {
     };
 
     if (p.api === "report4336_get") {
+      var mergersList = readDriveJsonHelper("htnv_report4336_mergers_" + rUnit + ".json", []);
       return outputJsonOrJsonp({
         status: "ok",
         unitCode: rUnit,
-        records: readReport4336Map()
+        records: readReport4336Map(),
+        mergers: Array.isArray(mergersList) ? mergersList : []
       }, cb);
     }
 
@@ -1397,10 +1443,45 @@ function doGet(e) {
     }
   }
 
+  if (p.api === "report4336_all_units") {
+    var sAll = verifySessionToken(p.tk);
+    if (!sAll) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var branchList = getBranchUnitsList();
+    var idxUnits = getUnitsIndexObj();
+    var unitMap = {};
+    branchList.forEach(function(b) { unitMap[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
+    Object.keys(idxUnits).forEach(function(k) { if (!unitMap[k]) unitMap[k] = (idxUnits[k] && idxUnits[k].unitName) || ("PGD " + k); });
+    var summaries = [];
+    Object.keys(unitMap).sort().forEach(function(uc) {
+      var recMap = readDriveJsonHelper("htnv_report4336_" + uc + ".json", {});
+      var mArr = readDriveJsonHelper("htnv_report4336_mergers_" + uc + ".json", []);
+      var keys = Object.keys(recMap || {});
+      var mergedCnt = 0, consCnt = 0, fullCnt = 0;
+      keys.forEach(function(gk) {
+        var r = recMap[gk] || {};
+        if (r.status === "sap_nhap") mergedCnt++;
+        if (r.status === "kien_toan") consCnt++;
+        var d = r.docs || {};
+        if (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]) fullCnt++;
+      });
+      var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
+      summaries.push({
+        unitCode: uc,
+        unitName: unitMap[uc],
+        trackedCount: keys.length,
+        mergedCount: Math.max(mergedCnt, subMergeCnt),
+        subreportMergersCount: subMergeCnt,
+        consolidatedCount: consCnt,
+        fullDocsCount: fullCnt
+      });
+    });
+    return outputJsonOrJsonp({ status: "ok", summaries: summaries }, cb);
+  }
+
   // =========================================================================
-  // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE)
+  // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
-  if (p.api === "chat_sync" || p.api === "chat_send") {
+  if (p.api === "chat_sync" || p.api === "chat_send" || p.api === "chat_action") {
     var sChat = verifySessionToken(p.tk);
     if (!sChat) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
     var cUnit = resolveAuthorizedUnit(sChat, p.unit || "");
@@ -1409,27 +1490,8 @@ function doGet(e) {
     var myPosC = normalizePosition(sChat.position, sChat.username, sChat.role);
     recordUserActivity(sChat, p.dev || "", false);
 
-    var readJsonDriveFile = function(fname, fallbackVal) {
-      try {
-        var folder = getOrCreatePrivateFolder();
-        var it = folder.getFilesByName(fname);
-        if (!it.hasNext()) return fallbackVal;
-        return JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) || fallbackVal;
-      } catch (eR) { return fallbackVal; }
-    };
-    var writeJsonDriveFile = function(fname, dataObj) {
-      var lock = LockService.getScriptLock();
-      lock.waitLock(15000);
-      try {
-        var folder = getOrCreatePrivateFolder();
-        var it = folder.getFilesByName(fname);
-        var txt = JSON.stringify(dataObj);
-        if (it.hasNext()) it.next().setContent(txt);
-        else folder.createFile(fname, txt, MimeType.PLAIN_TEXT);
-      } finally {
-        lock.releaseLock();
-      }
-    };
+    var readJsonDriveFile = readDriveJsonHelper;
+    var writeJsonDriveFile = writeDriveJsonHelper;
     var sanitizeRoom = function(rawRoom) {
       var r = String(rawRoom || "").trim().toLowerCase();
       if (r === "branch_all") return "branch_all";
@@ -1443,54 +1505,100 @@ function doGet(e) {
       }
       return "pgd_" + cUnit.toLowerCase();
     };
-    var readRoomMsgs = function(roomId) {
-      if (roomId === "branch_all") return readJsonDriveFile("htnv_chat_branch_all.json", []);
-      if (roomId.indexOf("pgd_") === 0) return readJsonDriveFile("htnv_chat_" + roomId + ".json", []);
+    var loadRoomArr = function(rId) {
+      if (rId === "branch_all") return readJsonDriveFile("htnv_chat_branch_all.json", []);
+      if (rId.indexOf("pgd_") === 0) return readJsonDriveFile("htnv_chat_" + rId + ".json", []);
       var dms = readJsonDriveFile("htnv_chat_dms.json", {});
-      return Array.isArray(dms[roomId]) ? dms[roomId] : [];
+      return (dms && Array.isArray(dms[rId])) ? dms[rId] : [];
+    };
+    var saveRoomArr = function(rId, arr) {
+      if (rId === "branch_all") {
+        writeJsonDriveFile("htnv_chat_branch_all.json", arr.slice(-150));
+      } else if (rId.indexOf("pgd_") === 0) {
+        writeJsonDriveFile("htnv_chat_" + rId + ".json", arr.slice(-150));
+      } else {
+        var dms = readJsonDriveFile("htnv_chat_dms.json", {});
+        if (!dms || typeof dms !== "object") dms = {};
+        dms[rId] = arr.slice(-120);
+        writeJsonDriveFile("htnv_chat_dms.json", dms);
+      }
     };
 
     var roomId = sanitizeRoom(p.room || ("pgd_" + cUnit.toLowerCase()));
 
     if (p.api === "chat_send") {
       var msgText = String(p.text || "").trim();
-      if (!msgText) return outputJsonOrJsonp({ status: "error", message: "Tin nhắn trống." }, cb);
-      if (msgText.length > 1500) msgText = msgText.substring(0, 1500);
+      var msgType = String(p.mtype || "text").trim();
+      var callUrl = String(p.callUrl || "").trim();
+      var replyObj = null;
+      if (p.reply) {
+        try { replyObj = JSON.parse(String(p.reply)); } catch (eRep) { replyObj = null; }
+      }
+      if (!msgText && !callUrl) return outputJsonOrJsonp({ status: "error", message: "Tin nhắn trống." }, cb);
+      if (msgText.length > 2500) msgText = msgText.substring(0, 2500);
       var nowMsC = Date.now();
       var atStr = Utilities.formatDate(new Date(nowMsC), "Asia/Ho_Chi_Minh", "HH:mm dd/MM");
       var newMsg = {
         id: "M_" + nowMsC.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+        type: msgType,
         from: myU,
         fromName: sChat.fullname || sChat.username,
         fromPos: myPosC,
         fromUnit: sChat.unitCode || cUnit,
         text: msgText,
+        callUrl: callUrl,
+        replyTo: replyObj,
+        reactions: {},
+        pinned: false,
         at: atStr,
         ts: nowMsC
       };
-      if (roomId === "branch_all" || roomId.indexOf("pgd_") === 0) {
-        var fName = roomId === "branch_all" ? "htnv_chat_branch_all.json" : ("htnv_chat_" + roomId + ".json");
-        var arrC = readJsonDriveFile(fName, []);
-        if (!Array.isArray(arrC)) arrC = [];
-        arrC.push(newMsg);
-        if (arrC.length > 150) arrC = arrC.slice(arrC.length - 150);
-        writeJsonDriveFile(fName, arrC);
-        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: arrC.slice(-80) }, cb);
-      } else {
-        var dmsMap = readJsonDriveFile("htnv_chat_dms.json", {});
-        if (!dmsMap || typeof dmsMap !== "object") dmsMap = {};
-        var dmArr = Array.isArray(dmsMap[roomId]) ? dmsMap[roomId] : [];
-        dmArr.push(newMsg);
-        if (dmArr.length > 120) dmArr = dmArr.slice(dmArr.length - 120);
-        dmsMap[roomId] = dmArr;
-        writeJsonDriveFile("htnv_chat_dms.json", dmsMap);
-        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: dmArr.slice(-80) }, cb);
+      var arrS = loadRoomArr(roomId);
+      arrS.push(newMsg);
+      saveRoomArr(roomId, arrS);
+      return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: arrS.slice(-80) }, cb);
+    }
+
+    if (p.api === "chat_action") {
+      var targetId = String(p.mid || "").trim();
+      var actType = String(p.act || "").trim();
+      var emoji = String(p.emoji || "❤️").trim();
+      var arrA = loadRoomArr(roomId);
+      var foundA = -1;
+      for (var ci = 0; ci < arrA.length; ci++) {
+        if (arrA[ci].id === targetId) { foundA = ci; break; }
       }
+      if (foundA < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tin nhắn." }, cb);
+      var mObj = arrA[foundA];
+      if (actType === "react") {
+        if (!mObj.reactions || typeof mObj.reactions !== "object") mObj.reactions = {};
+        if (!Array.isArray(mObj.reactions[emoji])) mObj.reactions[emoji] = [];
+        var rIdx = mObj.reactions[emoji].indexOf(myU);
+        if (rIdx >= 0) mObj.reactions[emoji].splice(rIdx, 1);
+        else mObj.reactions[emoji].push(myU);
+        if (mObj.reactions[emoji].length === 0) delete mObj.reactions[emoji];
+      } else if (actType === "pin") {
+        mObj.pinned = !mObj.pinned;
+      } else if (actType === "recall") {
+        if (mObj.from !== myU && !isRootAdminSession(sChat)) {
+          return outputJsonOrJsonp({ status: "error", message: "Chỉ người gửi mới được thu hồi tin nhắn này." }, cb);
+        }
+        mObj.recalled = true;
+        mObj.text = "Tin nhắn đã được thu hồi";
+        mObj.mediaData = "";
+        mObj.fileName = "";
+        mObj.callUrl = "";
+        mObj.pinned = false;
+      }
+      arrA[foundA] = mObj;
+      saveRoomArr(roomId, arrA);
+      return outputJsonOrJsonp({ status: "ok", room: roomId, messages: arrA.slice(-80) }, cb);
     }
 
     // chat_sync
     var nowMsS = Date.now();
     var actObj = getUserActivityObj();
+    var avatarsC = getAvatarsMap();
     var allAccsC = getAccountsList().filter(function(a) { return a.active !== false; });
     var contacts = allAccsC.map(function(a) {
       var uKey = String(a.username || "").trim().toLowerCase();
@@ -1502,6 +1610,7 @@ function doGet(e) {
         fullname: a.fullname || a.username,
         position: normalizePosition(a.position, a.username, a.role),
         unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+        avatar: avatarsC[uKey] || "",
         online: isOnline,
         lastSeenMs: lastMs,
         lastSeenAt: (actRec && actRec.lastSeenAt) || ""
@@ -1513,13 +1622,26 @@ function doGet(e) {
     var branchMsgs = readJsonDriveFile("htnv_chat_branch_all.json", []);
     var allDms = readJsonDriveFile("htnv_chat_dms.json", {});
     var previews = {};
-    if (Array.isArray(pgdMsgs) && pgdMsgs.length > 0) previews[pgdRoomKey] = pgdMsgs[pgdMsgs.length - 1];
-    if (Array.isArray(branchMsgs) && branchMsgs.length > 0) previews["branch_all"] = branchMsgs[branchMsgs.length - 1];
+    var mkPrev = function(arr) {
+      if (!Array.isArray(arr) || arr.length === 0) return null;
+      var last = arr[arr.length - 1];
+      return {
+        id: last.id,
+        from: last.from,
+        fromName: last.fromName,
+        type: last.type || "text",
+        text: last.text || (last.type === "image" ? "[Hình ảnh]" : (last.type === "audio" ? "[Tin nhắn thoại]" : (last.type === "file" ? ("[Tệp] " + (last.fileName || "")) : (last.type === "video_call" ? "[Cuộc gọi Video]" : "")))),
+        at: last.at,
+        ts: last.ts
+      };
+    };
+    var pPgd = mkPrev(pgdMsgs); if (pPgd) previews[pgdRoomKey] = pPgd;
+    var pBr = mkPrev(branchMsgs); if (pBr) previews["branch_all"] = pBr;
     if (allDms && typeof allDms === "object") {
       Object.keys(allDms).forEach(function(k) {
         if (k.indexOf("dm_") === 0 && (k.indexOf("_" + myU + "__") >= 0 || k.indexOf("__" + myU) === k.length - myU.length - 2)) {
-          var arr = allDms[k];
-          if (Array.isArray(arr) && arr.length > 0) previews[k] = arr[arr.length - 1];
+          var pm = mkPrev(allDms[k]);
+          if (pm) previews[k] = pm;
         }
       });
     }
@@ -1528,7 +1650,7 @@ function doGet(e) {
     if (roomId === pgdRoomKey) activeMsgs = Array.isArray(pgdMsgs) ? pgdMsgs : [];
     else if (roomId === "branch_all") activeMsgs = Array.isArray(branchMsgs) ? branchMsgs : [];
     else if (roomId.indexOf("dm_") === 0) activeMsgs = (allDms && Array.isArray(allDms[roomId])) ? allDms[roomId] : [];
-    else activeMsgs = readRoomMsgs(roomId);
+    else activeMsgs = loadRoomArr(roomId);
 
     return outputJsonOrJsonp({
       status: "ok",
@@ -1537,6 +1659,7 @@ function doGet(e) {
       myUsername: myU,
       myFullname: sChat.fullname || sChat.username,
       myPosition: myPosC,
+      myAvatar: avatarsC[myU] || "",
       contacts: contacts,
       roomPreviews: previews,
       messages: activeMsgs.slice(-80),
@@ -1556,6 +1679,85 @@ function doPost(e) {
       return outputJsonOrJsonp({ status: "error", message: "Thiếu dữ liệu gửi lên." }, "");
     }
     var payload = JSON.parse(e.postData.contents);
+
+    // ---- CÁC TÁC VỤ POST XÁC THỰC BẰNG PHIÊN ĐĂNG NHẬP (AVATAR · MEDIA CHAT · DS SÁP NHẬP 4336) ----
+    if (payload && payload.tk) {
+      var sPost = verifySessionToken(payload.tk);
+      if (!sPost) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, "");
+      var postU = String(sPost.username || "").trim().toLowerCase();
+      var postPos = normalizePosition(sPost.position, sPost.username, sPost.role);
+
+      if (payload.action === "saveAvatar") {
+        var targetAvUser = String(payload.targetUser || postU).trim().toLowerCase();
+        if (targetAvUser !== postU && !isRootAdminSession(sPost)) {
+          return outputJsonOrJsonp({ status: "error", message: "Chỉ được đổi ảnh đại diện của chính bạn (hoặc Admin)." }, "");
+        }
+        var savedAv = saveAvatarForUsername(targetAvUser, String(payload.dataUri || ""));
+        return outputJsonOrJsonp({ status: "ok", username: targetAvUser, avatar: savedAv, message: "✅ Đã cập nhật ảnh đại diện!" }, "");
+      }
+
+      if (payload.action === "saveReport4336Mergers") {
+        var mUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!mUnit || mUnit === "*") mUnit = HTNV_DEFAULT_UNIT_CODE;
+        var mArr = Array.isArray(payload.mergers) ? payload.mergers : [];
+        writeDriveJsonHelper("htnv_report4336_mergers_" + mUnit + ".json", mArr);
+        return outputJsonOrJsonp({ status: "ok", unitCode: mUnit, count: mArr.length, message: "✅ Đã lưu DS Tổ Sáp nhập (" + mArr.length + " dòng) cho PGD " + mUnit }, "");
+      }
+
+      if (payload.action === "chatSendMedia") {
+        var mUnitC = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!mUnitC || mUnitC === "*") mUnitC = HTNV_DEFAULT_UNIT_CODE;
+        var rawR = String(payload.room || ("pgd_" + mUnitC.toLowerCase())).trim().toLowerCase();
+        var rId = (rawR === "branch_all" || /^pgd_[a-z0-9_-]{2,24}$/.test(rawR)) ? rawR : ("pgd_" + mUnitC.toLowerCase());
+        if (/^dm_[a-z0-9._-]{2,32}__[a-z0-9._-]{2,32}$/.test(rawR)) {
+          var pts = rawR.slice(3).split("__");
+          if (pts.length === 2 && (pts[0] === postU || pts[1] === postU)) {
+            pts.sort();
+            rId = "dm_" + pts[0] + "__" + pts[1];
+          }
+        }
+        var nowM = Date.now();
+        var atM = Utilities.formatDate(new Date(nowM), "Asia/Ho_Chi_Minh", "HH:mm dd/MM");
+        var msgM = {
+          id: "M_" + nowM.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+          type: String(payload.mtype || "image"),
+          from: postU,
+          fromName: sPost.fullname || sPost.username,
+          fromPos: postPos,
+          fromUnit: sPost.unitCode || mUnitC,
+          text: String(payload.text || "").substring(0, 2000),
+          mediaData: String(payload.mediaData || "").substring(0, 950000),
+          fileName: String(payload.fileName || "").substring(0, 180),
+          fileSize: String(payload.fileSize || "").substring(0, 32),
+          mimeType: String(payload.mimeType || "").substring(0, 80),
+          durationSec: Number(payload.durationSec) || 0,
+          replyTo: payload.replyTo || null,
+          reactions: {},
+          pinned: false,
+          at: atM,
+          ts: nowM
+        };
+        if (rId === "branch_all" || rId.indexOf("pgd_") === 0) {
+          var fnC = rId === "branch_all" ? "htnv_chat_branch_all.json" : ("htnv_chat_" + rId + ".json");
+          var aC = readDriveJsonHelper(fnC, []);
+          if (!Array.isArray(aC)) aC = [];
+          aC.push(msgM);
+          if (aC.length > 150) aC = aC.slice(-150);
+          writeDriveJsonHelper(fnC, aC);
+          return outputJsonOrJsonp({ status: "ok", room: rId, message: msgM, messages: aC.slice(-80) }, "");
+        } else {
+          var dMap = readDriveJsonHelper("htnv_chat_dms.json", {});
+          if (!dMap || typeof dMap !== "object") dMap = {};
+          var dArr = Array.isArray(dMap[rId]) ? dMap[rId] : [];
+          dArr.push(msgM);
+          if (dArr.length > 120) dArr = dArr.slice(-120);
+          dMap[rId] = dArr;
+          writeDriveJsonHelper("htnv_chat_dms.json", dMap);
+          return outputJsonOrJsonp({ status: "ok", room: rId, message: msgM, messages: dArr.slice(-80) }, "");
+        }
+      }
+    }
+
     if (!payload || String(payload.token || "") !== HTNV_ONLINE_SYNC_TOKEN) {
       return outputJsonOrJsonp({ status: "error", message: "Sai mã bảo mật đồng bộ HTNV Online." }, "");
     }

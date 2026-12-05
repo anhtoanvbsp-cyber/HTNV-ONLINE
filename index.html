@@ -365,6 +365,11 @@
             class="px-2.5 py-1.5 rounded-lg bg-amber-500/90 hover:bg-amber-500 text-xs font-bold flex items-center gap-1 cursor-pointer shadow-sm transition">
             <span>🔑</span><span class="hidden sm:inline">Đổi MK</span>
           </button>
+          <button type="button" id="hdrMyAvatarBtn" onclick="triggerAvatarUpload('')" title="Bấm để thay đổi ảnh đại diện của bạn"
+            class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 border border-white/50 flex items-center justify-center text-xs font-extrabold text-white overflow-hidden cursor-pointer flex-shrink-0 shadow-sm">
+            👤
+          </button>
+          <input id="avatarUploadInput" type="file" accept="image/*" onchange="handleAvatarFileChosen(event)" class="hidden" />
           <button onclick="handleLogout()" title="Đăng xuất"
             class="px-2.5 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-xs font-bold cursor-pointer shadow-sm transition">
             <span class="hidden sm:inline" id="hdrUserName">Đăng xuất</span><span class="sm:hidden">🚪</span>
@@ -632,7 +637,7 @@
             <input id="admPhone" type="tel" placeholder="Số điện thoại (VD: 0944064422)" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
             <select id="admRole" onchange="onAdmRoleChange()" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold">
               <option value="user">Cán bộ tra cứu (1 PGD)</option>
-              <option value="admin">Quản trị viên (Admin)</option>
+              <option value="admin">Quản trị viên toàn chi nhánh</option>
             </select>
             <select id="admPosition" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-emerald-50/40 text-emerald-950">
               <option value="tin_dung">💼 Cán bộ tín dụng</option>
@@ -641,8 +646,18 @@
               <option value="truong_kt">🧮 Trưởng bộ phận Kế toán</option>
               <option value="lanh_dao">👑 Lãnh đạo PGD / CN</option>
             </select>
-            <input id="admAssignedArea" type="text" placeholder="Địa bàn Xã / Điểm GD (VD: Mường Luân, Na Son — trống = cả PGD)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-emerald-200 text-xs bg-white" />
-            <button type="submit" class="px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản</button>
+            <div class="sm:col-span-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11.5px] font-extrabold text-emerald-950">📍 Tích chọn Xã &amp; Điểm Giao dịch phân quyền cho cán bộ (để trống = toàn PGD):</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="clearAdmAreaCheckboxes()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[10.5px] font-bold text-slate-700 cursor-pointer">☐ Cả PGD</button>
+                  <button type="button" onclick="selectAllAdmAreaCheckboxes()" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[10.5px] font-bold text-white cursor-pointer">☑ Chọn hết</button>
+                </div>
+              </div>
+              <div id="admAreaCheckboxesWrap" class="max-h-40 overflow-y-auto space-y-1.5 bg-white rounded-lg border border-emerald-200/80 p-2 text-[11px]"></div>
+              <input id="admAssignedArea" type="text" oninput="syncAdmAreaTextToCheckboxes()" placeholder="Hoặc gõ nhanh tên Xã / Điểm GD (cách nhau dấu phẩy)..." class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-200 text-xs bg-white" />
+            </div>
+            <button type="submit" class="sm:col-span-4 px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản &amp; Phân quyền địa bàn</button>
           </form>
           <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -991,6 +1006,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="openReport4336MergePicker('')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Nhặt Tổ Sáp nhập (4336)</button>
+                <button type="button" onclick="openReport4336ProvinceSummary()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🌐 Tổng hợp Toàn Chi nhánh</button>
                 <button type="button" onclick="printReport4336()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336</button>
                 <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ</button>
               </div>
@@ -1029,7 +1045,8 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="switchReport4336View('checklist')" data-r4336-view="checklist" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold cursor-pointer">📋 Tích hồ sơ theo Xã → Điểm GD</button>
                 <button type="button" onclick="switchReport4336View('summary')" data-r4336-view="summary" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Biểu tổng hợp 4336</button>
-                <button type="button" onclick="switchReport4336View('mergers')" data-r4336-view="mergers" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 BC phụ: DS Tổ Sáp nhập (44)</button>
+                <button type="button" onclick="switchReport4336View('mergers')" data-r4336-view="mergers" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 BC phụ: DS Tổ Sáp nhập (<span id="r4336SubMergeCount">0</span>)</button>
+                <input id="r4336MergerCsvInput" type="file" accept=".csv,.txt,.json" onchange="handleReport4336MergerImport(event)" class="hidden" />
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <select id="r4336FilterXa" onchange="onReport4336XaChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
@@ -1056,71 +1073,142 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 8: NHẮN TIN NHÓM & NHẮN TIN RIÊNG (KIỂU ZALO) ==================== -->
+      <!-- ==================== TAB 8: NHẮN TIN NHÓM & NHẮN TIN RIÊNG (GIAO DIỆN ZALO FULL TÍNH NĂNG) ==================== -->
       <section id="tabChat" class="tab-panel hidden">
-        <div class="bg-white/95 rounded-2xl border border-sky-200 shadow-sm overflow-hidden flex flex-col md:flex-row h-[calc(100vh-175px)] min-h-[480px] max-h-[760px]">
+        <div class="bg-white rounded-2xl border border-sky-200 shadow-md overflow-hidden flex flex-col md:flex-row h-[calc(100vh-170px)] min-h-[500px] max-h-[820px]">
           <!-- CỘT TRÁI: DANH SÁCH NHÓM PGD · LIÊN PGD · DANH BẠ CÁN BỘ ONLINE -->
-          <div id="chatSidebarPane" class="w-full md:w-80 lg:w-96 flex-shrink-0 border-r border-slate-200 flex flex-col bg-slate-50/60 h-full">
-            <div class="p-3 bg-sky-700 text-white space-y-2 flex-shrink-0">
+          <div id="chatSidebarPane" class="w-full md:w-80 lg:w-96 flex-shrink-0 border-r border-slate-200 flex flex-col bg-white h-full">
+            <div class="p-3 text-white space-y-2 flex-shrink-0" style="background:linear-gradient(135deg,#0068ff 0%,#0088ff 100%)">
               <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-sm font-extrabold flex items-center gap-1.5">💬 Tin nhắn HTNV <span id="chatOnlineCountBadge" class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-emerald-950 text-[10px] font-extrabold">0 online</span></h2>
-                  <p class="text-[10.5px] text-sky-100">Nhóm PGD · Liên PGD · Nhắn tin riêng cán bộ</p>
+                <div class="flex items-center gap-2 min-w-0">
+                  <button type="button" id="chatMyAvatarBtn" onclick="triggerAvatarUpload('')" title="Bấm để đổi ảnh đại diện của bạn"
+                    class="w-9 h-9 rounded-full bg-white/25 border-2 border-white/80 flex items-center justify-center text-xs font-extrabold overflow-hidden cursor-pointer flex-shrink-0">👤</button>
+                  <div class="min-w-0">
+                    <h2 class="text-sm font-extrabold flex items-center gap-1.5 truncate">💬 Zalo HTNV <span id="chatOnlineCountBadge" class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-emerald-950 text-[10px] font-extrabold">0 online</span></h2>
+                    <p class="text-[10px] text-sky-100 truncate">Bấm ảnh đại diện để đổi avatar · Nhóm &amp; Riêng</p>
+                  </div>
                 </div>
-                <button type="button" onclick="syncChatNow(true)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer" title="Làm mới tin nhắn & trạng thái online">🔄</button>
+                <button type="button" onclick="syncChatNow(true)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold cursor-pointer" title="Làm mới">🔄</button>
               </div>
-              <input id="chatContactSearch" type="search" oninput="renderChatSidebar()" placeholder="🔍 Tìm tên cán bộ, mã CB, mã PGD..."
-                class="w-full px-3 py-1.5 rounded-xl bg-white text-slate-800 text-xs font-medium focus:outline-none" />
+              <div class="relative">
+                <input id="chatContactSearch" type="search" oninput="renderChatSidebar()" placeholder="🔍 Tìm kiếm cán bộ, nhóm, PGD..."
+                  class="w-full px-3 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-medium focus:outline-none" />
+              </div>
               <div class="flex items-center gap-1 text-[10.5px]">
-                <button type="button" onclick="setChatContactFilter('all')" data-cf="all" class="chat-cf-btn px-2 py-1 rounded-lg bg-white text-sky-900 font-extrabold cursor-pointer">Tất cả</button>
-                <button type="button" onclick="setChatContactFilter('same_pgd')" data-cf="same_pgd" class="chat-cf-btn px-2 py-1 rounded-lg bg-white/15 text-white font-bold cursor-pointer">Cùng PGD</button>
-                <button type="button" onclick="setChatContactFilter('other_pgd')" data-cf="other_pgd" class="chat-cf-btn px-2 py-1 rounded-lg bg-white/15 text-white font-bold cursor-pointer">Liên PGD</button>
-                <button type="button" onclick="setChatContactFilter('online')" data-cf="online" class="chat-cf-btn px-2 py-1 rounded-lg bg-white/15 text-white font-bold cursor-pointer">🟢 Online</button>
+                <button type="button" onclick="setChatContactFilter('all')" data-cf="all" class="chat-cf-btn px-2.5 py-1 rounded-full bg-white text-blue-700 font-extrabold cursor-pointer">Tất cả</button>
+                <button type="button" onclick="setChatContactFilter('same_pgd')" data-cf="same_pgd" class="chat-cf-btn px-2.5 py-1 rounded-full bg-white/15 text-white font-bold cursor-pointer">Cùng PGD</button>
+                <button type="button" onclick="setChatContactFilter('other_pgd')" data-cf="other_pgd" class="chat-cf-btn px-2.5 py-1 rounded-full bg-white/15 text-white font-bold cursor-pointer">Liên PGD</button>
+                <button type="button" onclick="setChatContactFilter('online')" data-cf="online" class="chat-cf-btn px-2.5 py-1 rounded-full bg-white/15 text-white font-bold cursor-pointer">🟢 Online</button>
               </div>
             </div>
-            <div id="chatRoomsAndContactsList" class="flex-1 overflow-y-auto divide-y divide-slate-200/70"></div>
+            <div id="chatRoomsAndContactsList" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
           </div>
 
-          <!-- CỘT PHẢI: KHUNG CHAT GIỐNG ZALO -->
-          <div id="chatMainPane" class="hidden md:flex flex-1 flex-col bg-[#e8eff7] h-full min-w-0">
-            <!-- Header phòng chat -->
-            <div class="px-3 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 flex-shrink-0">
+          <!-- CỘT PHẢI: KHUNG CHAT CHUẨN ZALO -->
+          <div id="chatMainPane" class="hidden md:flex flex-1 flex-col bg-[#dfe8f2] h-full min-w-0 relative">
+            <!-- Header xanh Zalo chuẩn -->
+            <div class="px-3 py-2.5 text-white flex items-center justify-between gap-2 flex-shrink-0 shadow-sm" style="background:linear-gradient(135deg,#0068ff 0%,#0088ff 100%)">
               <div class="flex items-center gap-2 min-w-0">
-                <button type="button" onclick="showChatSidebarMobile()" class="md:hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold cursor-pointer">←</button>
-                <div id="chatActiveAvatar" class="w-9 h-9 rounded-full bg-sky-600 text-white font-extrabold text-sm flex items-center justify-center flex-shrink-0 relative">🏢</div>
+                <button type="button" onclick="showChatSidebarMobile()" class="md:hidden w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white text-base font-extrabold flex items-center justify-center cursor-pointer flex-shrink-0">‹</button>
+                <div id="chatActiveAvatar" class="w-9 h-9 rounded-full bg-white/20 text-white font-extrabold text-sm flex items-center justify-center flex-shrink-0 overflow-hidden relative">🏢</div>
                 <div class="min-w-0">
-                  <div id="chatActiveTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Nhóm PGD hiện tại</div>
-                  <div id="chatActiveSub" class="text-[10.5px] text-emerald-700 font-semibold truncate">🟢 Đang kết nối...</div>
+                  <div id="chatActiveTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Nhóm PGD hiện tại</div>
+                  <div id="chatActiveSub" class="text-[10.5px] text-sky-100 font-medium truncate">🟢 Đang kết nối...</div>
                 </div>
               </div>
-              <button type="button" onclick="syncChatNow(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold cursor-pointer">🔄 Tải tin</button>
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button type="button" onclick="startChatVideoCall()" title="Gọi Video nhóm / 1-1" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-base cursor-pointer">📹</button>
+                <button type="button" onclick="toggleChatInRoomSearch()" title="Tìm tin nhắn trong cuộc trò chuyện" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-base cursor-pointer">🔍</button>
+                <button type="button" onclick="openChatRoomInfoModal()" title="Thông tin phòng, thành viên & kho ảnh/tệp" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-base cursor-pointer">☰</button>
+              </div>
             </div>
 
-            <!-- Danh sách tin nhắn -->
+            <!-- Thanh tìm kiếm trong cuộc trò chuyện -->
+            <div id="chatInRoomSearchBar" class="hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 flex-shrink-0">
+              <input id="chatInRoomSearchInput" type="search" oninput="renderChatMessages(false)" placeholder="🔍 Tìm nội dung tin nhắn, tên file..."
+                class="flex-1 px-3 py-1 rounded-full bg-slate-100 text-xs focus:outline-none" />
+              <button type="button" onclick="toggleChatInRoomSearch(false)" class="text-xs font-bold text-slate-500 cursor-pointer px-2">Đóng</button>
+            </div>
+
+            <!-- Thanh Tin nhắn đã ghim giống Zalo -->
+            <div id="chatPinnedBanner" class="hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 flex-shrink-0 shadow-xs">
+              <div class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onclick="openChatPinnedListModal()">
+                <span class="w-7 h-7 rounded-full bg-sky-100 text-blue-600 flex items-center justify-center text-sm flex-shrink-0">📌</span>
+                <div class="min-w-0 flex-1">
+                  <div id="chatPinnedTitle" class="text-[11.5px] font-extrabold text-slate-900 truncate"></div>
+                  <div id="chatPinnedSub" class="text-[10px] text-slate-500 truncate"></div>
+                </div>
+              </div>
+              <button type="button" id="chatPinnedCountBtn" onclick="openChatPinnedListModal()" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[10.5px] font-bold text-slate-700 cursor-pointer flex-shrink-0">+0 ∨</button>
+            </div>
+
+            <!-- Danh sách bong bóng tin nhắn -->
             <div id="chatMessagesBox" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
 
-            <!-- Khay chọn Biểu tượng Icon / Emoji -->
-            <div id="chatEmojiTray" class="hidden bg-white border-t border-slate-200 p-2 max-h-36 overflow-y-auto">
-              <div class="flex items-center justify-between mb-1 px-1">
-                <span class="text-[10.5px] font-extrabold text-slate-600">😊 Chọn biểu tượng cảm xúc &amp; công việc</span>
+            <!-- Thanh Trả lời tin nhắn (Reply Preview) -->
+            <div id="chatReplyBar" class="hidden bg-white border-t border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 flex-shrink-0">
+              <div class="border-l-4 border-blue-500 pl-2 min-w-0 flex-1">
+                <div id="chatReplyName" class="text-[10.5px] font-extrabold text-blue-700 truncate"></div>
+                <div id="chatReplyText" class="text-[11px] text-slate-600 truncate"></div>
+              </div>
+              <button type="button" onclick="clearChatReply()" class="text-slate-400 hover:text-slate-700 font-bold px-1.5 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Thanh Ghi âm tin nhắn thoại -->
+            <div id="chatVoiceBar" class="hidden bg-rose-50 border-t border-rose-200 px-3 py-2 flex items-center justify-between gap-2 flex-shrink-0">
+              <div class="flex items-center gap-2 text-xs font-extrabold text-rose-700">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
+                <span id="chatVoiceTimer">Đang ghi âm 00:00...</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="cancelVoiceRecording()" class="px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-700 text-xs font-bold cursor-pointer">Hủy</button>
+                <button type="button" onclick="stopAndSendVoiceRecording()" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer">📤 Gửi thoại</button>
+              </div>
+            </div>
+
+            <!-- Khay Biểu tượng Emoji & Sticker lớn (giống Zalo) -->
+            <div id="chatEmojiTray" class="hidden bg-white border-t border-slate-200 p-2 max-h-48 overflow-y-auto flex-shrink-0">
+              <div class="flex items-center justify-between mb-1.5 px-1">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="switchChatEmojiTab('emoji')" data-etab="emoji" class="chat-etab-btn px-2 py-0.5 rounded-lg bg-blue-600 text-white text-[10.5px] font-extrabold cursor-pointer">😊 Biểu tượng</button>
+                  <button type="button" onclick="switchChatEmojiTab('sticker')" data-etab="sticker" class="chat-etab-btn px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[10.5px] font-bold cursor-pointer">🎨 Sticker nhanh</button>
+                  <button type="button" onclick="insertChatEmoji('@All ')" class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 text-[10.5px] font-extrabold cursor-pointer">@All</button>
+                </div>
                 <button type="button" onclick="toggleChatEmojiTray(false)" class="text-xs font-bold text-slate-500 cursor-pointer px-1">✕</button>
               </div>
               <div id="chatEmojiGrid" class="flex flex-wrap gap-1"></div>
+              <div id="chatStickerGrid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
             </div>
 
-            <!-- Thanh soạn tin nhắn -->
-            <form onsubmit="handleChatSendSubmit(event)" class="p-2.5 bg-white border-t border-slate-200 flex items-end gap-1.5 flex-shrink-0">
-              <button type="button" onclick="toggleChatEmojiTray()" title="Chọn biểu tượng cảm xúc / icon"
-                class="w-9 h-9 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-lg flex items-center justify-center cursor-pointer flex-shrink-0">😊</button>
+            <!-- Thanh nhập tin nhắn chuẩn Zalo (Icon · Input · Tệp · Ghi âm · Ảnh · Gửi) -->
+            <form onsubmit="handleChatSendSubmit(event)" class="px-2.5 py-2 bg-white border-t border-slate-200 flex items-end gap-1.5 flex-shrink-0">
+              <button type="button" onclick="toggleChatEmojiTray()" title="Biểu tượng & Sticker"
+                class="w-9 h-9 rounded-full hover:bg-slate-100 text-xl flex items-center justify-center cursor-pointer flex-shrink-0">😊</button>
               <textarea id="chatMessageInput" rows="1" onkeydown="onChatInputKeydown(event)"
-                placeholder="Nhập tin nhắn gửi nhóm hoặc cán bộ..."
-                class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 focus:outline-none text-xs sm:text-sm resize-none max-h-24"></textarea>
-              <button type="submit" id="chatSendBtn"
-                class="px-3.5 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer flex-shrink-0 shadow-xs">Gửi ➤</button>
+                placeholder="Tin nhắn"
+                class="flex-1 px-3 py-2 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-xs sm:text-sm resize-none max-h-24"></textarea>
+              <button type="button" onclick="document.getElementById('chatFileInput').click()" title="Gửi tệp (PDF, Word, Excel...)"
+                class="w-9 h-9 rounded-full hover:bg-slate-100 text-lg flex items-center justify-center cursor-pointer flex-shrink-0">📎</button>
+              <button type="button" id="chatVoiceBtn" onclick="toggleVoiceRecording()" title="Ghi âm tin nhắn thoại"
+                class="w-9 h-9 rounded-full hover:bg-slate-100 text-lg flex items-center justify-center cursor-pointer flex-shrink-0">🎙️</button>
+              <button type="button" onclick="document.getElementById('chatImageInput').click()" title="Gửi hình ảnh"
+                class="w-9 h-9 rounded-full hover:bg-slate-100 text-lg flex items-center justify-center cursor-pointer flex-shrink-0">🖼️</button>
+              <button type="submit" id="chatSendBtn" title="Gửi tin nhắn"
+                class="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold flex items-center justify-center cursor-pointer flex-shrink-0 shadow-xs">➤</button>
+              <input id="chatImageInput" type="file" accept="image/*" onchange="handleChatImageSelected(event)" class="hidden" />
+              <input id="chatFileInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.rar,.png,.jpg,.jpeg" onchange="handleChatFileSelected(event)" class="hidden" />
             </form>
           </div>
         </div>
       </section>
+
+      <!-- LIGHTBOX PHÓNG TO ẢNH CHAT -->
+      <div id="chatImageLightbox" class="fixed inset-0 z-[80] bg-black/90 hidden flex-col items-center justify-center p-4" onclick="closeChatImageLightbox()">
+        <div class="w-full max-w-4xl flex justify-end mb-2 mobile-safe-report-bar">
+          <button type="button" onclick="closeChatImageLightbox()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">✕ Đóng ảnh</button>
+        </div>
+        <img id="chatLightboxImg" src="" alt="Ảnh xem phóng to" class="max-w-full max-h-[82vh] object-contain rounded-xl shadow-2xl" onclick="event.stopPropagation()" />
+      </div>
 
     </main>
 
@@ -1816,10 +1904,119 @@
       const uBadge = lockedUserUnit
         ? ` [🔒 ${getUnitDisplayLabel(lockedUserUnit)}]`
         : " [🌐 Xem toàn tỉnh]";
-      document.getElementById("hdrUserName").textContent = (sessionState && sessionState.user ? sessionState.user.fullname : "Đăng xuất") + uBadge + " · Thoát";
+      document.getElementById("hdrUserName").textContent = isAdmin
+        ? "Quản trị viên toàn chi nhánh · Thoát"
+        : ((sessionState && sessionState.user ? sessionState.user.fullname : "Đăng xuất") + uBadge + " · Thoát");
       document.getElementById("navDesktopAdmin").classList.toggle("hidden", !isAdmin);
       document.getElementById("navMobileAdmin").classList.toggle("hidden", !isAdmin);
+      renderMyAvatarButtons();
       renderUnitSwitcher();
+    }
+
+    async function postToGasApi(payload) {
+      const url = getApiUrl();
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const txt = await resp.text();
+      return JSON.parse(txt);
+    }
+
+    let pendingAvatarTargetUser = "";
+    let cachedAvatarsMap = {};
+
+    function getAvatarHtml(avatarUri, name, sizeCls, bgCls, isOnline) {
+      const s = sizeCls || "w-9 h-9";
+      const bg = bgCls || "bg-emerald-700";
+      const dot = isOnline === true
+        ? `<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white"></span>`
+        : (isOnline === false ? `<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-slate-300 border-2 border-white"></span>` : "");
+      if (avatarUri && String(avatarUri).startsWith("data:image")) {
+        return `<div class="${s} rounded-full overflow-hidden flex-shrink-0 relative border border-white/70 shadow-xs"><img src="${avatarUri}" alt="" class="w-full h-full object-cover" />${dot}</div>`;
+      }
+      const initials = typeof getInitials === "function" ? getInitials(name) : String(name || "?").slice(0, 2).toUpperCase();
+      return `<div class="${s} rounded-full ${bg} text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 relative">${escapeHtml(initials)}${dot}</div>`;
+    }
+
+    function renderMyAvatarButtons() {
+      const u = (sessionState && sessionState.user) || {};
+      const uk = String(u.username || "").toLowerCase();
+      const av = u.avatar || cachedAvatarsMap[uk] || "";
+      const initials = typeof getInitials === "function" ? getInitials(u.fullname || u.username || "?") : "👤";
+      ["hdrMyAvatarBtn", "chatMyAvatarBtn"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (av && av.startsWith("data:image")) {
+          el.innerHTML = `<img src="${av}" alt="Avatar" class="w-full h-full object-cover" />`;
+        } else {
+          el.textContent = initials;
+        }
+      });
+    }
+
+    function triggerAvatarUpload(targetUser) {
+      pendingAvatarTargetUser = String(targetUser || "").trim().toLowerCase();
+      const inp = document.getElementById("avatarUploadInput");
+      if (!inp) return;
+      inp.value = "";
+      inp.click();
+    }
+
+    function compressImageToDataUrl(file, maxSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Không đọc được file ảnh."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("File ảnh không hợp lệ."));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w >= h) { h = Math.round(h * maxSize / w); w = maxSize; }
+              else { w = Math.round(w * maxSize / h); h = maxSize; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality || 0.78));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleAvatarFileChosen(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        showToast("⏳ Đang nén và lưu ảnh đại diện...");
+        const dataUri = await compressImageToDataUrl(file, 140, 0.78);
+        const curU = String((sessionState && sessionState.user && sessionState.user.username) || "").toLowerCase();
+        const target = pendingAvatarTargetUser || curU;
+        const res = await postToGasApi({
+          action: "saveAvatar",
+          tk: sessionState.token,
+          targetUser: target,
+          dataUri
+        });
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không lưu được ảnh đại diện.");
+        cachedAvatarsMap[target] = dataUri;
+        if (target === curU && sessionState && sessionState.user) {
+          sessionState.user.avatar = dataUri;
+          try { localStorage.setItem(LS_SESSION_KEY, JSON.stringify(sessionState)); } catch (e) {}
+          renderMyAvatarButtons();
+        }
+        showToast("✅ Đã cập nhật ảnh đại diện thành công!");
+        if (currentTab === "admin") loadAdminUsers();
+        if (currentTab === "chat") syncChatNow(false);
+      } catch (err) {
+        showToast("❌ " + err.message + " (Hãy Deploy lại Code.gs mới)");
+      }
     }
 
     async function syncSnapshotFromCloud(forceDownload, preloadedMeta) {
@@ -2890,22 +3087,27 @@
         const posCode = (u.position === "can_bo" ? "tin_dung" : (u.position === "truong_bp" ? "truong_td" : u.position)) || (u.username === "admin" ? "lanh_dao" : "tin_dung");
         const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_td' ? 'bg-sky-100 text-sky-900' : (posCode === 'truong_kt' ? 'bg-rose-100 text-rose-900' : (posCode === 'ke_toan' ? 'bg-purple-100 text-purple-900' : 'bg-teal-100 text-teal-900')))}">${posMap[posCode] || "💼 CB Tín dụng"}</span>`;
         const areaBadge = u.assignedArea ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-900">📍 ${escapeHtml(u.assignedArea)}</span>` : "";
+        const avHtml = getAvatarHtml(u.avatar || cachedAvatarsMap[String(u.username || "").toLowerCase()], u.fullname || u.username, "w-9 h-9", "bg-emerald-700");
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
-          <div class="space-y-0.5">
-            <div class="flex flex-wrap items-center gap-1">
-              <span class="font-mono font-extrabold text-slate-800">@${escapeHtml(u.username)}</span>
-              <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
-              ${posBadge}
-              ${areaBadge}
-              ${ucBadge}
-              ${onlineBadge}
-              ${lockBadge}
+          <div class="flex items-start gap-2.5 min-w-0">
+            ${avHtml}
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="font-mono font-extrabold text-slate-800">@${escapeHtml(u.username)}</span>
+                <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
+                ${posBadge}
+                ${areaBadge}
+                ${ucBadge}
+                ${onlineBadge}
+                ${lockBadge}
+              </div>
+              ${contactTxt ? `<div class="text-[10.5px] text-slate-500">${escapeHtml(contactTxt)}</div>` : ""}
+              ${actLine ? `<div class="text-[10.5px] text-teal-700">${actLine}</div>` : ""}
             </div>
-            ${contactTxt ? `<div class="text-[10.5px] text-slate-500">${escapeHtml(contactTxt)}</div>` : ""}
-            ${actLine ? `<div class="text-[10.5px] text-teal-700">${actLine}</div>` : ""}
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button onclick="triggerAvatarUpload('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 font-bold cursor-pointer" title="Đổi ảnh đại diện">🖼️ Ảnh</button>
             <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}', '${escapeHtml(posCode)}', '${escapeHtml(u.assignedArea || '')}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
             ${u.username !== "admin" ? `<button onclick="toggleOfficerActive('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', ${isActive ? "false" : "true"})" class="px-2 py-1 rounded ${isActive ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'} font-bold cursor-pointer">${isActive ? '🔒 Khóa TK' : '🔓 Mở TK'}</button>` : ""}
             ${(!isActive && u.username !== "admin") ? `<button onclick="resendLockNotice('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 font-bold cursor-pointer" title="Gửi lại thông báo tạm khóa qua Email / SMS / Zalo">📨 Báo khóa</button>` : ""}
@@ -3085,6 +3287,7 @@
       const box = document.getElementById("adminUsersList");
       box.innerHTML = `<div class="p-3 text-xs text-slate-500">Đang tải danh sách tài khoản...</div>`;
       populateAdminUnitDropdown();
+      renderAdmAreaCheckboxes();
       try {
         const res = await jsonpCall(url, { api: "users_list", tk: sessionState.token }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không tải được danh sách.");
@@ -3294,6 +3497,7 @@
       if (posEl) posEl.value = (pos === "can_bo" ? "tin_dung" : (pos === "truong_bp" ? "truong_td" : pos)) || (u === "admin" ? "lanh_dao" : "tin_dung");
       const areaEl = document.getElementById("admAssignedArea");
       if (areaEl) areaEl.value = area || "";
+      renderAdmAreaCheckboxes(area || "");
       populateAdminUnitDropdown(uc || "006310");
       const emEl = document.getElementById("admEmail");
       const phEl = document.getElementById("admPhone");
@@ -3336,10 +3540,82 @@
         if (document.getElementById("admEmail")) document.getElementById("admEmail").value = "";
         if (document.getElementById("admPhone")) document.getElementById("admPhone").value = "";
         if (document.getElementById("admAssignedArea")) document.getElementById("admAssignedArea").value = "";
+        clearAdmAreaCheckboxes();
         loadAdminUsers();
       } catch (err) {
         showToast("❌ " + err.message);
       }
+    }
+
+    // ---- BỘ TÍCH CHỌN XÃ & ĐIỂM GIAO DỊCH PHÂN QUYỀN CÁN BỘ (TAB QUẢN TRỊ TK) ----
+    function getAdmAreaHierarchyFromLoans() {
+      const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
+      const byXa = new Map();
+      for (let i = 0; i < loans.length; i++) {
+        const xa = String(loans[i][4] || "").trim();
+        const dgd = String(loans[i][5] || "").trim();
+        if (!xa && !dgd) continue;
+        const key = xa || dgd;
+        if (!byXa.has(key)) byXa.set(key, new Set());
+        if (dgd && dgd !== key) byXa.get(key).add(dgd);
+      }
+      return Array.from(byXa.entries())
+        .map(([xa, dgds]) => ({ xa, dgds: Array.from(dgds).sort((a, b) => a.localeCompare(b, "vi")) }))
+        .sort((a, b) => a.xa.localeCompare(b.xa, "vi"));
+    }
+
+    function renderAdmAreaCheckboxes(selectedCsv) {
+      const wrap = document.getElementById("admAreaCheckboxesWrap");
+      if (!wrap) return;
+      const list = getAdmAreaHierarchyFromLoans();
+      if (list.length === 0) {
+        wrap.innerHTML = `<div class="text-slate-400 italic">Chưa tải dữ liệu Xã / Điểm GD của PGD hiện tại — anh vẫn có thể gõ tên địa bàn ở ô bên dưới.</div>`;
+        return;
+      }
+      const raw = selectedCsv !== undefined ? selectedCsv : (document.getElementById("admAssignedArea")?.value || "");
+      const selectedSet = new Set(String(raw).split(/[,;|]/).map(s => normVn(s.trim())).filter(Boolean));
+
+      wrap.innerHTML = list.map(item => {
+        const xaChecked = selectedSet.has(normVn(item.xa));
+        const dgdHtml = item.dgds.map(d => {
+          const dChk = selectedSet.has(normVn(d));
+          return `<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border cursor-pointer transition ${dChk ? 'bg-sky-600 border-sky-700 text-white font-bold' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50'}">
+            <input type="checkbox" class="adm-area-cb accent-sky-600" value="${escapeHtml(d)}" ${dChk ? "checked" : ""} onchange="syncAdmAreaCheckboxesToText()" />
+            <span>🏢 ${escapeHtml(d)}</span>
+          </label>`;
+        }).join("");
+        return `<div class="flex flex-wrap items-center gap-1.5 pb-1.5 border-b border-slate-100 last:border-0 last:pb-0">
+          <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border cursor-pointer transition ${xaChecked ? 'bg-emerald-600 border-emerald-700 text-white font-extrabold' : 'bg-emerald-50 border-emerald-200 text-emerald-950 font-bold hover:bg-emerald-100'}">
+            <input type="checkbox" class="adm-area-cb accent-emerald-600" value="${escapeHtml(item.xa)}" ${xaChecked ? "checked" : ""} onchange="syncAdmAreaCheckboxesToText()" />
+            <span>📍 ${escapeHtml(item.xa)}</span>
+          </label>
+          ${dgdHtml}
+        </div>`;
+      }).join("");
+    }
+
+    function syncAdmAreaCheckboxesToText() {
+      const checked = Array.from(document.querySelectorAll(".adm-area-cb:checked")).map(cb => cb.value.trim()).filter(Boolean);
+      const inp = document.getElementById("admAssignedArea");
+      if (inp) inp.value = checked.join(", ");
+      renderAdmAreaCheckboxes(inp ? inp.value : "");
+    }
+
+    function syncAdmAreaTextToCheckboxes() {
+      renderAdmAreaCheckboxes(document.getElementById("admAssignedArea")?.value || "");
+    }
+
+    function clearAdmAreaCheckboxes() {
+      const inp = document.getElementById("admAssignedArea");
+      if (inp) inp.value = "";
+      renderAdmAreaCheckboxes("");
+    }
+
+    function selectAllAdmAreaCheckboxes() {
+      const all = Array.from(document.querySelectorAll(".adm-area-cb")).map(cb => cb.value.trim()).filter(Boolean);
+      const inp = document.getElementById("admAssignedArea");
+      if (inp) inp.value = all.join(", ");
+      renderAdmAreaCheckboxes(inp ? inp.value : "");
     }
 
     // ---- PHÂN QUYỀN XEM TOÀN TỈNH (KHÔNG VÀO QUẢN TRỊ TK) ----
@@ -4414,15 +4690,25 @@
       { stt: 44, diaBan: "bản Mường Tỉnh - Xã Xa Dung", hdt: "Đoàn thanh niên", oldLeader: "Sung A Khua", oldCode: "0173932", newLeader: "Vừ A Hổng", newCode: "0160706", soSn: 8, truocSn: 34, tongMoi: 42, note: "Sáp nhập toàn bộ tổ (trước: 9 TV)" }
     ];
 
+    function getActiveUnitMergerSubreport() {
+      const unit = activeUnitCode || "006310";
+      if (Array.isArray(report4336State.mergers) && report4336State.mergers.length > 0) {
+        return report4336State.mergers;
+      }
+      if (unit === "006310") return VB4336_MERGER_SUBREPORT_006310;
+      return [];
+    }
+
     function getSeededMergerInfoByNewCode(gcode) {
-      if ((activeUnitCode || "006310") !== "006310") return null;
+      const list = getActiveUnitMergerSubreport();
+      if (!list || list.length === 0) return null;
       const clean = String(gcode || "").replace(/^0+/, "");
-      const matches = VB4336_MERGER_SUBREPORT_006310.filter(m =>
-        m.newCode === gcode || m.newCode.replace(/^0+/, "") === clean
+      const matches = list.filter(m =>
+        m.newCode === gcode || String(m.newCode || "").replace(/^0+/, "") === clean
       );
       if (matches.length === 0) return null;
-      const soSn = matches.reduce((s, m) => s + (m.soSn || 0), 0);
-      const tongMoi = matches[0].tongMoi || 0;
+      const soSn = matches.reduce((s, m) => s + (Number(m.soSn) || 0), 0);
+      const tongMoi = Number(matches[0].tongMoi) || 0;
       const fromText = matches.map(m => `${m.oldLeader} (${m.oldCode})`).join("; ");
       return {
         matches,
@@ -4435,8 +4721,9 @@
 
     let report4336State = {
       loadedUnit: "",
-      viewMode: "checklist", // checklist | summary
+      viewMode: "checklist", // checklist | summary | mergers
       records: {},
+      mergers: [],
       groups: [],
       allGroups: []
     };
@@ -4657,10 +4944,129 @@
         if (res && res.status === "ok" && res.records && typeof res.records === "object") {
           report4336State.loadedUnit = unit;
           report4336State.records = res.records;
+          report4336State.mergers = Array.isArray(res.mergers) ? res.mergers : [];
           try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(res.records)); } catch (e) {}
           renderReport4336();
         }
       } catch (e) {}
+    }
+
+    async function saveUnitMergersListToCloud(nextList) {
+      report4336State.mergers = nextList;
+      renderReport4336();
+      try {
+        const res = await postToGasApi({
+          action: "saveReport4336Mergers",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          mergers: nextList
+        });
+        if (res && res.status === "ok") showToast(res.message || "✅ Đã lưu DS Sáp nhập!");
+      } catch (err) {
+        showToast("⚠️ Đã lưu tạm DS Sáp nhập trên máy (Deploy lại Code.gs mới để đồng bộ đa máy).");
+      }
+    }
+
+    async function handleReport4336MergerImport(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        let rows = [];
+        if (file.name.toLowerCase().endsWith(".json")) {
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) rows = parsed;
+        } else {
+          const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          lines.forEach((line, idx) => {
+            if (idx === 0 && /stt|xã|tổ trưởng/i.test(line)) return;
+            const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
+            const cols = line.split(sep).map(c => c.replace(/^"|"$/g, "").trim());
+            if (cols.length < 5) return;
+            const parsePair = (s) => {
+              const m = String(s || "").match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+              return m ? { name: m[1].trim(), code: m[2].trim() } : { name: s, code: "" };
+            };
+            const oldP = parsePair(cols[3] || "");
+            const newP = parsePair(cols[4] || "");
+            rows.push({
+              stt: rows.length + 1,
+              diaBan: cols[1] || "",
+              hdt: cols[2] || "",
+              oldLeader: oldP.name,
+              oldCode: oldP.code,
+              newLeader: newP.name,
+              newCode: newP.code,
+              soSn: parseInt(cols[5] || "0", 10) || 0,
+              truocSn: parseInt(cols[6] || "0", 10) || 0,
+              tongMoi: parseInt(cols[7] || "0", 10) || 0,
+              note: cols[8] || ""
+            });
+          });
+        }
+        if (rows.length === 0) throw new Error("Không đọc được dòng dữ liệu hợp lệ nào.");
+        await saveUnitMergersListToCloud(rows);
+      } catch (err) {
+        showToast("❌ " + err.message);
+      }
+      ev.target.value = "";
+    }
+
+    async function openReport4336ProvinceSummary() {
+      showToast("⏳ Đang tổng hợp báo cáo VB 4336 toàn Chi nhánh...");
+      try {
+        const res = await jsonpCall(getApiUrl(), { api: "report4336_all_units", tk: sessionState.token }, 15000);
+        if (!res || res.status !== "ok" || !Array.isArray(res.summaries)) {
+          throw new Error((res && res.message) || "Hãy Deploy lại Code.gs mới để tổng hợp toàn Chi nhánh.");
+        }
+        const rows = res.summaries;
+        const totMerged = rows.reduce((s, r) => s + (Number(r.mergedCount) || 0), 0);
+        const totCons = rows.reduce((s, r) => s + (Number(r.consolidatedCount) || 0), 0);
+        const totFull = rows.reduce((s, r) => s + (Number(r.fullDocsCount) || 0), 0);
+        const todayStr = new Date().toLocaleDateString("vi-VN");
+        const html = `
+          <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
+            <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>CHI NHÁNH TỈNH ĐIỆN BIÊN</div>
+            <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+          </div>
+          <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO TỔNG HỢP KIỆN TOÀN, SÁP NHẬP TỔ TK&amp;VV TOÀN CHI NHÁNH (VB 4336)</h2>
+          <div style="text-align:center;font-style:italic;margin-bottom:10px">Ngày lập: ${todayStr} · Tổng hợp từ ${rows.length} Phòng Giao dịch</div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:11pt">
+              <thead><tr style="background:#eef2f6">
+                <th style="border:1px solid #333;padding:5px">STT</th>
+                <th style="border:1px solid #333;padding:5px">Mã PGD</th>
+                <th style="border:1px solid #333;padding:5px;text-align:left">Phòng Giao dịch</th>
+                <th style="border:1px solid #333;padding:5px">Số tổ đã sáp nhập</th>
+                <th style="border:1px solid #333;padding:5px">Số tổ đã kiện toàn (KT nhận)</th>
+                <th style="border:1px solid #333;padding:5px">Đủ 6/6 mẫu hồ sơ 4336</th>
+              </tr></thead>
+              <tbody>
+                ${rows.map((r, i) => `<tr>
+                  <td style="border:1px solid #333;padding:5px;text-align:center">${i + 1}</td>
+                  <td style="border:1px solid #333;padding:5px;text-align:center;font-family:monospace"><b>${escapeHtml(r.unitCode)}</b></td>
+                  <td style="border:1px solid #333;padding:5px">${escapeHtml(r.unitName)}</td>
+                  <td style="border:1px solid #333;padding:5px;text-align:center;font-weight:bold;color:#0369a1">${r.mergedCount}</td>
+                  <td style="border:1px solid #333;padding:5px;text-align:center;font-weight:bold;color:#4338ca">${r.consolidatedCount}</td>
+                  <td style="border:1px solid #333;padding:5px;text-align:center;font-weight:bold;color:#065f46">${r.fullDocsCount}</td>
+                </tr>`).join("")}
+                <tr style="font-weight:bold;background:#f0fdf4">
+                  <td colspan="3" style="border:1px solid #333;padding:6px">TỔNG CỘNG TOÀN CHI NHÁNH</td>
+                  <td style="border:1px solid #333;padding:6px;text-align:center">${totMerged}</td>
+                  <td style="border:1px solid #333;padding:6px;text-align:center">${totCons}</td>
+                  <td style="border:1px solid #333;padding:6px;text-align:center">${totFull}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <table style="width:100%;margin-top:24px;text-align:center"><tr>
+            <td style="width:50%"><b>PHÒNG KẾ HOẠCH - NGHIỆP VỤ TÍN DỤNG</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+            <td style="width:50%"><b>GIÁM ĐỐC CHI NHÁNH</b><br><i>(Ký tên, đóng dấu)</i></td>
+          </tr></table>`;
+        openReportPrintOverlay("Tổng hợp VB 4336 Toàn Chi nhánh Điện Biên", html);
+      } catch (err) {
+        showToast("❌ " + err.message);
+      }
     }
 
     async function persistReport4336Record(gcode, rec, saveMode) {
@@ -4770,17 +5176,41 @@
         showToast("⚠️ Tổ bị sáp nhập và Tổ mới nhận sáp nhập phải khác nhau!");
         return;
       }
+      const oldG = (report4336State.groups || []).find(g => g.code === oldCode);
       const newG = (report4336State.groups || []).find(g => g.code === newCode);
-      const rec = getReport4336Record(oldCode);
+      const soSnVal = parseInt(document.getElementById("mpSoTvSn")?.value || "0", 10) || 0;
+      const tongMoiVal = parseInt(document.getElementById("mpTongTvMoi")?.value || "0", 10) || 0;
+      const noteVal = (document.getElementById("mpNote")?.value || "").trim();
+
+      // Lưu vào danh sách Báo cáo phụ DS Tổ Sáp nhập của chính PGD hiện tại (để tự động hiện ở Mục I cho Tổ mới)
+      const curMergers = getActiveUnitMergerSubreport().slice();
+      const existMIdx = curMergers.findIndex(m => m.oldCode === oldCode && m.newCode === newCode);
+      const mRow = {
+        stt: existMIdx >= 0 ? curMergers[existMIdx].stt : (curMergers.length + 1),
+        diaBan: oldG ? `${oldG.dgd} - ${oldG.xa}` : "",
+        hdt: (oldG && oldG.hdt) || (newG && newG.hdt) || "",
+        oldLeader: oldG ? oldG.leader : oldCode,
+        oldCode: oldCode,
+        newLeader: newG ? newG.leader : newCode,
+        newCode: newCode,
+        soSn: soSnVal,
+        truocSn: newG ? newG.memberCount : Math.max(0, tongMoiVal - soSnVal),
+        tongMoi: tongMoiVal,
+        note: noteVal
+      };
+      if (existMIdx >= 0) curMergers[existMIdx] = mRow;
+      else curMergers.push(mRow);
+      saveUnitMergersListToCloud(curMergers);
+
+      // Ghi nhận tổ mới vào Mục I
+      const rec = getReport4336Record(newCode);
       rec.status = "sap_nhap";
-      rec.mergeToCode = newCode;
-      rec.mergeToLeader = newG ? newG.leader : newCode;
-      rec.soTvSapNhap = parseInt(document.getElementById("mpSoTvSn")?.value || "0", 10) || 0;
-      rec.tongTvToMoi = parseInt(document.getElementById("mpTongTvMoi")?.value || "0", 10) || 0;
-      rec.note = (document.getElementById("mpNote")?.value || "").trim();
+      rec.soTvSapNhap = soSnVal;
+      rec.tongTvToMoi = tongMoiVal;
+      rec.note = noteVal || (`Nhận SN từ: ${mRow.oldLeader} (${mRow.oldCode})`);
       closeReport4336MergePicker();
-      persistReport4336Record(oldCode, rec, "merge");
-      showToast(`🔄 Đã nhặt Tổ ${oldCode} vào Mục I (Sáp nhập sang ${rec.mergeToLeader})!`);
+      persistReport4336Record(newCode, rec, "merge");
+      showToast(`🔄 Đã nhặt Tổ ${oldCode} sáp nhập sang ${mRow.newLeader} (${newCode}) vào Mục I!`);
     }
 
     function removeMergeStatusFromPicker() {
@@ -4885,6 +5315,7 @@
       setT("r4336KpiConsolidated", consolidatedCnt);
       setT("r4336KpiFullDocs", fullDocsCnt);
       setT("r4336KpiMissingDocs", missingDocsCnt);
+      setT("r4336SubMergeCount", getActiveUnitMergerSubreport().length);
 
       const box = document.getElementById("report4336Body");
       if (!box) return;
@@ -5199,24 +5630,30 @@
     function renderReport4336MergersSubreport(box) {
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
       const q = normVn((document.getElementById("r4336Search")?.value || "").trim());
-      const rows = VB4336_MERGER_SUBREPORT_006310.filter(m => {
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const baseList = getActiveUnitMergerSubreport();
+      const rows = baseList.filter(m => {
         if (fXa && !normVn(m.diaBan).includes(normVn(fXa))) return false;
         if (q && !normVn(`${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode} ${m.note}`).includes(q)) return false;
         return true;
       });
-      const sumSn = rows.reduce((s, r) => s + r.soSn, 0);
-      const sumTruoc = rows.reduce((s, r) => s + r.truocSn, 0);
-      const sumMoi = rows.reduce((s, r) => s + r.tongMoi, 0);
+      const sumSn = rows.reduce((s, r) => s + (Number(r.soSn) || 0), 0);
+      const sumTruoc = rows.reduce((s, r) => s + (Number(r.truocSn) || 0), 0);
+      const sumMoi = rows.reduce((s, r) => s + (Number(r.tongMoi) || 0), 0);
       const uniqueNewCount = new Set(rows.map(r => r.newCode)).size;
 
       box.innerHTML = `
         <div class="bg-white/95 rounded-2xl border border-sky-200 shadow-sm overflow-hidden">
           <div class="px-3.5 py-2.5 bg-sky-800 text-white flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-xs sm:text-sm font-extrabold">📑 Báo cáo phụ VB 4336: Danh sách Tổ trưởng Sáp nhập Tổ TK&amp;VV</h4>
-              <div class="text-[10.5px] text-sky-100">Kỳ phân tích: 01/09/2026 → 04/12/2026 · ${rows.length} tổ bị sáp nhập vào ${uniqueNewCount} tổ mới (đã tự động nhặt vào Mục I)</div>
+              <h4 class="text-xs sm:text-sm font-extrabold">📑 Báo cáo phụ VB 4336: Danh sách Tổ trưởng Sáp nhập — ${escapeHtml(unitLbl)}</h4>
+              <div class="text-[10.5px] text-sky-100">${rows.length} tổ bị sáp nhập vào ${uniqueNewCount} tổ mới (đã tự động nhặt vào Mục I của PGD này)</div>
             </div>
-            <button type="button" onclick="printReport4336MergersSubreport()" class="px-3 py-1.5 rounded-xl bg-white text-sky-900 hover:bg-sky-50 text-xs font-extrabold cursor-pointer">🖨️ Xem &amp; In BC Phụ</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openReport4336MergePicker('')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">➕ Nhặt thêm tổ SN</button>
+              <button type="button" onclick="document.getElementById('r4336MergerCsvInput').click()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold cursor-pointer">📥 Nạp CSV/JSON</button>
+              <button type="button" onclick="printReport4336MergersSubreport()" class="px-3 py-1.5 rounded-xl bg-white text-sky-900 hover:bg-sky-50 text-xs font-extrabold cursor-pointer">🖨️ Xem &amp; In BC Phụ</button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-[11px] border-collapse">
@@ -5234,9 +5671,11 @@
                 </tr>
               </thead>
               <tbody>
-                ${rows.map(r => `
+                ${rows.length === 0
+                  ? `<tr><td colspan="9" class="p-6 text-center text-slate-500">PGD <strong>${escapeHtml(unitLbl)}</strong> chưa có dòng sáp nhập nào. Bấm <strong>➕ Nhặt thêm tổ SN</strong> hoặc <strong>📥 Nạp CSV/JSON</strong> để tạo danh sách tổ sáp nhập!</td></tr>`
+                  : rows.map((r, i) => `
                   <tr class="hover:bg-sky-50/40">
-                    <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${r.stt}</td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
                     <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(r.diaBan)}</td>
                     <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(r.hdt)}</td>
                     <td class="px-2 py-1.5 border border-slate-200 text-rose-800 font-semibold">${escapeHtml(r.oldLeader)} <span class="font-mono text-[10px]">(${escapeHtml(r.oldCode)})</span></td>
@@ -5262,7 +5701,7 @@
 
     function printReport4336MergersSubreport() {
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
-      const rows = VB4336_MERGER_SUBREPORT_006310;
+      const rows = getActiveUnitMergerSubreport();
       const sumSn = rows.reduce((s, r) => s + r.soSn, 0);
       const sumTruoc = rows.reduce((s, r) => s + r.truocSn, 0);
       const sumMoi = rows.reduce((s, r) => s + r.tongMoi, 0);
@@ -5319,13 +5758,24 @@
       openReportPrintOverlay("BC Phụ VB 4336 · Danh sách Tổ trưởng Sáp nhập (44 tổ)", html);
     }
 
-    // ==================== NHẮN TIN NHÓM PGD · LIÊN PGD · CHAT RIÊNG (KIỂU ZALO) ====================
+    // ==================== NHẮN TIN NHÓM PGD · LIÊN PGD · CHAT RIÊNG (GIAO DIỆN ZALO FULL TÍNH NĂNG) ====================
     const CHAT_EMOJIS = [
       "👍", "❤️", "😂", "😊", "😍", "🙏", "👏", "🤝", "👌", "💪", "🔥", "🎉",
       "✅", "❌", "⚠️", "📌", "📄", "📑", "📦", "💰", "🏦", "💼", "🧮", "👑",
       "🧭", "📞", "📩", "⏰", "📅", "✍️", "👀", "🤔", "😅", "😢", "🚀", "⭐",
       "💯", "🔔", "💐", "☕", "🌟", "🙌", "🥳", "🤗", "😎", "🫡", "📝", "🔒"
     ];
+    const CHAT_STICKERS = [
+      { icon: "👍", label: "Đã nhận!", bg: "bg-sky-50 border-sky-200 text-sky-900" },
+      { icon: "✅", label: "Hoàn thành!", bg: "bg-emerald-50 border-emerald-200 text-emerald-900" },
+      { icon: "🙏", label: "Cảm ơn!", bg: "bg-amber-50 border-amber-200 text-amber-900" },
+      { icon: "🫡", label: "Rõ thưa sếp!", bg: "bg-indigo-50 border-indigo-200 text-indigo-900" },
+      { icon: "🔥", label: "Xử lý gấp!", bg: "bg-rose-50 border-rose-200 text-rose-900" },
+      { icon: "🤝", label: "Nhất trí!", bg: "bg-teal-50 border-teal-200 text-teal-900" },
+      { icon: "📑", label: "Đã gửi hồ sơ", bg: "bg-purple-50 border-purple-200 text-purple-900" },
+      { icon: "🎉", label: "Chúc mừng!", bg: "bg-yellow-50 border-yellow-200 text-yellow-900" }
+    ];
+    const CHAT_REACT_OPTIONS = ["👍", "❤️", "😂", "😮", "😢", "😡"];
 
     let chatState = {
       activeRoom: "",
@@ -5336,8 +5786,15 @@
       contacts: [],
       roomPreviews: {},
       messages: [],
+      replyTo: null,
+      expandedMsgIds: {},
       pollTimer: null,
-      sending: false
+      sending: false,
+      mediaRecorder: null,
+      voiceChunks: [],
+      voiceTimer: null,
+      voiceSeconds: 0,
+      voiceCancelled: false
     };
 
     function getDmRoomId(u1, u2) {
@@ -5361,6 +5818,7 @@
       if (!chatState.activeRoom) {
         chatState.activeRoom = "pgd_" + uCode.toLowerCase();
       }
+      renderMyAvatarButtons();
       renderChatEmojiGrid();
       syncChatNow(true);
       startChatAutoPoll();
@@ -5384,10 +5842,34 @@
 
     function renderChatEmojiGrid() {
       const grid = document.getElementById("chatEmojiGrid");
-      if (!grid || grid.childElementCount > 0) return;
-      grid.innerHTML = CHAT_EMOJIS.map(em =>
-        `<button type="button" onclick="insertChatEmoji('${em}')" class="w-8 h-8 rounded-lg hover:bg-sky-100 text-lg flex items-center justify-center cursor-pointer transition">${em}</button>`
-      ).join("");
+      if (grid && grid.childElementCount === 0) {
+        grid.innerHTML = CHAT_EMOJIS.map(em =>
+          `<button type="button" onclick="insertChatEmoji('${em}')" class="w-8 h-8 rounded-lg hover:bg-sky-100 text-lg flex items-center justify-center cursor-pointer transition">${em}</button>`
+        ).join("");
+      }
+      const sGrid = document.getElementById("chatStickerGrid");
+      if (sGrid && sGrid.childElementCount === 0) {
+        sGrid.innerHTML = CHAT_STICKERS.map((st, idx) =>
+          `<button type="button" onclick="sendChatSticker(${idx})" class="p-2 rounded-xl border ${st.bg} hover:scale-[1.03] transition flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+            <span class="text-2xl leading-none">${st.icon}</span>
+            <span class="text-[10.5px] font-extrabold">${escapeHtml(st.label)}</span>
+          </button>`
+        ).join("");
+      }
+    }
+
+    function switchChatEmojiTab(tab) {
+      document.querySelectorAll(".chat-etab-btn").forEach(b => {
+        const active = b.dataset.etab === tab;
+        b.classList.toggle("bg-blue-600", active);
+        b.classList.toggle("text-white", active);
+        b.classList.toggle("font-extrabold", active);
+        b.classList.toggle("bg-slate-100", !active);
+        b.classList.toggle("text-slate-700", !active);
+        b.classList.toggle("font-bold", !active);
+      });
+      document.getElementById("chatEmojiGrid")?.classList.toggle("hidden", tab !== "emoji");
+      document.getElementById("chatStickerGrid")?.classList.toggle("hidden", tab !== "sticker");
     }
 
     function toggleChatEmojiTray(forceState) {
@@ -5409,12 +5891,22 @@
       try { inp.setSelectionRange(pos, pos); } catch (e) {}
     }
 
+    function toggleChatInRoomSearch(forceVal) {
+      const bar = document.getElementById("chatInRoomSearchBar");
+      const inp = document.getElementById("chatInRoomSearchInput");
+      if (!bar) return;
+      const show = typeof forceVal === "boolean" ? forceVal : bar.classList.contains("hidden");
+      bar.classList.toggle("hidden", !show);
+      if (!show && inp) { inp.value = ""; renderChatMessages(false); }
+      else if (show && inp) inp.focus();
+    }
+
     function setChatContactFilter(f) {
       chatState.contactFilter = f;
       document.querySelectorAll(".chat-cf-btn").forEach(b => {
         const active = b.dataset.cf === f;
         b.classList.toggle("bg-white", active);
-        b.classList.toggle("text-sky-900", active);
+        b.classList.toggle("text-blue-700", active);
         b.classList.toggle("font-extrabold", active);
         b.classList.toggle("bg-white/15", !active);
         b.classList.toggle("text-white", !active);
@@ -5444,11 +5936,29 @@
 
     function selectChatRoom(roomId) {
       chatState.activeRoom = roomId;
+      clearChatReply();
       toggleChatEmojiTray(false);
+      toggleChatInRoomSearch(false);
       renderChatSidebar();
       updateChatRoomHeader();
       showChatMainMobile();
       syncChatNow(true);
+    }
+
+    function setChatReply(msgId) {
+      const m = (chatState.messages || []).find(x => x.id === msgId);
+      if (!m) return;
+      const snippet = m.text || (m.type === "image" ? "[Hình ảnh]" : (m.type === "audio" ? "[Tin nhắn thoại]" : (m.type === "file" ? ("[Tệp] " + (m.fileName || "")) : "[Tin nhắn]")));
+      chatState.replyTo = { id: m.id, fromName: m.fromName, text: snippet.slice(0, 120) };
+      document.getElementById("chatReplyName").textContent = "Trả lời " + m.fromName;
+      document.getElementById("chatReplyText").textContent = chatState.replyTo.text;
+      document.getElementById("chatReplyBar").classList.remove("hidden");
+      document.getElementById("chatMessageInput")?.focus();
+    }
+
+    function clearChatReply() {
+      chatState.replyTo = null;
+      document.getElementById("chatReplyBar")?.classList.add("hidden");
     }
 
     function updateChatRoomHeader() {
@@ -5460,31 +5970,35 @@
       const pgdRoom = "pgd_" + uCode.toLowerCase();
 
       if (room === pgdRoom) {
-        const pgdOnline = chatState.contacts.filter(c => c.online && (c.unitCode === uCode || c.unitCode === "*")).length;
-        if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-emerald-600 text-white font-extrabold text-base flex items-center justify-center flex-shrink-0"; avEl.textContent = "🏢"; }
-        if (titleEl) titleEl.textContent = "Nhóm PGD " + getUnitDisplayLabel(uCode);
-        if (subEl) subEl.textContent = `🟢 ${pgdOnline} cán bộ đang online trong PGD`;
+        const pgdStaff = chatState.contacts.filter(c => c.unitCode === uCode || c.unitCode === "*");
+        const pgdOnline = pgdStaff.filter(c => c.online).length;
+        if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-white/20 text-white font-extrabold text-lg flex items-center justify-center flex-shrink-0"; avEl.textContent = "🏢"; }
+        if (titleEl) titleEl.textContent = "NHCSXH " + getUnitDisplayLabel(uCode).toUpperCase();
+        if (subEl) subEl.textContent = `${pgdStaff.length} thành viên · 🟢 ${pgdOnline} đang online`;
       } else if (room === "branch_all") {
         const allOnline = chatState.contacts.filter(c => c.online).length;
-        if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-sky-600 text-white font-extrabold text-base flex items-center justify-center flex-shrink-0"; avEl.textContent = "🌐"; }
-        if (titleEl) titleEl.textContent = "Nhóm Liên PGD — Toàn Chi nhánh Điện Biên";
-        if (subEl) subEl.textContent = `🟢 ${allOnline} cán bộ đang online toàn tỉnh · ${chatState.contacts.length} thành viên`;
+        if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-white/20 text-white font-extrabold text-lg flex items-center justify-center flex-shrink-0"; avEl.textContent = "🌐"; }
+        if (titleEl) titleEl.textContent = "NHCSXH CHI NHÁNH ĐIỆN BIÊN (LIÊN PGD)";
+        if (subEl) subEl.textContent = `${chatState.contacts.length} thành viên · 🟢 ${allOnline} đang online`;
       } else if (room.startsWith("dm_")) {
         const parts = room.slice(3).split("__");
         const peerU = parts[0] === chatState.myUsername ? parts[1] : parts[0];
         const peer = chatState.contacts.find(c => c.username === peerU);
         const peerName = peer ? peer.fullname : ("@" + peerU);
         const peerPos = peer ? (TASK_POS_LABELS[peer.position] || "💼 CB Tín dụng") : "";
-        const peerUnit = peer ? (peer.unitCode === "*" ? "Toàn tỉnh" : ("PGD " + peer.unitCode)) : "";
+        const peerUnit = peer ? (peer.unitCode === "*" ? "Toàn chi nhánh" : ("PGD " + peer.unitCode)) : "";
+        const avUri = (peer && peer.avatar) || cachedAvatarsMap[peerU] || "";
         if (avEl) {
-          avEl.className = "w-9 h-9 rounded-full bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center flex-shrink-0 relative";
-          avEl.innerHTML = `${escapeHtml(getInitials(peerName))}${peer && peer.online ? `<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white"></span>` : ""}`;
+          avEl.className = "w-9 h-9 rounded-full flex-shrink-0 relative overflow-hidden bg-white/25 flex items-center justify-center text-xs font-extrabold text-white";
+          avEl.innerHTML = avUri && avUri.startsWith("data:image")
+            ? `<img src="${avUri}" alt="" class="w-full h-full object-cover" />`
+            : escapeHtml(getInitials(peerName));
         }
         if (titleEl) titleEl.textContent = peerName;
         if (subEl) {
           subEl.textContent = peer && peer.online
             ? `🟢 Đang hoạt động · ${peerPos} · ${peerUnit}`
-            : `⚪ Ngoại tuyến${peer && peer.lastSeenAt ? " (gần nhất: " + peer.lastSeenAt + ")" : ""} · ${peerPos} · ${peerUnit}`;
+            : `⚪ Ngoại tuyến${peer && peer.lastSeenAt ? " (" + peer.lastSeenAt + ")" : ""} · ${peerPos} · ${peerUnit}`;
         }
       }
     }
@@ -5504,10 +6018,10 @@
 
       const renderRoomRow = (id, iconHtml, title, sub, previewObj, isGroup) => {
         const active = chatState.activeRoom === id;
-        const pTxt = previewObj ? `${previewObj.from === chatState.myUsername ? "Bạn: " : (isGroup ? (previewObj.fromName.split(" ").pop() + ": ") : "")}${previewObj.text}` : sub;
+        const pTxt = previewObj ? `${previewObj.from === chatState.myUsername ? "Bạn: " : (isGroup ? (String(previewObj.fromName || "").split(" ").pop() + ": ") : "")}${previewObj.text}` : sub;
         const pTime = previewObj ? previewObj.at : "";
         return `
-          <div onclick="selectChatRoom('${escapeHtml(id)}')" class="p-2.5 flex items-center gap-2.5 cursor-pointer transition ${active ? 'bg-sky-100/90 border-l-4 border-sky-600' : 'bg-white hover:bg-sky-50/50'}">
+          <div onclick="selectChatRoom('${escapeHtml(id)}')" class="p-2.5 flex items-center gap-2.5 cursor-pointer transition ${active ? 'bg-blue-50 border-l-4 border-blue-600' : 'bg-white hover:bg-slate-50'}">
             ${iconHtml}
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
@@ -5519,7 +6033,7 @@
           </div>`;
       };
 
-      let html = `<div class="px-3 py-1.5 bg-slate-100 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Nhóm trao đổi chung</div>`;
+      let html = `<div class="px-3 py-1.5 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Nhóm trao đổi chung</div>`;
       html += renderRoomRow(
         pgdRoom,
         `<div class="w-10 h-10 rounded-full bg-emerald-600 text-white text-lg flex items-center justify-center flex-shrink-0">🏢</div>`,
@@ -5530,14 +6044,13 @@
       );
       html += renderRoomRow(
         "branch_all",
-        `<div class="w-10 h-10 rounded-full bg-sky-600 text-white text-lg flex items-center justify-center flex-shrink-0">🌐</div>`,
+        `<div class="w-10 h-10 rounded-full bg-blue-600 text-white text-lg flex items-center justify-center flex-shrink-0">🌐</div>`,
         "Nhóm Liên PGD (Toàn tỉnh)",
         "Trao đổi nghiệp vụ giữa các PGD Chi nhánh",
         previews["branch_all"],
         true
       );
 
-      // Danh bạ cán bộ (Nhắn tin riêng 1-1)
       const peers = (chatState.contacts || [])
         .filter(c => c.username !== chatState.myUsername)
         .filter(c => {
@@ -5557,18 +6070,14 @@
           return String(a.fullname).localeCompare(String(b.fullname), "vi");
         });
 
-      html += `<div class="px-3 py-1.5 bg-slate-100 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Nhắn tin riêng Cán bộ (${peers.length})</div>`;
+      html += `<div class="px-3 py-1.5 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">Nhắn tin riêng Cán bộ (${peers.length})</div>`;
       if (peers.length === 0) {
         html += `<div class="p-4 text-center text-[11px] text-slate-400">Không có cán bộ nào khớp bộ lọc.</div>`;
       } else {
         peers.forEach(c => {
           const dmId = getDmRoomId(chatState.myUsername, c.username);
           const posLbl = TASK_POS_LABELS[c.position] || "💼 CB Tín dụng";
-          const avHtml = `
-            <div class="w-10 h-10 rounded-full ${c.online ? 'bg-indigo-600' : 'bg-slate-400'} text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 relative">
-              ${escapeHtml(getInitials(c.fullname))}
-              <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${c.online ? 'bg-emerald-400' : 'bg-slate-300'}"></span>
-            </div>`;
+          const avHtml = getAvatarHtml(c.avatar || cachedAvatarsMap[c.username], c.fullname, "w-10 h-10", c.online ? "bg-indigo-600" : "bg-slate-400", !!c.online);
           const subTxt = `${c.online ? "🟢 Online" : "⚪ Offline"} · ${posLbl} · PGD ${c.unitCode}`;
           html += renderRoomRow(dmId, avHtml, c.fullname, subTxt, previews[dmId], false);
         });
@@ -5576,38 +6085,213 @@
       box.innerHTML = html;
     }
 
+    function renderChatPinnedBanner() {
+      const banner = document.getElementById("chatPinnedBanner");
+      if (!banner) return;
+      const pinned = (chatState.messages || []).filter(m => m.pinned && !m.recalled);
+      if (pinned.length === 0) {
+        banner.classList.add("hidden");
+        return;
+      }
+      const latest = pinned[pinned.length - 1];
+      document.getElementById("chatPinnedTitle").textContent = latest.text || latest.fileName || "[Tin nhắn ghim]";
+      document.getElementById("chatPinnedSub").textContent = `Tin nhắn của ${latest.fromName} · ${latest.at || ""}`;
+      const btn = document.getElementById("chatPinnedCountBtn");
+      if (btn) btn.textContent = pinned.length > 1 ? `+${pinned.length - 1} ∨` : "Xem ∨";
+      banner.classList.remove("hidden");
+    }
+
+    function openChatPinnedListModal() {
+      const pinned = (chatState.messages || []).filter(m => m.pinned && !m.recalled).reverse();
+      document.getElementById("taskActionModalTitle").textContent = `📌 Tin nhắn đã ghim (${pinned.length})`;
+      document.getElementById("taskActionModalBody").innerHTML = pinned.length === 0
+        ? `<div class="text-slate-400 text-center p-4">Chưa có tin nhắn ghim.</div>`
+        : pinned.map(m => `
+          <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 space-y-1">
+            <div class="flex items-center justify-between text-[10.5px]">
+              <strong class="text-blue-900">${escapeHtml(m.fromName)}</strong>
+              <span class="text-slate-400">${escapeHtml(m.at || "")}</span>
+            </div>
+            <div class="text-xs text-slate-800 whitespace-pre-wrap">${escapeHtml(m.text || m.fileName || "")}</div>
+            <div class="text-right"><button type="button" onclick="chatMessageAction('${escapeHtml(m.id)}','pin');closeTaskActionModal();" class="text-[10.5px] font-bold text-rose-700 cursor-pointer">Bỏ ghim</button></div>
+          </div>`).join("");
+      const modal = document.getElementById("taskActionModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function openChatRoomInfoModal() {
+      const imgs = (chatState.messages || []).filter(m => m.type === "image" && m.mediaData && !m.recalled);
+      const files = (chatState.messages || []).filter(m => m.type === "file" && m.mediaData && !m.recalled);
+      document.getElementById("taskActionModalTitle").textContent = "☰ Thông tin & Kho Ảnh / Tệp";
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="closeTaskActionModal();startChatVideoCall();" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold cursor-pointer">📹 Gọi Video phòng này</button>
+            <button type="button" onclick="closeTaskActionModal();openChatPinnedListModal();" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 font-bold cursor-pointer">📌 Tin đã ghim</button>
+            <button type="button" onclick="closeTaskActionModal();triggerAvatarUpload('');" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 font-bold cursor-pointer">🖼️ Đổi ảnh đại diện của tôi</button>
+          </div>
+          <div>
+            <div class="font-extrabold text-slate-800 mb-1.5">🖼️ Ảnh đã gửi (${imgs.length})</div>
+            ${imgs.length === 0 ? `<div class="text-slate-400 text-[11px]">Chưa có ảnh nào.</div>` : `<div class="grid grid-cols-3 gap-1.5">${imgs.slice(-9).reverse().map(im => `<img src="${im.mediaData}" onclick="openChatImageLightbox('${im.id}')" class="w-full h-20 object-cover rounded-lg border cursor-pointer" />`).join("")}</div>`}
+          </div>
+          <div>
+            <div class="font-extrabold text-slate-800 mb-1.5">📎 Tệp tin đã gửi (${files.length})</div>
+            ${files.length === 0 ? `<div class="text-slate-400 text-[11px]">Chưa có tệp nào.</div>` : `<div class="space-y-1">${files.slice(-10).reverse().map(f => `<a href="${f.mediaData}" download="${escapeHtml(f.fileName || 'file')}" class="block p-2 rounded-lg bg-slate-50 border border-slate-200 text-blue-700 font-bold hover:bg-blue-50">📄 ${escapeHtml(f.fileName || "Tệp đính kèm")} <span class="text-[10px] text-slate-400">(${escapeHtml(f.fileSize || "")})</span></a>`).join("")}</div>`}
+          </div>
+        </div>`;
+      const modal = document.getElementById("taskActionModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function expandChatMsg(id) {
+      chatState.expandedMsgIds[id] = true;
+      renderChatMessages(false);
+    }
+
+    function openChatImageLightbox(msgId) {
+      const m = (chatState.messages || []).find(x => x.id === msgId);
+      if (!m || !m.mediaData) return;
+      document.getElementById("chatLightboxImg").src = m.mediaData;
+      const lb = document.getElementById("chatImageLightbox");
+      lb.classList.remove("hidden");
+      lb.classList.add("flex");
+    }
+
+    function closeChatImageLightbox() {
+      const lb = document.getElementById("chatImageLightbox");
+      lb.classList.add("hidden");
+      lb.classList.remove("flex");
+    }
+
     function renderChatMessages(scrollToBottom) {
+      renderChatPinnedBanner();
       const box = document.getElementById("chatMessagesBox");
       if (!box) return;
-      const msgs = chatState.messages || [];
+      const q = normVn((document.getElementById("chatInRoomSearchInput")?.value || "").trim());
+      const msgs = (chatState.messages || []).filter(m => !q || normVn(`${m.text} ${m.fileName} ${m.fromName}`).includes(q));
       if (msgs.length === 0) {
         box.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-xs text-slate-500 p-6 space-y-1">
           <div class="text-3xl">💬</div>
-          <div class="font-bold text-slate-700">Chưa có tin nhắn nào trong cuộc trò chuyện này</div>
-          <div>Hãy nhập nội dung bên dưới hoặc bấm 😊 chọn biểu tượng để bắt đầu trao đổi!</div>
+          <div class="font-bold text-slate-700">${q ? "Không tìm thấy tin nhắn khớp từ khóa" : "Chưa có tin nhắn nào trong cuộc trò chuyện này"}</div>
+          <div>Gửi tin nhắn, hình ảnh 🖼️, tệp PDF 📎, ghi âm thoại 🎙️ hoặc gọi Video 📹 ngay!</div>
         </div>`;
         return;
       }
-      const nearBottom = scrollToBottom || (box.scrollHeight - box.scrollTop - box.clientHeight < 120);
+
+      const contactMap = {};
+      (chatState.contacts || []).forEach(c => { contactMap[c.username] = c; });
+      const nearBottom = scrollToBottom || (box.scrollHeight - box.scrollTop - box.clientHeight < 140);
+
       box.innerHTML = msgs.map(m => {
         const mine = m.from === chatState.myUsername;
+        const senderContact = contactMap[m.from];
+        const senderAv = (senderContact && senderContact.avatar) || cachedAvatarsMap[m.from] || "";
         const posLbl = TASK_POS_LABELS[m.fromPos] || "";
+
+        // Reply quote
+        const replyHtml = (m.replyTo && !m.recalled)
+          ? `<div class="mb-1.5 pl-2 border-l-2 border-blue-500 bg-black/5 rounded-r-md py-1 pr-2 text-[10.5px]">
+               <div class="font-extrabold text-blue-800">${escapeHtml(m.replyTo.fromName || "")}</div>
+               <div class="text-slate-600 truncate">${escapeHtml(m.replyTo.text || "")}</div>
+             </div>`
+          : "";
+
+        // Body content by message type
+        let bodyHtml = "";
+        if (m.recalled) {
+          bodyHtml = `<div class="text-xs italic text-slate-400">Tin nhắn đã được thu hồi</div>`;
+        } else if (m.type === "sticker") {
+          bodyHtml = `<div class="text-center py-1 px-2"><div class="text-4xl leading-none">${escapeHtml(m.text.split("|")[0] || "👍")}</div><div class="text-xs font-extrabold text-blue-900 mt-1">${escapeHtml(m.text.split("|")[1] || "")}</div></div>`;
+        } else if (m.type === "image" && m.mediaData) {
+          bodyHtml = `
+            <img src="${m.mediaData}" onclick="openChatImageLightbox('${escapeHtml(m.id)}')" alt="Ảnh gửi" class="max-w-[240px] sm:max-w-[300px] max-h-72 rounded-xl object-cover cursor-pointer border border-slate-200" />
+            ${m.text ? `<div class="text-xs text-slate-900 mt-1.5 whitespace-pre-wrap">${escapeHtml(m.text)}</div>` : ""}`;
+        } else if (m.type === "audio" && m.mediaData) {
+          bodyHtml = `
+            <div class="space-y-1">
+              <div class="text-[11px] font-bold text-blue-900">🎙️ Tin nhắn thoại ${m.durationSec ? "(" + m.durationSec + "s)" : ""}</div>
+              <audio controls src="${m.mediaData}" class="h-9 max-w-[230px] sm:max-w-[270px]"></audio>
+            </div>`;
+        } else if (m.type === "file" && m.mediaData) {
+          const ext = String(m.fileName || "").split(".").pop().toUpperCase().slice(0, 4) || "FILE";
+          const extBg = ext === "PDF" ? "bg-rose-500" : (ext.startsWith("XLS") ? "bg-emerald-600" : (ext.startsWith("DOC") ? "bg-blue-600" : "bg-slate-600"));
+          bodyHtml = `
+            <a href="${m.mediaData}" download="${escapeHtml(m.fileName || "tep_dinh_kem")}" class="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200 hover:bg-sky-50 transition no-underline">
+              <div class="w-10 h-11 rounded-lg ${extBg} text-white text-[10px] font-extrabold flex items-center justify-center flex-shrink-0 shadow-xs">${escapeHtml(ext)}</div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(m.fileName || "Tệp đính kèm")}</div>
+                <div class="text-[10.5px] text-slate-500">${escapeHtml(ext)} · ${escapeHtml(m.fileSize || "")} · Bấm để tải</div>
+              </div>
+            </a>`;
+        } else if (m.type === "video_call" && m.callUrl) {
+          bodyHtml = `
+            <div class="p-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 text-white space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">📹</span>
+                <div>
+                  <div class="text-xs font-extrabold">Cuộc gọi Video HTNV</div>
+                  <div class="text-[10.5px] text-sky-100">${escapeHtml(m.text || "Mời tham gia họp Video trực tuyến")}</div>
+                </div>
+              </div>
+              <a href="${escapeHtml(m.callUrl)}" target="_blank" rel="noopener" class="block text-center py-1.5 px-3 rounded-lg bg-white text-blue-700 font-extrabold text-xs no-underline shadow-xs">📞 Tham gia ngay</a>
+            </div>`;
+        } else {
+          const rawTxt = String(m.text || "");
+          const isLong = rawTxt.length > 360 && !chatState.expandedMsgIds[m.id];
+          const displayTxt = isLong ? rawTxt.slice(0, 340) + "..." : rawTxt;
+          bodyHtml = `<div class="text-xs sm:text-[13.5px] text-slate-900 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(displayTxt)}${isLong ? ` <button type="button" onclick="expandChatMsg('${escapeHtml(m.id)}')" class="text-blue-600 font-extrabold cursor-pointer">Xem thêm</button>` : ""}</div>`;
+        }
+
+        // Reactions chips
+        const reacts = m.reactions && typeof m.reactions === "object" ? Object.entries(m.reactions) : [];
+        const reactHtml = reacts.length > 0
+          ? `<div class="flex flex-wrap gap-1 mt-1">${reacts.map(([em, users]) => `<button type="button" onclick="chatMessageAction('${escapeHtml(m.id)}','react','${em}')" class="px-1.5 py-0.5 rounded-full bg-white border border-slate-200 shadow-xs text-[10.5px] font-bold cursor-pointer">${em} ${Array.isArray(users) ? users.length : 1}</button>`).join("")}</div>`
+          : "";
+
+        // Mini action bar (Zalo heart, reply, pin, recall)
+        const actionsHtml = !m.recalled ? `
+          <div class="flex items-center gap-1 mt-1 text-[10px] text-slate-400">
+            <button type="button" onclick="chatMessageAction('${escapeHtml(m.id)}','react','❤️')" class="px-1.5 py-0.5 rounded-full hover:bg-white/80 cursor-pointer" title="Thả tim">♡</button>
+            <button type="button" onclick="chatMessageAction('${escapeHtml(m.id)}','react','👍')" class="px-1.5 py-0.5 rounded-full hover:bg-white/80 cursor-pointer" title="Thích">👍</button>
+            <button type="button" onclick="setChatReply('${escapeHtml(m.id)}')" class="px-1.5 py-0.5 rounded-full hover:bg-white/80 cursor-pointer" title="Trả lời">↩</button>
+            <button type="button" onclick="chatMessageAction('${escapeHtml(m.id)}','pin')" class="px-1.5 py-0.5 rounded-full hover:bg-white/80 cursor-pointer ${m.pinned ? 'text-blue-600 font-bold' : ''}" title="Ghim tin nhắn">📌</button>
+            ${(mine || isRootAdminUser()) ? `<button type="button" onclick="chatMessageAction('${escapeHtml(m.id)}','recall')" class="px-1.5 py-0.5 rounded-full hover:bg-rose-100 hover:text-rose-700 cursor-pointer" title="Thu hồi">🗑️</button>` : ""}
+          </div>` : "";
+
         if (mine) {
           return `
-            <div class="flex justify-end">
-              <div class="max-w-[82%] sm:max-w-[70%] rounded-2xl rounded-tr-sm bg-[#d5f1ff] border border-sky-200 px-3 py-2 shadow-xs">
-                <div class="text-xs sm:text-[13px] text-slate-900 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</div>
-                <div class="text-[9.5px] text-sky-800/70 text-right mt-1">${escapeHtml(m.at || "")} ✓</div>
+            <div class="flex flex-col items-end">
+              <div class="max-w-[84%] sm:max-w-[70%] rounded-2xl rounded-tr-sm bg-[#e5f3ff] border border-sky-200 px-3 py-2 shadow-xs">
+                ${replyHtml}
+                ${bodyHtml}
+                <div class="flex items-center justify-end gap-1.5 mt-1">
+                  ${m.pinned ? `<span class="text-[9.5px] text-blue-600 font-bold">📌</span>` : ""}
+                  <span class="text-[9.5px] text-slate-500">${escapeHtml(m.at || "")} ✓</span>
+                </div>
               </div>
+              ${reactHtml}
+              ${actionsHtml}
             </div>`;
         }
+
+        const avHtml = getAvatarHtml(senderAv, m.fromName, "w-8 h-8", "bg-emerald-700", senderContact ? !!senderContact.online : undefined);
         return `
           <div class="flex items-start gap-2">
-            <div class="w-8 h-8 rounded-full bg-emerald-700 text-white text-[10px] font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">${escapeHtml(getInitials(m.fromName))}</div>
-            <div class="max-w-[82%] sm:max-w-[70%] rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-3 py-2 shadow-xs">
-              <div class="text-[10.5px] font-extrabold text-emerald-900 mb-0.5">${escapeHtml(m.fromName)} <span class="font-semibold text-slate-400">· ${escapeHtml(posLbl)} · PGD ${escapeHtml(m.fromUnit || "")}</span></div>
-              <div class="text-xs sm:text-[13px] text-slate-900 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</div>
-              <div class="text-[9.5px] text-slate-400 mt-1">${escapeHtml(m.at || "")}</div>
+            ${avHtml}
+            <div class="flex flex-col items-start max-w-[84%] sm:max-w-[70%]">
+              <div class="rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-3 py-2 shadow-xs w-full">
+                <div class="text-[10.5px] font-extrabold text-emerald-700 mb-0.5">${escapeHtml(m.fromName)} <span class="font-semibold text-slate-400">· ${escapeHtml(posLbl)} · ${escapeHtml(m.fromUnit || "")}</span></div>
+                ${replyHtml}
+                ${bodyHtml}
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <span class="text-[9.5px] text-slate-400">${escapeHtml(m.at || "")}</span>
+                  ${m.pinned ? `<span class="text-[9.5px] text-blue-600 font-bold">📌 Đã ghim</span>` : ""}
+                </div>
+              </div>
+              ${reactHtml}
+              ${actionsHtml}
             </div>
           </div>`;
       }).join("");
@@ -5632,9 +6316,14 @@
           chatState.myUsername = res.myUsername || chatState.myUsername;
           chatState.myFullname = res.myFullname || chatState.myFullname;
           chatState.contacts = Array.isArray(res.contacts) ? res.contacts : [];
+          chatState.contacts.forEach(c => { if (c.avatar) cachedAvatarsMap[c.username] = c.avatar; });
+          if (res.myAvatar && sessionState && sessionState.user) {
+            sessionState.user.avatar = res.myAvatar;
+            cachedAvatarsMap[chatState.myUsername] = res.myAvatar;
+            renderMyAvatarButtons();
+          }
           chatState.roomPreviews = res.roomPreviews || {};
-          const prevCount = chatState.messages.length;
-          const prevLastId = prevCount > 0 ? chatState.messages[prevCount - 1].id : "";
+          const prevLastId = chatState.messages.length > 0 ? chatState.messages[chatState.messages.length - 1].id : "";
           chatState.messages = Array.isArray(res.messages) ? res.messages : [];
           const newLastId = chatState.messages.length > 0 ? chatState.messages[chatState.messages.length - 1].id : "";
           renderChatSidebar();
@@ -5648,6 +6337,70 @@
             box.innerHTML = `<div class="p-6 text-center text-xs text-rose-700 font-semibold">⚠️ Chưa kết nối được máy chủ Tin nhắn (Hãy dán &amp; Deploy phiên bản mới của <strong>Code.gs</strong> lên Apps Script).</div>`;
           }
         }
+      }
+    }
+
+    async function chatMessageAction(msgId, act, emoji) {
+      if (act === "recall" && !window.confirm("Bạn muốn thu hồi tin nhắn này?")) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "chat_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          room: chatState.activeRoom,
+          mid: msgId,
+          act,
+          emoji: emoji || ""
+        }, 12000);
+        if (res && res.status === "ok" && Array.isArray(res.messages)) {
+          chatState.messages = res.messages;
+          renderChatMessages(false);
+        } else if (res && res.message) {
+          showToast(res.message);
+        }
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    async function sendChatSticker(idx) {
+      const st = CHAT_STICKERS[idx];
+      if (!st) return;
+      toggleChatEmojiTray(false);
+      await sendSimpleChatPayload("sticker", `${st.icon}|${st.label}`, "");
+    }
+
+    async function startChatVideoCall() {
+      const room = chatState.activeRoom || "pgd_006310";
+      const safeRoom = "HTNV-VBSP-DB-" + room.replace(/[^a-z0-9]/gi, "").toUpperCase();
+      const callUrl = "https://meet.jit.si/" + safeRoom;
+      window.open(callUrl, "_blank", "noopener");
+      await sendSimpleChatPayload("video_call", `${chatState.myFullname} đã bắt đầu cuộc gọi Video nhóm / 1-1. Bấm Tham gia ngay!`, callUrl);
+    }
+
+    async function sendSimpleChatPayload(mtype, text, callUrl) {
+      const unit = activeUnitCode || "006310";
+      const room = chatState.activeRoom || ("pgd_" + unit.toLowerCase());
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "chat_send",
+          tk: sessionState.token,
+          unit,
+          room,
+          mtype: mtype || "text",
+          text,
+          callUrl: callUrl || "",
+          reply: chatState.replyTo ? JSON.stringify(chatState.replyTo) : "",
+          dev: (typeof getShortDeviceLabel === "function" ? getShortDeviceLabel() : "")
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi được tin nhắn.");
+        clearChatReply();
+        if (Array.isArray(res.messages)) {
+          chatState.messages = res.messages;
+          if (res.message) chatState.roomPreviews[room] = res.message;
+          renderChatSidebar();
+          renderChatMessages(true);
+        }
+      } catch (err) {
+        showToast("❌ " + err.message + " (Nhớ Deploy lại Code.gs mới)");
       }
     }
 
@@ -5665,35 +6418,176 @@
       const btn = document.getElementById("chatSendBtn");
       const text = (inp && inp.value || "").trim();
       if (!text) return;
-      const unit = activeUnitCode || "006310";
-      const room = chatState.activeRoom || ("pgd_" + unit.toLowerCase());
       chatState.sending = true;
       if (btn) btn.disabled = true;
       try {
-        const res = await jsonpCall(getApiUrl(), {
-          api: "chat_send",
-          tk: sessionState.token,
-          unit,
-          room,
-          text,
-          dev: (typeof getShortDeviceLabel === "function" ? getShortDeviceLabel() : "")
-        }, 12000);
-        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi được tin nhắn.");
+        await sendSimpleChatPayload("text", text, "");
         if (inp) inp.value = "";
         toggleChatEmojiTray(false);
-        if (Array.isArray(res.messages)) {
-          chatState.messages = res.messages;
-          if (res.message) chatState.roomPreviews[room] = res.message;
-          renderChatSidebar();
-          renderChatMessages(true);
-        } else {
-          syncChatNow(true);
-        }
-      } catch (err) {
-        showToast("❌ " + err.message + " (Nhớ Deploy lại Code.gs mới)");
       } finally {
         chatState.sending = false;
         if (btn) btn.disabled = false;
+      }
+    }
+
+    async function handleChatImageSelected(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      ev.target.value = "";
+      try {
+        showToast("⏳ Đang nén và gửi hình ảnh...");
+        const dataUri = await compressImageToDataUrl(file, 960, 0.78);
+        const caption = (document.getElementById("chatMessageInput")?.value || "").trim();
+        const res = await postToGasApi({
+          action: "chatSendMedia",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          room: chatState.activeRoom,
+          mtype: "image",
+          text: caption,
+          mediaData: dataUri,
+          fileName: file.name,
+          mimeType: "image/jpeg",
+          replyTo: chatState.replyTo
+        });
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi được ảnh.");
+        if (caption) document.getElementById("chatMessageInput").value = "";
+        clearChatReply();
+        if (Array.isArray(res.messages)) {
+          chatState.messages = res.messages;
+          renderChatMessages(true);
+        }
+        syncChatNow(true);
+      } catch (err) {
+        showToast("❌ " + err.message);
+      }
+    }
+
+    async function handleChatFileSelected(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      ev.target.value = "";
+      if (file.size > 700 * 1024) {
+        showToast("⚠️ Tệp quá lớn (tối đa 700 KB để gửi trực tiếp qua Apps Script). Với tệp lớn hơn, hãy gửi link Google Drive!");
+        return;
+      }
+      try {
+        showToast("⏳ Đang tải tệp " + file.name + "...");
+        const dataUri = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error("Không đọc được tệp."));
+          r.readAsDataURL(file);
+        });
+        const sizeStr = file.size >= 1024 * 1024 ? (file.size / 1048576).toFixed(1) + " MB" : Math.round(file.size / 1024) + " KB";
+        const res = await postToGasApi({
+          action: "chatSendMedia",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          room: chatState.activeRoom,
+          mtype: "file",
+          text: "",
+          mediaData: dataUri,
+          fileName: file.name,
+          fileSize: sizeStr,
+          mimeType: file.type || "application/octet-stream",
+          replyTo: chatState.replyTo
+        });
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi được tệp.");
+        clearChatReply();
+        if (Array.isArray(res.messages)) {
+          chatState.messages = res.messages;
+          renderChatMessages(true);
+        }
+        syncChatNow(true);
+      } catch (err) {
+        showToast("❌ " + err.message);
+      }
+    }
+
+    async function toggleVoiceRecording() {
+      if (chatState.mediaRecorder && chatState.mediaRecorder.state === "recording") {
+        stopAndSendVoiceRecording();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("⚠️ Trình duyệt không hỗ trợ ghi âm micro (hãy mở qua HTTPS).");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        chatState.voiceChunks = [];
+        chatState.voiceSeconds = 0;
+        chatState.voiceCancelled = false;
+        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chatState.voiceChunks.push(e.data); };
+        rec.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          if (chatState.voiceTimer) { clearInterval(chatState.voiceTimer); chatState.voiceTimer = null; }
+          document.getElementById("chatVoiceBar")?.classList.add("hidden");
+          if (chatState.voiceCancelled || chatState.voiceChunks.length === 0) return;
+          const blob = new Blob(chatState.voiceChunks, { type: mime || "audio/webm" });
+          if (blob.size > 700 * 1024) {
+            showToast("⚠️ Đoạn ghi âm quá dài (> 700 KB), vui lòng ghi ngắn hơn 45 giây.");
+            return;
+          }
+          try {
+            showToast("⏳ Đang gửi tin nhắn thoại...");
+            const dataUri = await new Promise((resolve, reject) => {
+              const fr = new FileReader();
+              fr.onload = () => resolve(fr.result);
+              fr.onerror = () => reject(new Error("Lỗi đọc âm thanh."));
+              fr.readAsDataURL(blob);
+            });
+            const res = await postToGasApi({
+              action: "chatSendMedia",
+              tk: sessionState.token,
+              unit: activeUnitCode || "006310",
+              room: chatState.activeRoom,
+              mtype: "audio",
+              text: "",
+              mediaData: dataUri,
+              mimeType: blob.type,
+              durationSec: chatState.voiceSeconds,
+              replyTo: chatState.replyTo
+            });
+            if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi được thoại.");
+            clearChatReply();
+            if (Array.isArray(res.messages)) {
+              chatState.messages = res.messages;
+              renderChatMessages(true);
+            }
+            syncChatNow(true);
+          } catch (err) { showToast("❌ " + err.message); }
+        };
+        chatState.mediaRecorder = rec;
+        rec.start();
+        document.getElementById("chatVoiceBar")?.classList.remove("hidden");
+        document.getElementById("chatVoiceTimer").textContent = "Đang ghi âm 00:00...";
+        chatState.voiceTimer = setInterval(() => {
+          chatState.voiceSeconds++;
+          const mm = String(Math.floor(chatState.voiceSeconds / 60)).padStart(2, "0");
+          const ss = String(chatState.voiceSeconds % 60).padStart(2, "0");
+          document.getElementById("chatVoiceTimer").textContent = `Đang ghi âm ${mm}:${ss}...`;
+          if (chatState.voiceSeconds >= 45) stopAndSendVoiceRecording();
+        }, 1000);
+      } catch (err) {
+        showToast("❌ Không mở được micro: " + err.message);
+      }
+    }
+
+    function stopAndSendVoiceRecording() {
+      if (chatState.mediaRecorder && chatState.mediaRecorder.state === "recording") {
+        chatState.voiceCancelled = false;
+        chatState.mediaRecorder.stop();
+      }
+    }
+
+    function cancelVoiceRecording() {
+      if (chatState.mediaRecorder && chatState.mediaRecorder.state === "recording") {
+        chatState.voiceCancelled = true;
+        chatState.mediaRecorder.stop();
       }
     }
 
@@ -5971,7 +6865,7 @@ function getAccountsList() {
   var defaults = [
     {
       username: "admin",
-      fullname: "Quản trị viên tổng (Toàn tỉnh)",
+      fullname: "Quản trị viên toàn chi nhánh",
       role: "admin",
       position: "lanh_dao",
       unitCode: "*",
@@ -6055,6 +6949,46 @@ function verifySessionToken(token) {
 
 function isRootAdminSession(s) {
   return !!(s && String(s.username || "").trim().toLowerCase() === "admin" && s.role === "admin");
+}
+
+function readDriveJsonHelper(fname, fallbackVal) {
+  try {
+    var folder = getOrCreatePrivateFolder();
+    var it = folder.getFilesByName(fname);
+    if (!it.hasNext()) return fallbackVal;
+    return JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) || fallbackVal;
+  } catch (e) {
+    return fallbackVal;
+  }
+}
+
+function writeDriveJsonHelper(fname, dataObj) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var folder = getOrCreatePrivateFolder();
+    var it = folder.getFilesByName(fname);
+    var txt = JSON.stringify(dataObj);
+    if (it.hasNext()) it.next().setContent(txt);
+    else folder.createFile(fname, txt, MimeType.PLAIN_TEXT);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getAvatarsMap() {
+  return readDriveJsonHelper("htnv_avatars.json", {});
+}
+
+function saveAvatarForUsername(uname, dataUri) {
+  var key = String(uname || "").trim().toLowerCase();
+  if (!key) return "";
+  var map = getAvatarsMap();
+  if (!map || typeof map !== "object") map = {};
+  if (!dataUri) delete map[key];
+  else map[key] = String(dataUri).substring(0, 65000);
+  writeDriveJsonHelper("htnv_avatars.json", map);
+  return map[key] || "";
 }
 
 function getOrCreatePrivateFolder() {
@@ -6458,9 +7392,10 @@ function doGet(e) {
     if (!sMeta) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
     recordUserActivity(sMeta, p.dev || "", false);
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
+    var avatarsM = getAvatarsMap();
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode, avatar: avatarsM[String(sMeta.username || "").toLowerCase()] || "" },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -6499,9 +7434,11 @@ function doGet(e) {
     if (!isRootAdminSession(sList)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xem và quản trị tài khoản." }, cb);
     }
+    var avatarsList = getAvatarsMap();
     var list = getAccountsList()
       .filter(function(a) { return sList.unitCode === "*" || a.unitCode === sList.unitCode; })
       .map(function(a) {
+        var uk = String(a.username || "").trim().toLowerCase();
         return {
           username: a.username,
           fullname: a.fullname,
@@ -6511,6 +7448,7 @@ function doGet(e) {
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
           email: a.email || "",
           phone: a.phone || "",
+          avatar: avatarsList[uk] || "",
           active: a.active !== false
         };
       });
@@ -7118,10 +8056,12 @@ function doGet(e) {
     };
 
     if (p.api === "report4336_get") {
+      var mergersList = readDriveJsonHelper("htnv_report4336_mergers_" + rUnit + ".json", []);
       return outputJsonOrJsonp({
         status: "ok",
         unitCode: rUnit,
-        records: readReport4336Map()
+        records: readReport4336Map(),
+        mergers: Array.isArray(mergersList) ? mergersList : []
       }, cb);
     }
 
@@ -7187,10 +8127,45 @@ function doGet(e) {
     }
   }
 
+  if (p.api === "report4336_all_units") {
+    var sAll = verifySessionToken(p.tk);
+    if (!sAll) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var branchList = getBranchUnitsList();
+    var idxUnits = getUnitsIndexObj();
+    var unitMap = {};
+    branchList.forEach(function(b) { unitMap[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
+    Object.keys(idxUnits).forEach(function(k) { if (!unitMap[k]) unitMap[k] = (idxUnits[k] && idxUnits[k].unitName) || ("PGD " + k); });
+    var summaries = [];
+    Object.keys(unitMap).sort().forEach(function(uc) {
+      var recMap = readDriveJsonHelper("htnv_report4336_" + uc + ".json", {});
+      var mArr = readDriveJsonHelper("htnv_report4336_mergers_" + uc + ".json", []);
+      var keys = Object.keys(recMap || {});
+      var mergedCnt = 0, consCnt = 0, fullCnt = 0;
+      keys.forEach(function(gk) {
+        var r = recMap[gk] || {};
+        if (r.status === "sap_nhap") mergedCnt++;
+        if (r.status === "kien_toan") consCnt++;
+        var d = r.docs || {};
+        if (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]) fullCnt++;
+      });
+      var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
+      summaries.push({
+        unitCode: uc,
+        unitName: unitMap[uc],
+        trackedCount: keys.length,
+        mergedCount: Math.max(mergedCnt, subMergeCnt),
+        subreportMergersCount: subMergeCnt,
+        consolidatedCount: consCnt,
+        fullDocsCount: fullCnt
+      });
+    });
+    return outputJsonOrJsonp({ status: "ok", summaries: summaries }, cb);
+  }
+
   // =========================================================================
-  // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE)
+  // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
-  if (p.api === "chat_sync" || p.api === "chat_send") {
+  if (p.api === "chat_sync" || p.api === "chat_send" || p.api === "chat_action") {
     var sChat = verifySessionToken(p.tk);
     if (!sChat) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
     var cUnit = resolveAuthorizedUnit(sChat, p.unit || "");
@@ -7199,27 +8174,8 @@ function doGet(e) {
     var myPosC = normalizePosition(sChat.position, sChat.username, sChat.role);
     recordUserActivity(sChat, p.dev || "", false);
 
-    var readJsonDriveFile = function(fname, fallbackVal) {
-      try {
-        var folder = getOrCreatePrivateFolder();
-        var it = folder.getFilesByName(fname);
-        if (!it.hasNext()) return fallbackVal;
-        return JSON.parse(it.next().getBlob().getDataAsString("UTF-8")) || fallbackVal;
-      } catch (eR) { return fallbackVal; }
-    };
-    var writeJsonDriveFile = function(fname, dataObj) {
-      var lock = LockService.getScriptLock();
-      lock.waitLock(15000);
-      try {
-        var folder = getOrCreatePrivateFolder();
-        var it = folder.getFilesByName(fname);
-        var txt = JSON.stringify(dataObj);
-        if (it.hasNext()) it.next().setContent(txt);
-        else folder.createFile(fname, txt, MimeType.PLAIN_TEXT);
-      } finally {
-        lock.releaseLock();
-      }
-    };
+    var readJsonDriveFile = readDriveJsonHelper;
+    var writeJsonDriveFile = writeDriveJsonHelper;
     var sanitizeRoom = function(rawRoom) {
       var r = String(rawRoom || "").trim().toLowerCase();
       if (r === "branch_all") return "branch_all";
@@ -7233,54 +8189,100 @@ function doGet(e) {
       }
       return "pgd_" + cUnit.toLowerCase();
     };
-    var readRoomMsgs = function(roomId) {
-      if (roomId === "branch_all") return readJsonDriveFile("htnv_chat_branch_all.json", []);
-      if (roomId.indexOf("pgd_") === 0) return readJsonDriveFile("htnv_chat_" + roomId + ".json", []);
+    var loadRoomArr = function(rId) {
+      if (rId === "branch_all") return readJsonDriveFile("htnv_chat_branch_all.json", []);
+      if (rId.indexOf("pgd_") === 0) return readJsonDriveFile("htnv_chat_" + rId + ".json", []);
       var dms = readJsonDriveFile("htnv_chat_dms.json", {});
-      return Array.isArray(dms[roomId]) ? dms[roomId] : [];
+      return (dms && Array.isArray(dms[rId])) ? dms[rId] : [];
+    };
+    var saveRoomArr = function(rId, arr) {
+      if (rId === "branch_all") {
+        writeJsonDriveFile("htnv_chat_branch_all.json", arr.slice(-150));
+      } else if (rId.indexOf("pgd_") === 0) {
+        writeJsonDriveFile("htnv_chat_" + rId + ".json", arr.slice(-150));
+      } else {
+        var dms = readJsonDriveFile("htnv_chat_dms.json", {});
+        if (!dms || typeof dms !== "object") dms = {};
+        dms[rId] = arr.slice(-120);
+        writeJsonDriveFile("htnv_chat_dms.json", dms);
+      }
     };
 
     var roomId = sanitizeRoom(p.room || ("pgd_" + cUnit.toLowerCase()));
 
     if (p.api === "chat_send") {
       var msgText = String(p.text || "").trim();
-      if (!msgText) return outputJsonOrJsonp({ status: "error", message: "Tin nhắn trống." }, cb);
-      if (msgText.length > 1500) msgText = msgText.substring(0, 1500);
+      var msgType = String(p.mtype || "text").trim();
+      var callUrl = String(p.callUrl || "").trim();
+      var replyObj = null;
+      if (p.reply) {
+        try { replyObj = JSON.parse(String(p.reply)); } catch (eRep) { replyObj = null; }
+      }
+      if (!msgText && !callUrl) return outputJsonOrJsonp({ status: "error", message: "Tin nhắn trống." }, cb);
+      if (msgText.length > 2500) msgText = msgText.substring(0, 2500);
       var nowMsC = Date.now();
       var atStr = Utilities.formatDate(new Date(nowMsC), "Asia/Ho_Chi_Minh", "HH:mm dd/MM");
       var newMsg = {
         id: "M_" + nowMsC.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+        type: msgType,
         from: myU,
         fromName: sChat.fullname || sChat.username,
         fromPos: myPosC,
         fromUnit: sChat.unitCode || cUnit,
         text: msgText,
+        callUrl: callUrl,
+        replyTo: replyObj,
+        reactions: {},
+        pinned: false,
         at: atStr,
         ts: nowMsC
       };
-      if (roomId === "branch_all" || roomId.indexOf("pgd_") === 0) {
-        var fName = roomId === "branch_all" ? "htnv_chat_branch_all.json" : ("htnv_chat_" + roomId + ".json");
-        var arrC = readJsonDriveFile(fName, []);
-        if (!Array.isArray(arrC)) arrC = [];
-        arrC.push(newMsg);
-        if (arrC.length > 150) arrC = arrC.slice(arrC.length - 150);
-        writeJsonDriveFile(fName, arrC);
-        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: arrC.slice(-80) }, cb);
-      } else {
-        var dmsMap = readJsonDriveFile("htnv_chat_dms.json", {});
-        if (!dmsMap || typeof dmsMap !== "object") dmsMap = {};
-        var dmArr = Array.isArray(dmsMap[roomId]) ? dmsMap[roomId] : [];
-        dmArr.push(newMsg);
-        if (dmArr.length > 120) dmArr = dmArr.slice(dmArr.length - 120);
-        dmsMap[roomId] = dmArr;
-        writeJsonDriveFile("htnv_chat_dms.json", dmsMap);
-        return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: dmArr.slice(-80) }, cb);
+      var arrS = loadRoomArr(roomId);
+      arrS.push(newMsg);
+      saveRoomArr(roomId, arrS);
+      return outputJsonOrJsonp({ status: "ok", room: roomId, message: newMsg, messages: arrS.slice(-80) }, cb);
+    }
+
+    if (p.api === "chat_action") {
+      var targetId = String(p.mid || "").trim();
+      var actType = String(p.act || "").trim();
+      var emoji = String(p.emoji || "❤️").trim();
+      var arrA = loadRoomArr(roomId);
+      var foundA = -1;
+      for (var ci = 0; ci < arrA.length; ci++) {
+        if (arrA[ci].id === targetId) { foundA = ci; break; }
       }
+      if (foundA < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy tin nhắn." }, cb);
+      var mObj = arrA[foundA];
+      if (actType === "react") {
+        if (!mObj.reactions || typeof mObj.reactions !== "object") mObj.reactions = {};
+        if (!Array.isArray(mObj.reactions[emoji])) mObj.reactions[emoji] = [];
+        var rIdx = mObj.reactions[emoji].indexOf(myU);
+        if (rIdx >= 0) mObj.reactions[emoji].splice(rIdx, 1);
+        else mObj.reactions[emoji].push(myU);
+        if (mObj.reactions[emoji].length === 0) delete mObj.reactions[emoji];
+      } else if (actType === "pin") {
+        mObj.pinned = !mObj.pinned;
+      } else if (actType === "recall") {
+        if (mObj.from !== myU && !isRootAdminSession(sChat)) {
+          return outputJsonOrJsonp({ status: "error", message: "Chỉ người gửi mới được thu hồi tin nhắn này." }, cb);
+        }
+        mObj.recalled = true;
+        mObj.text = "Tin nhắn đã được thu hồi";
+        mObj.mediaData = "";
+        mObj.fileName = "";
+        mObj.callUrl = "";
+        mObj.pinned = false;
+      }
+      arrA[foundA] = mObj;
+      saveRoomArr(roomId, arrA);
+      return outputJsonOrJsonp({ status: "ok", room: roomId, messages: arrA.slice(-80) }, cb);
     }
 
     // chat_sync
     var nowMsS = Date.now();
     var actObj = getUserActivityObj();
+    var avatarsC = getAvatarsMap();
     var allAccsC = getAccountsList().filter(function(a) { return a.active !== false; });
     var contacts = allAccsC.map(function(a) {
       var uKey = String(a.username || "").trim().toLowerCase();
@@ -7292,6 +8294,7 @@ function doGet(e) {
         fullname: a.fullname || a.username,
         position: normalizePosition(a.position, a.username, a.role),
         unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+        avatar: avatarsC[uKey] || "",
         online: isOnline,
         lastSeenMs: lastMs,
         lastSeenAt: (actRec && actRec.lastSeenAt) || ""
@@ -7303,13 +8306,26 @@ function doGet(e) {
     var branchMsgs = readJsonDriveFile("htnv_chat_branch_all.json", []);
     var allDms = readJsonDriveFile("htnv_chat_dms.json", {});
     var previews = {};
-    if (Array.isArray(pgdMsgs) && pgdMsgs.length > 0) previews[pgdRoomKey] = pgdMsgs[pgdMsgs.length - 1];
-    if (Array.isArray(branchMsgs) && branchMsgs.length > 0) previews["branch_all"] = branchMsgs[branchMsgs.length - 1];
+    var mkPrev = function(arr) {
+      if (!Array.isArray(arr) || arr.length === 0) return null;
+      var last = arr[arr.length - 1];
+      return {
+        id: last.id,
+        from: last.from,
+        fromName: last.fromName,
+        type: last.type || "text",
+        text: last.text || (last.type === "image" ? "[Hình ảnh]" : (last.type === "audio" ? "[Tin nhắn thoại]" : (last.type === "file" ? ("[Tệp] " + (last.fileName || "")) : (last.type === "video_call" ? "[Cuộc gọi Video]" : "")))),
+        at: last.at,
+        ts: last.ts
+      };
+    };
+    var pPgd = mkPrev(pgdMsgs); if (pPgd) previews[pgdRoomKey] = pPgd;
+    var pBr = mkPrev(branchMsgs); if (pBr) previews["branch_all"] = pBr;
     if (allDms && typeof allDms === "object") {
       Object.keys(allDms).forEach(function(k) {
         if (k.indexOf("dm_") === 0 && (k.indexOf("_" + myU + "__") >= 0 || k.indexOf("__" + myU) === k.length - myU.length - 2)) {
-          var arr = allDms[k];
-          if (Array.isArray(arr) && arr.length > 0) previews[k] = arr[arr.length - 1];
+          var pm = mkPrev(allDms[k]);
+          if (pm) previews[k] = pm;
         }
       });
     }
@@ -7318,7 +8334,7 @@ function doGet(e) {
     if (roomId === pgdRoomKey) activeMsgs = Array.isArray(pgdMsgs) ? pgdMsgs : [];
     else if (roomId === "branch_all") activeMsgs = Array.isArray(branchMsgs) ? branchMsgs : [];
     else if (roomId.indexOf("dm_") === 0) activeMsgs = (allDms && Array.isArray(allDms[roomId])) ? allDms[roomId] : [];
-    else activeMsgs = readRoomMsgs(roomId);
+    else activeMsgs = loadRoomArr(roomId);
 
     return outputJsonOrJsonp({
       status: "ok",
@@ -7327,6 +8343,7 @@ function doGet(e) {
       myUsername: myU,
       myFullname: sChat.fullname || sChat.username,
       myPosition: myPosC,
+      myAvatar: avatarsC[myU] || "",
       contacts: contacts,
       roomPreviews: previews,
       messages: activeMsgs.slice(-80),
@@ -7346,6 +8363,85 @@ function doPost(e) {
       return outputJsonOrJsonp({ status: "error", message: "Thiếu dữ liệu gửi lên." }, "");
     }
     var payload = JSON.parse(e.postData.contents);
+
+    // ---- CÁC TÁC VỤ POST XÁC THỰC BẰNG PHIÊN ĐĂNG NHẬP (AVATAR · MEDIA CHAT · DS SÁP NHẬP 4336) ----
+    if (payload && payload.tk) {
+      var sPost = verifySessionToken(payload.tk);
+      if (!sPost) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, "");
+      var postU = String(sPost.username || "").trim().toLowerCase();
+      var postPos = normalizePosition(sPost.position, sPost.username, sPost.role);
+
+      if (payload.action === "saveAvatar") {
+        var targetAvUser = String(payload.targetUser || postU).trim().toLowerCase();
+        if (targetAvUser !== postU && !isRootAdminSession(sPost)) {
+          return outputJsonOrJsonp({ status: "error", message: "Chỉ được đổi ảnh đại diện của chính bạn (hoặc Admin)." }, "");
+        }
+        var savedAv = saveAvatarForUsername(targetAvUser, String(payload.dataUri || ""));
+        return outputJsonOrJsonp({ status: "ok", username: targetAvUser, avatar: savedAv, message: "✅ Đã cập nhật ảnh đại diện!" }, "");
+      }
+
+      if (payload.action === "saveReport4336Mergers") {
+        var mUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!mUnit || mUnit === "*") mUnit = HTNV_DEFAULT_UNIT_CODE;
+        var mArr = Array.isArray(payload.mergers) ? payload.mergers : [];
+        writeDriveJsonHelper("htnv_report4336_mergers_" + mUnit + ".json", mArr);
+        return outputJsonOrJsonp({ status: "ok", unitCode: mUnit, count: mArr.length, message: "✅ Đã lưu DS Tổ Sáp nhập (" + mArr.length + " dòng) cho PGD " + mUnit }, "");
+      }
+
+      if (payload.action === "chatSendMedia") {
+        var mUnitC = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!mUnitC || mUnitC === "*") mUnitC = HTNV_DEFAULT_UNIT_CODE;
+        var rawR = String(payload.room || ("pgd_" + mUnitC.toLowerCase())).trim().toLowerCase();
+        var rId = (rawR === "branch_all" || /^pgd_[a-z0-9_-]{2,24}$/.test(rawR)) ? rawR : ("pgd_" + mUnitC.toLowerCase());
+        if (/^dm_[a-z0-9._-]{2,32}__[a-z0-9._-]{2,32}$/.test(rawR)) {
+          var pts = rawR.slice(3).split("__");
+          if (pts.length === 2 && (pts[0] === postU || pts[1] === postU)) {
+            pts.sort();
+            rId = "dm_" + pts[0] + "__" + pts[1];
+          }
+        }
+        var nowM = Date.now();
+        var atM = Utilities.formatDate(new Date(nowM), "Asia/Ho_Chi_Minh", "HH:mm dd/MM");
+        var msgM = {
+          id: "M_" + nowM.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+          type: String(payload.mtype || "image"),
+          from: postU,
+          fromName: sPost.fullname || sPost.username,
+          fromPos: postPos,
+          fromUnit: sPost.unitCode || mUnitC,
+          text: String(payload.text || "").substring(0, 2000),
+          mediaData: String(payload.mediaData || "").substring(0, 950000),
+          fileName: String(payload.fileName || "").substring(0, 180),
+          fileSize: String(payload.fileSize || "").substring(0, 32),
+          mimeType: String(payload.mimeType || "").substring(0, 80),
+          durationSec: Number(payload.durationSec) || 0,
+          replyTo: payload.replyTo || null,
+          reactions: {},
+          pinned: false,
+          at: atM,
+          ts: nowM
+        };
+        if (rId === "branch_all" || rId.indexOf("pgd_") === 0) {
+          var fnC = rId === "branch_all" ? "htnv_chat_branch_all.json" : ("htnv_chat_" + rId + ".json");
+          var aC = readDriveJsonHelper(fnC, []);
+          if (!Array.isArray(aC)) aC = [];
+          aC.push(msgM);
+          if (aC.length > 150) aC = aC.slice(-150);
+          writeDriveJsonHelper(fnC, aC);
+          return outputJsonOrJsonp({ status: "ok", room: rId, message: msgM, messages: aC.slice(-80) }, "");
+        } else {
+          var dMap = readDriveJsonHelper("htnv_chat_dms.json", {});
+          if (!dMap || typeof dMap !== "object") dMap = {};
+          var dArr = Array.isArray(dMap[rId]) ? dMap[rId] : [];
+          dArr.push(msgM);
+          if (dArr.length > 120) dArr = dArr.slice(-120);
+          dMap[rId] = dArr;
+          writeDriveJsonHelper("htnv_chat_dms.json", dMap);
+          return outputJsonOrJsonp({ status: "ok", room: rId, message: msgM, messages: dArr.slice(-80) }, "");
+        }
+      }
+    }
+
     if (!payload || String(payload.token || "") !== HTNV_ONLINE_SYNC_TOKEN) {
       return outputJsonOrJsonp({ status: "error", message: "Sai mã bảo mật đồng bộ HTNV Online." }, "");
     }
