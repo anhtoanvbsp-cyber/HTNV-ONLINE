@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'vn.vbsp.dienbien.htnvonline'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'vn.vbsp.dienbien.htnvonline'
+        minSdk 24
+        targetSdk 34
+        versionCode 202612051
+        versionName '2026.12.05.1'
+    }
+
+    signingConfigs {
+        release {
+            def ksFile = file(System.getenv("HTNV_KEYSTORE_FILE") ?: "htnv-release.jks")
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword System.getenv("HTNV_KEYSTORE_PASS") ?: "Htnv@2026Vbsp"
+                keyAlias System.getenv("HTNV_KEY_ALIAS") ?: "htnv_online"
+                keyPassword System.getenv("HTNV_KEY_PASS") ?: "Htnv@2026Vbsp"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            def ksFile = file(System.getenv("HTNV_KEYSTORE_FILE") ?: "htnv-release.jks")
+            signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+}

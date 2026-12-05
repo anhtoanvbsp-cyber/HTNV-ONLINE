@@ -309,16 +309,11 @@
           <span id="loginOfflineCacheHint" class="text-[11px] text-emerald-700 font-semibold hidden">📦 Có bản offline trên máy</span>
         </div>
 
-        <div id="pwaInstallBanner" class="hidden pt-1">
-          <button type="button" onclick="triggerPwaInstall()"
-            class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition">
-            <span>📲</span><span id="pwaInstallBtnText">Cài App HTNV Online ra màn hình điện thoại</span>
+        <div id="pwaInstallBanner" class="pt-1">
+          <button type="button" onclick="openInstallAppModal()"
+            class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition shadow-xs">
+            <span>📲</span><span id="pwaInstallBtnText">Cài App HTNV Online (iPhone · Android · Laptop)</span>
           </button>
-          <div id="pwaIosGuide" class="hidden mt-1.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
-            <strong>📱 Cách cài lên màn hình iPhone (Safari):</strong><br/>
-            1. Bấm nút <strong>Chia sẻ (biểu tượng mũi tên lên ⬆️)</strong> ở thanh dưới màn hình.<br/>
-            2. Kéo xuống chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.
-          </div>
         </div>
 
         <div class="pt-2.5 border-t border-emerald-100 text-center text-[11px] font-bold text-emerald-800">
@@ -1537,6 +1532,66 @@
             <button id="btnFpResetSubmit" type="submit" class="px-4 py-2 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">✅ Đặt lại mật khẩu</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CÀI APP ĐA NỀN TẢNG (iPhone · Android · Laptop Windows) -->
+  <div id="installAppModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-hidden border border-emerald-200 flex flex-col">
+      <div class="poster-card-header text-white px-4 py-3 flex items-center justify-between">
+        <div class="font-extrabold text-sm">📲 Cài đặt App HTNV Online</div>
+        <button type="button" onclick="closeInstallAppModal()" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-sm flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sky-950 text-[13px]">🍎 iPhone / iPad (iOS)</span>
+            <span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">Miễn phí · Vĩnh viễn</span>
+          </div>
+          <a href="./HTNV_Online_iOS.mobileconfig" download="HTNV_Online_iOS.mobileconfig"
+            class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold flex items-center justify-center gap-1.5 transition">
+            📥 Cài App iPhone 1 chạm (.mobileconfig)
+          </a>
+          <div class="text-[11px] text-sky-950/90 leading-relaxed bg-white/80 rounded-xl p-2 border border-sky-100">
+            <strong>Hướng dẫn sau khi bấm tải:</strong><br/>
+            1. Chọn <strong>Cho phép (Allow)</strong> tải hồ sơ cấu hình.<br/>
+            2. Mở ứng dụng <strong>Cài đặt (Settings)</strong> trên iPhone → chọn <strong>Đã tải về hồ sơ</strong> → bấm <strong>Cài đặt</strong>.<br/>
+            <span class="text-slate-500">Hoặc trên Safari bấm nút <strong>Chia sẻ (⬆️) → Thêm vào MH chính</strong>.</span>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-emerald-950 text-[13px]">🤖 Điện thoại Android</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">File APK / PWA</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <a href="https://github.com/anhtoanvbsp-cyber/HTNV-ONLINE/releases/download/apk-latest/HTNV_Online.apk" target="_blank" rel="noopener"
+              class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-center transition">
+              📥 Tải file HTNV_Online.apk
+            </a>
+            <button type="button" onclick="triggerPwaInstall()"
+              class="py-2 px-3 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-400 text-emerald-900 font-extrabold cursor-pointer transition">
+              ⚡ Cài nhanh từ Chrome
+            </button>
+          </div>
+          <div class="text-[11px] text-emerald-950/85">Tải xong bấm mở file <strong>HTNV_Online.apk</strong> để cài (nếu máy hỏi, bật <em>Cho phép cài ứng dụng từ nguồn này</em>).</div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-amber-950 text-[13px]">💻 Laptop Windows</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold">HTNV_Online.exe</span>
+          </div>
+          <div class="text-[11px] text-amber-950/90 leading-relaxed">
+            Chạy trực tiếp file <strong>HTNV_Online.exe</strong> trong thư mục chia sẻ <code class="px-1 py-0.5 rounded bg-white border border-amber-200 font-mono">Z:\HTNV_Release\HTNV_Online.exe</code> (không cần cài đặt, tự cập nhật theo bản online mới nhất).
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button type="button" onclick="closeInstallAppModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold cursor-pointer">Đóng</button>
+        </div>
       </div>
     </div>
   </div>
@@ -6747,9 +6802,10 @@
     // ==================== PWA INSTALL (IPHONE & ANDROID) ====================
     let deferredPwaPrompt = null;
     (function initPwaSupport() {
-      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
-      const isAndroid = /android/i.test(navigator.userAgent || "");
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches
+        || window.navigator.standalone === true
+        || Boolean(window.HtnvAndroid)
+        || Boolean(window.chrome && window.chrome.webview);
       const isGithubOrHttps = location.protocol === "https:" && !location.hostname.includes("googleusercontent.com");
 
       if ("serviceWorker" in navigator && isGithubOrHttps) {
@@ -6759,38 +6815,41 @@
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
         deferredPwaPrompt = e;
-        const banner = document.getElementById("pwaInstallBanner");
-        if (banner && !isStandalone) banner.classList.remove("hidden");
       });
 
       window.addEventListener("DOMContentLoaded", () => {
         const banner = document.getElementById("pwaInstallBanner");
-        if (!banner || isStandalone) return;
-        if ((isIos || isAndroid) && isGithubOrHttps) {
-          banner.classList.remove("hidden");
+        if (!banner) return;
+        if (isStandalone) {
+          banner.classList.add("hidden");
         }
       });
     })();
+
+    function openInstallAppModal() {
+      const m = document.getElementById("installAppModal");
+      if (m) m.classList.remove("hidden");
+    }
+
+    function closeInstallAppModal() {
+      const m = document.getElementById("installAppModal");
+      if (m) m.classList.add("hidden");
+    }
 
     async function triggerPwaInstall() {
       if (deferredPwaPrompt) {
         deferredPwaPrompt.prompt();
         const choice = await deferredPwaPrompt.userChoice;
         if (choice && choice.outcome === "accepted") {
-          document.getElementById("pwaInstallBanner").classList.add("hidden");
+          const b = document.getElementById("pwaInstallBanner");
+          if (b) b.classList.add("hidden");
+          closeInstallAppModal();
           showToast("✅ Đang cài đặt HTNV Online ra màn hình chính!");
         }
         deferredPwaPrompt = null;
         return;
       }
-      const guide = document.getElementById("pwaIosGuide");
-      if (guide) {
-        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
-        if (!isIos) {
-          guide.innerHTML = '<strong>🤖 Cách cài lên màn hình Android (Chrome):</strong><br/>1. Bấm dấu <strong>⋮ (3 chấm)</strong> ở góc trên bên phải.<br/>2. Chọn <strong>"Thêm vào màn hình chính"</strong> hoặc <strong>"Cài đặt ứng dụng"</strong>.';
-        }
-        guide.classList.toggle("hidden");
-      }
+      showToast("💡 Trên Chrome bấm dấu ⋮ (góc trên phải) → 'Cài đặt ứng dụng' hoặc tải file HTNV_Online.apk!");
     }
   </script>
 

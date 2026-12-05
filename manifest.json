@@ -1,23 +1,23 @@
 {
-  "name": "HTNV Online - NHCSXH CN Điện Biên",
+  "name": "HTNV Online · NHCSXH Điện Biên",
   "short_name": "HTNV Online",
-  "description": "Tra cứu Khách hàng, Món vay, Báo cáo Dư nợ & Kế hoạch NHCSXH Chi nhánh tỉnh Điện Biên",
+  "description": "Hệ thống tra cứu, báo cáo VB 4336, giao việc & nhắn tin nội bộ NHCSXH Chi nhánh tỉnh Điện Biên",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ebfdf3",
-  "theme_color": "#008c4a",
+  "background_color": "#ecfdf5",
+  "theme_color": "#006939",
   "lang": "vi",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
