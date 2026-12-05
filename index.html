@@ -102,6 +102,16 @@
       color: #ffffff !important;
       box-shadow: 0 3px 10px rgba(0, 135, 73, 0.35);
     }
+    .mobile-safe-report-bar {
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 14px), 54px);
+      padding-bottom: 10px;
+    }
+    @media (min-width: 640px) {
+      .mobile-safe-report-bar {
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+    }
     @media print {
       body.printing-report-overlay > *:not(#reportPrintOverlayModal) { display: none !important; }
       #reportPrintOverlayModal { position: static !important; inset: auto !important; background: #fff !important; display: block !important; overflow: visible !important; }
@@ -1017,6 +1027,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="switchReport4336View('checklist')" data-r4336-view="checklist" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold cursor-pointer">📋 Tích hồ sơ theo Xã → Điểm GD</button>
                 <button type="button" onclick="switchReport4336View('summary')" data-r4336-view="summary" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Biểu tổng hợp 4336</button>
+                <button type="button" onclick="switchReport4336View('mergers')" data-r4336-view="mergers" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 BC phụ: DS Tổ Sáp nhập (44)</button>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <select id="r4336FilterXa" onchange="onReport4336XaChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
@@ -1215,7 +1226,7 @@
 
   <!-- ==================== MODAL XEM & IN BÁO CÁO TOÀN MÀN HÌNH (CÓ NÚT THOÁT CHO ĐIỆN THOẠI) ==================== -->
   <div id="reportPrintOverlayModal" class="fixed inset-0 z-[70] bg-slate-900/80 hidden flex-col">
-    <div class="no-print-bar poster-header-bg text-white px-3 py-2.5 flex items-center justify-between gap-2 flex-shrink-0 shadow-md">
+    <div class="no-print-bar mobile-safe-report-bar poster-header-bg text-white px-3 flex items-center justify-between gap-2 flex-shrink-0 shadow-md">
       <button type="button" onclick="closeReportPrintOverlay()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer shadow-sm">← Thoát báo cáo</button>
       <div id="reportPrintOverlayTitle" class="text-xs sm:text-sm font-extrabold truncate text-center flex-1">Xem trước Biểu Báo cáo</div>
       <button type="button" onclick="triggerOverlayReportPrint()" class="px-3.5 py-2 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold cursor-pointer shadow-sm">🖨️ In / Lưu PDF</button>
@@ -4279,6 +4290,73 @@
       { key: "01BG_02BG", label: "01BG-02BG" }
     ];
 
+    // Báo cáo phụ VB4336 (PGD 006310 · Kỳ 01/09/2026 -> 04/12/2026 · 44 tổ bị SN vào 43 tổ mới)
+    const VB4336_MERGER_SUBREPORT_006310 = [
+      { stt: 1, diaBan: "bản Luân Giói - Xã Mường Luân", hdt: "Đoàn thanh niên", oldLeader: "Quàng Văn Dung", oldCode: "0389332", newLeader: "Lò Thị Ái", newCode: "0131027", soSn: 15, truocSn: 29, tongMoi: 43, note: "Sáp nhập toàn bộ tổ (trước: 17 TV)" },
+      { stt: 2, diaBan: "bản Mường Luân - Xã Mường Luân", hdt: "Hội cựu chiến binh", oldLeader: "Lò Thị Sơn", oldCode: "0137208", newLeader: "Lò Văn Phôn", newCode: "0137209", soSn: 34, truocSn: 34, tongMoi: 68, note: "Sáp nhập toàn bộ tổ (trước: 34 TV)" },
+      { stt: 3, diaBan: "Hin Óng Chiềng Sơ - Xã Mường Luân", hdt: "Hội nông dân", oldLeader: "Lường Văn Lân", oldCode: "0186605", newLeader: "Lò Văn Hương", newCode: "0148289", soSn: 52, truocSn: 26, tongMoi: 78, note: "Sáp nhập toàn bộ tổ (trước: 52 TV)" },
+      { stt: 4, diaBan: "Pá Hịa Chiềng Sơ - Xã Mường Luân", hdt: "Hội liên hiệp phụ nữ", oldLeader: "Lò Văn Duẩn", oldCode: "0148276", newLeader: "Cut Van Hon", newCode: "0148290", soSn: 21, truocSn: 19, tongMoi: 40, note: "Sáp nhập toàn bộ tổ (trước: 25 TV)" },
+      { stt: 5, diaBan: "Cang Chiềng Sơ - Xã Mường Luân", hdt: "Đoàn thanh niên", oldLeader: "Cà Văn Kiêm", oldCode: "0211756", newLeader: "Cà Văn Dụ", newCode: "0148292", soSn: 33, truocSn: 27, tongMoi: 59, note: "Chuyển 33/35 TV (tổ cũ còn 1 TV)" },
+      { stt: 6, diaBan: "Na Ngua Luân Giói - Xã Mường Luân", hdt: "Hội nông dân", oldLeader: "Vì Văn Nghiên", oldCode: "0199206", newLeader: "Lường Văn Nhương", newCode: "0160728", soSn: 19, truocSn: 22, tongMoi: 45, note: "Sáp nhập toàn bộ tổ (trước: 19 TV)" },
+      { stt: 7, diaBan: "Bản Trung Tâm - Xã Mường Luân", hdt: "Hội liên hiệp phụ nữ", oldLeader: "Lò Văn Hương", oldCode: "0211745", newLeader: "Lò Văn Dâm", newCode: "0173899", soSn: 26, truocSn: 31, tongMoi: 59, note: "Sáp nhập toàn bộ tổ (trước: 28 TV)" },
+      { stt: 8, diaBan: "Háng Tầu Chiềng Sơ - Xã Mường Luân", hdt: "Hội nông dân", oldLeader: "Lầu A Chống", oldCode: "0199295", newLeader: "Lau A De", newCode: "0173931", soSn: 22, truocSn: 46, tongMoi: 67, note: "Sáp nhập toàn bộ tổ (trước: 23 TV)" },
+      { stt: 9, diaBan: "Che Phai Luân Giói - Xã Mường Luân", hdt: "Đoàn thanh niên", oldLeader: "Lò Văn Hải", oldCode: "0186624", newLeader: "Quàng Văn Phỏng", newCode: "0186623", soSn: 26, truocSn: 23, tongMoi: 50, note: "Sáp nhập toàn bộ tổ (trước: 29 TV)" },
+      { stt: 10, diaBan: "bản Luân Giói - Xã Mường Luân", hdt: "Hội cựu chiến binh", oldLeader: "Lò Thị Ái", oldCode: "0131027", newLeader: "Ca Van Sam", newCode: "0186669", soSn: 1, truocSn: 31, tongMoi: 51, note: "Chuyển 1/29 TV (tổ cũ còn 43 TV)" },
+      { stt: 11, diaBan: "bản Luân Giói - Xã Mường Luân", hdt: "Hội cựu chiến binh", oldLeader: "Quàng Văn Nhân", oldCode: "0211774", newLeader: "Ca Van Sam", newCode: "0186669", soSn: 15, truocSn: 31, tongMoi: 51, note: "Sáp nhập toàn bộ tổ (trước: 16 TV)" },
+      { stt: 12, diaBan: "bản Nặm Mắn - Xã Mường Luân", hdt: "Hội liên hiệp phụ nữ", oldLeader: "Lò Văn Hoàng", oldCode: "0173852", newLeader: "Lường Văn Khoa", newCode: "0199207", soSn: 32, truocSn: 29, tongMoi: 64, note: "Sáp nhập toàn bộ tổ (trước: 32 TV)" },
+      { stt: 13, diaBan: "Che Phai Luân Giói - Xã Mường Luân", hdt: "Đoàn thanh niên", oldLeader: "Lò Văn Ninh", oldCode: "0173872", newLeader: "Lò Văn Thiện", newCode: "0199249", soSn: 30, truocSn: 33, tongMoi: 61, note: "Sáp nhập toàn bộ tổ (trước: 33 TV)" },
+      { stt: 14, diaBan: "bản Pá Vạt - Xã Mường Luân", hdt: "Đoàn thanh niên", oldLeader: "Lò Văn Thưởng", oldCode: "0173892", newLeader: "Lo Thi Duan", newCode: "0199308", soSn: 31, truocSn: 34, tongMoi: 67, note: "Sáp nhập toàn bộ tổ (trước: 31 TV)" },
+      { stt: 15, diaBan: "Na Ngua Luân Giói - Xã Mường Luân", hdt: "Hội nông dân", oldLeader: "Lường Văn Thượng", oldCode: "0137234", newLeader: "Vi Thi Nhanh", newCode: "0199309", soSn: 32, truocSn: 30, tongMoi: 58, note: "Sáp nhập toàn bộ tổ (trước: 34 TV)" },
+      { stt: 16, diaBan: "Huổi Hu Chiềng Sơ - Xã Mường Luân", hdt: "Hội cựu chiến binh", oldLeader: "Lường Văn Dục", oldCode: "0226129", newLeader: "Quàng Văn Lai", newCode: "0226116", soSn: 11, truocSn: 20, tongMoi: 32, note: "Sáp nhập toàn bộ tổ (trước: 11 TV)" },
+      { stt: 17, diaBan: "bản Mường Luân - Xã Mường Luân", hdt: "Hội nông dân", oldLeader: "Trần Thị Oanh", oldCode: "0137268", newLeader: "Lò Văn Hiện", newCode: "0411814", soSn: 1, truocSn: 36, tongMoi: 36, note: "Sáp nhập toàn bộ tổ (trước: 40 TV)" },
+      { stt: 18, diaBan: "Lọng Chuông Na Son - Xã Na Son", hdt: "Hội cựu chiến binh", oldLeader: "Lò Văn Thiêm", oldCode: "0148081", newLeader: "Lò Thị Bun", newCode: "0137285", soSn: 18, truocSn: 27, tongMoi: 47, note: "Sáp nhập toàn bộ tổ (trước: 18 TV)" },
+      { stt: 19, diaBan: "bản Na Son - Xã Na Son", hdt: "Đoàn thanh niên", oldLeader: "Lường Thị Phanh", oldCode: "0130959", newLeader: "Quàng Thị Dương", newCode: "0160650", soSn: 31, truocSn: 36, tongMoi: 63, note: "Sáp nhập toàn bộ tổ (trước: 31 TV)" },
+      { stt: 20, diaBan: "bản Huổi Xa - Xã Na Son", hdt: "Hội nông dân", oldLeader: "Lò Công Péng", oldCode: "0137228", newLeader: "Lò Thị Thơm", newCode: "0160655", soSn: 34, truocSn: 32, tongMoi: 66, note: "Sáp nhập toàn bộ tổ (trước: 35 TV)" },
+      { stt: 21, diaBan: "thôn Na Son 1 - Xã Na Son", hdt: "Hội cựu chiến binh", oldLeader: "Lê Thị Thuần", oldCode: "0130968", newLeader: "Nguyễn Đức Cường", newCode: "0160664", soSn: 19, truocSn: 53, tongMoi: 71, note: "Sáp nhập toàn bộ tổ (trước: 20 TV)" },
+      { stt: 22, diaBan: "Sư Lư Na Son - Xã Na Son", hdt: "Hội cựu chiến binh", oldLeader: "Lò Văn Danh", oldCode: "0211794", newLeader: "Lò Văn Thiên", newCode: "0173868", soSn: 24, truocSn: 23, tongMoi: 46, note: "Sáp nhập toàn bộ tổ (trước: 24 TV)" },
+      { stt: 23, diaBan: "Sư Lư Na Son - Xã Na Son", hdt: "Hội cựu chiến binh", oldLeader: "Lò Văn Xiên", oldCode: "0211761", newLeader: "Lò Thị Thêm", newCode: "0173869", soSn: 24, truocSn: 42, tongMoi: 66, note: "Sáp nhập toàn bộ tổ (trước: 26 TV)" },
+      { stt: 24, diaBan: "Na Phát Na Son - Xã Na Son", hdt: "Đoàn thanh niên", oldLeader: "Tòng Văn Trỗi", oldCode: "0160741", newLeader: "Lò Văn Trường", newCode: "0173883", soSn: 29, truocSn: 39, tongMoi: 67, note: "Sáp nhập toàn bộ tổ (trước: 32 TV)" },
+      { stt: 25, diaBan: "bản Na Son - Xã Na Son", hdt: "Hội nông dân", oldLeader: "Lò Văn Phát", oldCode: "0148259", newLeader: "Cà Văn Ó", newCode: "0186608", soSn: 28, truocSn: 49, tongMoi: 81, note: "Sáp nhập toàn bộ tổ (trước: 29 TV)" },
+      { stt: 26, diaBan: "thôn Na Son 1 - Xã Na Son", hdt: "Đoàn thanh niên", oldLeader: "Quàng Văn Xoan", oldCode: "0173841", newLeader: "Đinh Trọng Hiệu", newCode: "0211723", soSn: 47, truocSn: 27, tongMoi: 76, note: "Sáp nhập toàn bộ tổ (trước: 49 TV)" },
+      { stt: 27, diaBan: "Trung Phu Na Son - Xã Na Son", hdt: "Hội nông dân", oldLeader: "Sùng A Khứ", oldCode: "0148100", newLeader: "Mùa Sáy Chư", newCode: "0211762", soSn: 36, truocSn: 26, tongMoi: 62, note: "Sáp nhập toàn bộ tổ (trước: 36 TV)" },
+      { stt: 28, diaBan: "Na Phát Na Son - Xã Na Son", hdt: "Đoàn thanh niên", oldLeader: "Quàng Văn Duấn", oldCode: "0226122", newLeader: "Quang Van Noi", newCode: "0211783", soSn: 21, truocSn: 43, tongMoi: 63, note: "Sáp nhập toàn bộ tổ (trước: 21 TV)" },
+      { stt: 29, diaBan: "bản Na Son - Xã Na Son", hdt: "Đoàn thanh niên", oldLeader: "Lò Văn Hà", oldCode: "0160672", newLeader: "Lò Văn Trường", newCode: "0377411", soSn: 34, truocSn: 45, tongMoi: 79, note: "Sáp nhập toàn bộ tổ (trước: 38 TV)" },
+      { stt: 30, diaBan: "thôn Na Son 1 - Xã Na Son", hdt: "Hội liên hiệp phụ nữ", oldLeader: "Trần Thị Oanh", oldCode: "0137268", newLeader: "Lò Văn Hương", newCode: "0404344", soSn: 39, truocSn: 30, tongMoi: 69, note: "Sáp nhập toàn bộ tổ (trước: 40 TV)" },
+      { stt: 31, diaBan: "bản Suối Lư - Xã Na Son", hdt: "Hội cựu chiến binh", oldLeader: "Lò Văn Pản", oldCode: "0385837", newLeader: "Lò Văn Bắc", newCode: "0437942", soSn: 1, truocSn: 13, tongMoi: 14, note: "Chuyển 1/41 TV (tổ cũ còn 39 TV)" },
+      { stt: 32, diaBan: "Phì Xua - Xã Phình Giàng", hdt: "Hội cựu chiến binh", oldLeader: "Sung A Trau", oldCode: "0211699", newLeader: "Thào A Hừ", newCode: "0148309", soSn: 35, truocSn: 42, tongMoi: 74, note: "Sáp nhập toàn bộ tổ (trước: 35 TV)" },
+      { stt: 33, diaBan: "bản Nà Nếnh - Xã Phình Giàng", hdt: "Hội nông dân", oldLeader: "Mùa A Sếnh", oldCode: "0160709", newLeader: "Vừ A Thái", newCode: "0173894", soSn: 41, truocSn: 32, tongMoi: 75, note: "Sáp nhập toàn bộ tổ (trước: 41 TV)" },
+      { stt: 34, diaBan: "Nậm Ngám B - Xã Pu Nhi", hdt: "Hội cựu chiến binh", oldLeader: "Hạng Sếnh Lồng", oldCode: "0160687", newLeader: "Thào A Nu", newCode: "0131042", soSn: 31, truocSn: 47, tongMoi: 77, note: "Chuyển 31/33 TV (tổ cũ còn 1 TV)" },
+      { stt: 35, diaBan: "bản Tìa Mùng - Xã Pu Nhi", hdt: "Hội liên hiệp phụ nữ", oldLeader: "Lầu A Sênh", oldCode: "0199023", newLeader: "Lầu A Hử", newCode: "0160678", soSn: 26, truocSn: 37, tongMoi: 62, note: "Sáp nhập toàn bộ tổ (trước: 29 TV)" },
+      { stt: 36, diaBan: "Háng Trợ - Xã Pu Nhi", hdt: "Đoàn thanh niên", oldLeader: "Hạng A Thái", oldCode: "0211775", newLeader: "Hạng A Hoa", newCode: "0173873", soSn: 26, truocSn: 44, tongMoi: 72, note: "Sáp nhập toàn bộ tổ (trước: 27 TV)" },
+      { stt: 37, diaBan: "bản Tà Té - Xã Pu Nhi", hdt: "Đoàn thanh niên", oldLeader: "Lầu A Sếnh", oldCode: "0148305", newLeader: "Ly A Lử", newCode: "0199216", soSn: 35, truocSn: 41, tongMoi: 75, note: "Sáp nhập toàn bộ tổ (trước: 36 TV)" },
+      { stt: 38, diaBan: "bản Phù Lồng - Xã Pu Nhi", hdt: "Hội cựu chiến binh", oldLeader: "Hạng A Sùng", oldCode: "0160663", newLeader: "Hạng A Chọ", newCode: "0199229", soSn: 38, truocSn: 30, tongMoi: 72, note: "Sáp nhập toàn bộ tổ (trước: 39 TV)" },
+      { stt: 39, diaBan: "bản Huổi Tao - Xã Pu Nhi", hdt: "Hội liên hiệp phụ nữ", oldLeader: "Lường Văn Hoa", oldCode: "0199230", newLeader: "Tòng Văn Pâng", newCode: "0199255", soSn: 33, truocSn: 36, tongMoi: 68, note: "Sáp nhập toàn bộ tổ (trước: 35 TV)" },
+      { stt: 40, diaBan: "bản Phư To - Xã Pu Nhi", hdt: "Đoàn thanh niên", oldLeader: "Lầu A Dùa", oldCode: "0211765", newLeader: "Hờ A Lầu", newCode: "0226134", soSn: 30, truocSn: 42, tongMoi: 71, note: "Sáp nhập toàn bộ tổ (trước: 30 TV)" },
+      { stt: 41, diaBan: "bản Huổi Tống - Xã Tìa Dình", hdt: "Hội nông dân", oldLeader: "Giàng A Mênh", oldCode: "0211763", newLeader: "Giàng A Sò", newCode: "0148303", soSn: 30, truocSn: 11, tongMoi: 41, note: "Sáp nhập toàn bộ tổ (trước: 30 TV)" },
+      { stt: 42, diaBan: "Tìa Ghếnh Tìa Dình - Xã Tìa Dình", hdt: "Đoàn thanh niên", oldLeader: "Giang A Cu", oldCode: "0211711", newLeader: "Giàng A Lầu", newCode: "0211724", soSn: 8, truocSn: 25, tongMoi: 32, note: "Sáp nhập toàn bộ tổ (trước: 8 TV)" },
+      { stt: 43, diaBan: "bản Đoàn Kết - Xã Tìa Dình", hdt: "Hội cựu chiến binh", oldLeader: "Vàng A Mua", oldCode: "0211764", newLeader: "Giàng A Nếnh", newCode: "0219216", soSn: 16, truocSn: 25, tongMoi: 39, note: "Sáp nhập toàn bộ tổ (trước: 16 TV)" },
+      { stt: 44, diaBan: "bản Mường Tỉnh - Xã Xa Dung", hdt: "Đoàn thanh niên", oldLeader: "Sung A Khua", oldCode: "0173932", newLeader: "Vừ A Hổng", newCode: "0160706", soSn: 8, truocSn: 34, tongMoi: 42, note: "Sáp nhập toàn bộ tổ (trước: 9 TV)" }
+    ];
+
+    function getSeededMergerInfoByNewCode(gcode) {
+      if ((activeUnitCode || "006310") !== "006310") return null;
+      const clean = String(gcode || "").replace(/^0+/, "");
+      const matches = VB4336_MERGER_SUBREPORT_006310.filter(m =>
+        m.newCode === gcode || m.newCode.replace(/^0+/, "") === clean
+      );
+      if (matches.length === 0) return null;
+      const soSn = matches.reduce((s, m) => s + (m.soSn || 0), 0);
+      const tongMoi = matches[0].tongMoi || 0;
+      const fromText = matches.map(m => `${m.oldLeader} (${m.oldCode})`).join("; ");
+      return {
+        matches,
+        fromText,
+        soSn,
+        tongMoi,
+        note: `Nhận SN từ: ${fromText}`
+      };
+    }
+
     let report4336State = {
       loadedUnit: "",
       viewMode: "checklist", // checklist | summary
@@ -4365,10 +4443,13 @@
 
     function getReport4336Record(gcode) {
       const r = report4336State.records[gcode];
+      const seeded = getSeededMergerInfoByNewCode(gcode);
       if (r && typeof r === "object") {
         const d = r.docs || {};
         const acct = !!r.acctReceived;
-        const st = (r.status === "sap_nhap") ? "sap_nhap" : (acct ? "kien_toan" : "chua_thuc_hien");
+        const st = (r.status === "sap_nhap")
+          ? "sap_nhap"
+          : ((r.status === "chua_thuc_hien" && seeded && !r.unmergedManual) ? "sap_nhap" : (acct ? "kien_toan" : "chua_thuc_hien"));
         return {
           status: st,
           acctReceived: acct,
@@ -4381,13 +4462,30 @@
             "01BG_02BG": !!d["01BG_02BG"]
           },
           mergeToCode: r.mergeToCode || "",
-          mergeToLeader: r.mergeToLeader || "",
-          soTvSapNhap: Number(r.soTvSapNhap) || 0,
-          tongTvToMoi: Number(r.tongTvToMoi) || 0,
+          mergeToLeader: r.mergeToLeader || (seeded ? seeded.fromText : ""),
+          soTvSapNhap: Number(r.soTvSapNhap) || (seeded ? seeded.soSn : 0),
+          tongTvToMoi: Number(r.tongTvToMoi) || (seeded ? seeded.tongMoi : 0),
           mergeTo: r.mergeTo || "",
-          note: r.note || "",
+          note: r.note || (seeded ? seeded.note : ""),
+          isSeededNewMerger: !!seeded,
           updatedBy: r.updatedBy || "",
           updatedAt: r.updatedAt || ""
+        };
+      }
+      if (seeded) {
+        return {
+          status: "sap_nhap",
+          acctReceived: false,
+          docs: { "10A": false, "10B": false, "10C": false, "10D": false, "11TD": false, "01BG_02BG": false },
+          mergeToCode: "",
+          mergeToLeader: seeded.fromText,
+          soTvSapNhap: seeded.soSn,
+          tongTvToMoi: seeded.tongMoi,
+          mergeTo: "",
+          note: seeded.note,
+          isSeededNewMerger: true,
+          updatedBy: "",
+          updatedAt: ""
         };
       }
       return {
@@ -4400,6 +4498,7 @@
         tongTvToMoi: 0,
         mergeTo: "",
         note: "",
+        isSeededNewMerger: false,
         updatedBy: "",
         updatedAt: ""
       };
@@ -4719,6 +4818,11 @@
         return;
       }
 
+      if (report4336State.viewMode === "mergers") {
+        renderReport4336MergersSubreport(box);
+        return;
+      }
+
       if (filtered.length === 0) {
         box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">Không có Tổ TK&amp;VV nào khớp bộ lọc hiện tại.</div>`;
         return;
@@ -4772,7 +4876,7 @@
             const st = getReport4336DocStats(rec);
             const cardBorder = st.isFull ? "border-emerald-300 bg-emerald-50/20" : "border-rose-300 bg-rose-50/25";
             const statusBadge = rec.status === "sap_nhap"
-              ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold">🔄 Mục I: Đã sáp nhập${rec.mergeToLeader ? " ➜ " + escapeHtml(rec.mergeToLeader) : ""}</span>`
+              ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold">🔄 Mục I: Tổ đã sáp nhập${rec.isSeededNewMerger ? " (Tổ mới nhận SN)" : (rec.mergeToLeader ? " ➜ " + escapeHtml(rec.mergeToLeader) : "")}</span>`
               : (rec.status === "kien_toan"
                 ? `<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">🏛️ Mục II: Đã kiện toàn (KT đã nhận HS)</span>`
                 : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">⚪ Chưa KT / Chưa SN</span>`);
@@ -4886,7 +4990,7 @@
                   : list.map((g, i) => {
                       const rec = getReport4336Record(g.code);
                       const mergeInfo = isMergedTable && rec.mergeToLeader
-                        ? `<div class="text-[10px] text-sky-800 font-bold">➜ Tổ mới: ${escapeHtml(rec.mergeToLeader)} (${escapeHtml(rec.mergeToCode)}) · SN ${rec.soTvSapNhap} TV / Tổng ${rec.tongTvToMoi} TV</div>`
+                        ? `<div class="text-[10px] text-sky-800 font-bold">${rec.isSeededNewMerger ? "🔄 Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} TV / Tổng ${rec.tongTvToMoi} TV</div>`
                         : "";
                       return `<tr>
                         <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
@@ -4959,7 +5063,7 @@
               ? `<td style="border:1px solid #333;padding:4px;text-align:center;color:#065f46;font-weight:bold;background:#ecfdf5">✓</td>`
               : `<td style="border:1px solid #333;padding:4px;text-align:center;color:#b91c1c;font-weight:bold;background:#fee2e2">Thiếu</td>`;
             const extra = isMerged && rec.mergeToLeader
-              ? `<br><span style="font-size:9.5pt;color:#0369a1">➜ Tổ mới: ${escapeHtml(rec.mergeToLeader)} (${escapeHtml(rec.mergeToCode)}) · SN ${rec.soTvSapNhap} / Tổng ${rec.tongTvToMoi} TV</span>`
+              ? `<br><span style="font-size:9.5pt;color:#0369a1">${rec.isSeededNewMerger ? "Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} / Tổng ${rec.tongTvToMoi} TV</span>`
               : "";
             return `<tr>
               <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
@@ -5008,6 +5112,129 @@
           <td style="width:33%;vertical-align:top"><b>GIÁM ĐỐC PGD</b><br><i>(Ký tên, đóng dấu)</i></td>
         </tr></table>`;
       openReportPrintOverlay("Báo cáo Kiện toàn & Sáp nhập Tổ TK&VV (VB 4336)", reportHtml);
+    }
+
+    function renderReport4336MergersSubreport(box) {
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const q = normVn((document.getElementById("r4336Search")?.value || "").trim());
+      const rows = VB4336_MERGER_SUBREPORT_006310.filter(m => {
+        if (fXa && !normVn(m.diaBan).includes(normVn(fXa))) return false;
+        if (q && !normVn(`${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode} ${m.note}`).includes(q)) return false;
+        return true;
+      });
+      const sumSn = rows.reduce((s, r) => s + r.soSn, 0);
+      const sumTruoc = rows.reduce((s, r) => s + r.truocSn, 0);
+      const sumMoi = rows.reduce((s, r) => s + r.tongMoi, 0);
+      const uniqueNewCount = new Set(rows.map(r => r.newCode)).size;
+
+      box.innerHTML = `
+        <div class="bg-white/95 rounded-2xl border border-sky-200 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-sky-800 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs sm:text-sm font-extrabold">📑 Báo cáo phụ VB 4336: Danh sách Tổ trưởng Sáp nhập Tổ TK&amp;VV</h4>
+              <div class="text-[10.5px] text-sky-100">Kỳ phân tích: 01/09/2026 → 04/12/2026 · ${rows.length} tổ bị sáp nhập vào ${uniqueNewCount} tổ mới (đã tự động nhặt vào Mục I)</div>
+            </div>
+            <button type="button" onclick="printReport4336MergersSubreport()" class="px-3 py-1.5 rounded-xl bg-white text-sky-900 hover:bg-sky-50 text-xs font-extrabold cursor-pointer">🖨️ Xem &amp; In BC Phụ</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="bg-sky-50 text-sky-950 font-extrabold">
+                  <th class="px-2 py-2 border border-sky-200 text-center w-9">STT</th>
+                  <th class="px-2 py-2 border border-sky-200 text-left">Xã / Thôn, bản</th>
+                  <th class="px-2 py-2 border border-sky-200 text-left">Hội đoàn thể</th>
+                  <th class="px-2 py-2 border border-sky-200 text-left">Tổ trưởng bị sáp nhập (Mã cũ)</th>
+                  <th class="px-2 py-2 border border-sky-200 text-left">Sáp nhập sang Tổ mới (Mục I)</th>
+                  <th class="px-2 py-2 border border-sky-200 text-right">Số TV SN</th>
+                  <th class="px-2 py-2 border border-sky-200 text-right">TV trước SN</th>
+                  <th class="px-2 py-2 border border-sky-200 text-right">Tổng TV mới</th>
+                  <th class="px-2 py-2 border border-sky-200 text-left">Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => `
+                  <tr class="hover:bg-sky-50/40">
+                    <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${r.stt}</td>
+                    <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(r.diaBan)}</td>
+                    <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(r.hdt)}</td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-rose-800 font-semibold">${escapeHtml(r.oldLeader)} <span class="font-mono text-[10px]">(${escapeHtml(r.oldCode)})</span></td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-emerald-900 font-extrabold">${escapeHtml(r.newLeader)} <span class="font-mono text-[10px]">(${escapeHtml(r.newCode)})</span></td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">${r.soSn}</td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-right">${r.truocSn}</td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-sky-900">${r.tongMoi}</td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-[10.5px] text-slate-600">${escapeHtml(r.note)}</td>
+                  </tr>`).join("")}
+                <tr class="bg-sky-100/70 font-extrabold text-sky-950">
+                  <td colspan="4" class="px-2 py-2 border border-sky-200">Tổng cộng: ${rows.length} tổ bị sáp nhập</td>
+                  <td class="px-2 py-2 border border-sky-200">Vào ${uniqueNewCount} tổ nhận sáp nhập</td>
+                  <td class="px-2 py-2 border border-sky-200 text-right">${sumSn.toLocaleString("vi-VN")}</td>
+                  <td class="px-2 py-2 border border-sky-200 text-right">${sumTruoc.toLocaleString("vi-VN")}</td>
+                  <td class="px-2 py-2 border border-sky-200 text-right">${sumMoi.toLocaleString("vi-VN")}</td>
+                  <td class="px-2 py-2 border border-sky-200"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function printReport4336MergersSubreport() {
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const rows = VB4336_MERGER_SUBREPORT_006310;
+      const sumSn = rows.reduce((s, r) => s + r.soSn, 0);
+      const sumTruoc = rows.reduce((s, r) => s + r.truocSn, 0);
+      const sumMoi = rows.reduce((s, r) => s + r.tongMoi, 0);
+      const uniqueNewCount = new Set(rows.map(r => r.newCode)).size;
+
+      const html = `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
+          <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
+          <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+        </div>
+        <h2 style="text-align:center;margin:10px 0 2px;font-size:13.5pt;font-weight:bold">DANH SÁCH TỔ TRƯỞNG SÁP NHẬP TỔ TIẾT KIỆM VÀ VAY VỐN</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">(Thực hiện theo Văn bản số 4336/NHCS-TDNN về Quy chế hoạt động của Tổ TK&amp;VV) · Kỳ phân tích: 01/09/2026 → 04/12/2026</div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
+            <thead><tr style="background:#eef2f6">
+              <th style="border:1px solid #333;padding:4px">STT</th>
+              <th style="border:1px solid #333;padding:4px">Xã / Thôn, bản</th>
+              <th style="border:1px solid #333;padding:4px">Hội đoàn thể</th>
+              <th style="border:1px solid #333;padding:4px">Tổ trưởng bị sáp nhập (Mã cũ)</th>
+              <th style="border:1px solid #333;padding:4px">Sáp nhập sang Tổ TK&amp;VV (Tổ mới)</th>
+              <th style="border:1px solid #333;padding:4px">Số TV SN</th>
+              <th style="border:1px solid #333;padding:4px">TV trước SN</th>
+              <th style="border:1px solid #333;padding:4px">Tổng TV mới</th>
+              <th style="border:1px solid #333;padding:4px">Ghi chú</th>
+            </tr></thead>
+            <tbody>
+              ${rows.map(r => `<tr>
+                <td style="border:1px solid #333;padding:4px;text-align:center">${r.stt}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.diaBan)}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.hdt)}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.oldLeader)} (${escapeHtml(r.oldCode)})</td>
+                <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(r.newLeader)} (${escapeHtml(r.newCode)})</b></td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.soSn}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.truocSn}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right"><b>${r.tongMoi}</b></td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.note)}</td>
+              </tr>`).join("")}
+              <tr style="font-weight:bold;background:#f8fafc">
+                <td colspan="4" style="border:1px solid #333;padding:5px">Tổng cộng: ${rows.length} tổ bị sáp nhập</td>
+                <td style="border:1px solid #333;padding:5px">Vào ${uniqueNewCount} tổ nhận sáp nhập</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${sumSn.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${sumTruoc.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${sumMoi.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:5px"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <table style="width:100%;margin-top:20px;text-align:center"><tr>
+          <td style="width:33%"><b>NGƯỜI LẬP BIỂU</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+          <td style="width:33%"><b>CÁN BỘ TÍN DỤNG</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+          <td style="width:33%"><b>GIÁM ĐỐC</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i></td>
+        </tr></table>`;
+      openReportPrintOverlay("BC Phụ VB 4336 · Danh sách Tổ trưởng Sáp nhập (44 tổ)", html);
     }
 
     // ==================== BOOT ====================
