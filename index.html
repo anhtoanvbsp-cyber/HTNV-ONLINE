@@ -1879,7 +1879,15 @@
         sessionState.activeUnit = activeUnitCode;
         localStorage.setItem(LS_SESSION_KEY, JSON.stringify(sessionState));
       }
-      appData = { meta: null, loans: [], profiles: [], plan: null };
+      appData = { meta: null, loans: [], profiles: [], plan: null, vb4336Mergers: [], vb4336MergerPeriod: "" };
+      if (typeof report4336State !== "undefined") {
+        report4336State.loadedUnit = "";
+        report4336State.records = {};
+        report4336State.mergers = [];
+        report4336State.mergerPeriod = "";
+        report4336State.groups = [];
+        report4336State.allGroups = [];
+      }
       showToast(`Đang chuyển sang PGD ${activeUnitCode}...`);
       await syncSnapshotFromCloud(false, null);
     }
@@ -2178,7 +2186,9 @@
         meta: rawMeta,
         loans: loansArr,
         profiles: profilesArr,
-        plan: parsed.plan || null
+        plan: parsed.plan || null,
+        vb4336Mergers: Array.isArray(parsed.vb4336Mergers) ? parsed.vb4336Mergers : [],
+        vb4336MergerPeriod: String(parsed.vb4336MergerPeriod || (rawMeta && rawMeta.vb4336MergerPeriod) || "")
       };
       // Build normalized search index once in memory for <20ms instant search
       appData.loans.forEach(r => {
@@ -2199,6 +2209,16 @@
       renderSummaryTab();
       renderOverdueTab();
       renderPlanTab();
+      try {
+        if (typeof buildReport4336GroupsFromLoans === "function") {
+          const rPanel = document.getElementById("report4336Panel");
+          if (rPanel && !rPanel.classList.contains("hidden")) {
+            loadReport4336Data(true);
+          } else if (typeof report4336State !== "undefined") {
+            report4336State.groups = buildReport4336GroupsFromLoans();
+          }
+        }
+      } catch (eR4336) {}
     }
 
     // ==================== FILTERS & TAB 1: LOOKUP ====================
@@ -4690,22 +4710,57 @@
       { stt: 44, diaBan: "bản Mường Tỉnh - Xã Xa Dung", hdt: "Đoàn thanh niên", oldLeader: "Sung A Khua", oldCode: "0173932", newLeader: "Vừ A Hổng", newCode: "0160706", soSn: 8, truocSn: 34, tongMoi: 42, note: "Sáp nhập toàn bộ tổ (trước: 9 TV)" }
     ];
 
+    function normalizeGroupCodeKey(code) {
+      const raw = String(code || "").trim();
+      if (!raw) return "";
+      const tail = raw.includes(":") ? raw.split(":").pop().trim() : raw;
+      const digits = tail.replace(/\D+/g, "");
+      if (digits) return digits.replace(/^0+/, "") || "0";
+      return normVn(tail);
+    }
+
     function getActiveUnitMergerSubreport() {
       const unit = activeUnitCode || "006310";
       if (Array.isArray(report4336State.mergers) && report4336State.mergers.length > 0) {
         return report4336State.mergers;
       }
+      if (appData && Array.isArray(appData.vb4336Mergers) && appData.vb4336Mergers.length > 0) {
+        return appData.vb4336Mergers;
+      }
       if (unit === "006310") return VB4336_MERGER_SUBREPORT_006310;
       return [];
     }
 
-    function getSeededMergerInfoByNewCode(gcode) {
+    function getActiveUnitMergerPeriod() {
+      const unit = activeUnitCode || "006310";
+      if (report4336State.mergerPeriod) return report4336State.mergerPeriod;
+      if (appData && appData.vb4336MergerPeriod) return appData.vb4336MergerPeriod;
+      if (unit === "006310") return "01/09/2026 → 04/12/2026";
+      return "Theo kỳ đồng bộ HTNV Desktop";
+    }
+
+    function getSeededMergerInfoByNewCode(gcode, groupObj) {
       const list = getActiveUnitMergerSubreport();
       if (!list || list.length === 0) return null;
-      const clean = String(gcode || "").replace(/^0+/, "");
-      const matches = list.filter(m =>
-        m.newCode === gcode || String(m.newCode || "").replace(/^0+/, "") === clean
-      );
+      const cleanKey = normalizeGroupCodeKey(gcode);
+      let matches = [];
+      if (cleanKey) {
+        matches = list.filter(m => {
+          const mKey = normalizeGroupCodeKey(m.newCode);
+          return mKey && mKey === cleanKey;
+        });
+      }
+      if (matches.length === 0 && groupObj && groupObj.leader) {
+        const gLeaderNorm = normVn(groupObj.leader);
+        const gXaNorm = normVn(String(groupObj.xa || "").replace(/^xã\s+/i, ""));
+        if (gLeaderNorm) {
+          matches = list.filter(m => {
+            if (normVn(m.newLeader) !== gLeaderNorm) return false;
+            if (!gXaNorm) return true;
+            return normVn(m.diaBan || m.tenXa || "").includes(gXaNorm);
+          });
+        }
+      }
       if (matches.length === 0) return null;
       const soSn = matches.reduce((s, m) => s + (Number(m.soSn) || 0), 0);
       const tongMoi = Number(matches[0].tongMoi) || 0;
@@ -4724,6 +4779,7 @@
       viewMode: "checklist", // checklist | summary | mergers
       records: {},
       mergers: [],
+      mergerPeriod: "",
       groups: [],
       allGroups: []
     };
@@ -4772,13 +4828,48 @@
         if (makh) g.members.add(makh);
         g.totalBal += bal;
       }
+
+      // Đảm bảo 100% Tổ mới trong Báo cáo DS Sáp nhập VB 4336 từ HTNV Desktop đều có mặt để nhặt vào Mục I
+      const subMergers = getActiveUnitMergerSubreport();
+      if (Array.isArray(subMergers) && subMergers.length > 0) {
+        const existingCodeKeys = new Set();
+        map.forEach(g => {
+          const ck = normalizeGroupCodeKey(g.code);
+          if (ck) existingCodeKeys.add(ck);
+        });
+        const unitIsDbd = (activeUnitCode || "006310") === "006310";
+        subMergers.forEach(m => {
+          const newCode = String(m.newCode || "").trim();
+          const newKey = normalizeGroupCodeKey(newCode);
+          if (!newCode || !newKey || existingCodeKeys.has(newKey)) return;
+          existingCodeKeys.add(newKey);
+          const parts = String(m.diaBan || "").split(" - ").map(s => s.trim()).filter(Boolean);
+          let xaName = String(m.tenXa || (parts.length >= 2 ? parts[parts.length - 1] : (parts[0] || "Chưa rõ Xã"))).trim();
+          let dgdName = String(m.tenThon || (parts.length >= 2 ? parts[0] : xaName)).trim();
+          if (unitIsDbd && typeof normalizeDbdCommuneClient === "function") {
+            const normXa = normalizeDbdCommuneClient(xaName, m.diaBan || dgdName);
+            if (normXa) xaName = normXa;
+          }
+          map.set(newCode, {
+            code: newCode,
+            leader: String(m.newLeader || newCode).trim(),
+            xa: xaName || "Chưa rõ Xã",
+            dgd: dgdName || xaName || "Chưa rõ Điểm GD",
+            hdt: String(m.hdt || "").trim(),
+            members: new Set(),
+            syntheticMemberCount: Number(m.tongMoi) || 0,
+            totalBal: 0
+          });
+        });
+      }
+
       const allSorted = Array.from(map.values()).map(g => ({
         code: g.code,
         leader: g.leader,
         xa: g.xa,
         dgd: g.dgd,
         hdt: g.hdt,
-        memberCount: g.members.size,
+        memberCount: g.members.size > 0 ? g.members.size : (g.syntheticMemberCount || 0),
         totalBal: g.totalBal
       })).sort((a, b) =>
         a.xa.localeCompare(b.xa, "vi") ||
@@ -4804,15 +4895,28 @@
       return allSorted;
     }
 
-    function getReport4336Record(gcode) {
-      const r = report4336State.records[gcode];
-      const seeded = getSeededMergerInfoByNewCode(gcode);
+    function getReport4336Record(gcode, groupObj) {
+      const grp = groupObj || (report4336State.allGroups || []).find(x => x.code === gcode) || null;
+      let r = report4336State.records[gcode];
+      if (!r && gcode) {
+        const targetKey = normalizeGroupCodeKey(gcode);
+        if (targetKey) {
+          const recKeys = Object.keys(report4336State.records || {});
+          for (let i = 0; i < recKeys.length; i++) {
+            if (normalizeGroupCodeKey(recKeys[i]) === targetKey) {
+              r = report4336State.records[recKeys[i]];
+              break;
+            }
+          }
+        }
+      }
+      const seeded = getSeededMergerInfoByNewCode(gcode, grp);
       if (r && typeof r === "object") {
         const d = r.docs || {};
         const acct = !!r.acctReceived;
-        const st = (r.status === "sap_nhap")
+        const st = (r.status === "sap_nhap" || (seeded && !r.unmergedManual))
           ? "sap_nhap"
-          : ((r.status === "chua_thuc_hien" && seeded && !r.unmergedManual) ? "sap_nhap" : (acct ? "kien_toan" : "chua_thuc_hien"));
+          : (acct ? "kien_toan" : "chua_thuc_hien");
         return {
           status: st,
           acctReceived: acct,
@@ -4925,10 +5029,15 @@
 
     async function loadReport4336Data(force) {
       const unit = activeUnitCode || "006310";
+      if (report4336State.loadedUnit !== unit) {
+        report4336State.records = {};
+        report4336State.mergers = [];
+        report4336State.mergerPeriod = "";
+      }
       report4336State.groups = buildReport4336GroupsFromLoans();
       populateReport4336Filters();
 
-      if (!force && report4336State.loadedUnit === unit && Object.keys(report4336State.records).length > 0) {
+      if (!force && report4336State.loadedUnit === unit && (Object.keys(report4336State.records).length > 0 || report4336State.mergers.length > 0)) {
         renderReport4336();
         return;
       }
@@ -4945,6 +5054,9 @@
           report4336State.loadedUnit = unit;
           report4336State.records = res.records;
           report4336State.mergers = Array.isArray(res.mergers) ? res.mergers : [];
+          report4336State.mergerPeriod = String(res.mergerPeriod || "");
+          report4336State.groups = buildReport4336GroupsFromLoans();
+          populateReport4336Filters();
           try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(res.records)); } catch (e) {}
           renderReport4336();
         }
@@ -4953,6 +5065,8 @@
 
     async function saveUnitMergersListToCloud(nextList) {
       report4336State.mergers = nextList;
+      report4336State.groups = buildReport4336GroupsFromLoans();
+      populateReport4336Filters();
       renderReport4336();
       try {
         const res = await postToGasApi({
@@ -5647,7 +5761,7 @@
           <div class="px-3.5 py-2.5 bg-sky-800 text-white flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 class="text-xs sm:text-sm font-extrabold">📑 Báo cáo phụ VB 4336: Danh sách Tổ trưởng Sáp nhập — ${escapeHtml(unitLbl)}</h4>
-              <div class="text-[10.5px] text-sky-100">${rows.length} tổ bị sáp nhập vào ${uniqueNewCount} tổ mới (đã tự động nhặt vào Mục I của PGD này)</div>
+              <div class="text-[10.5px] text-sky-100">Kỳ: <strong>${escapeHtml(getActiveUnitMergerPeriod())}</strong> · ${rows.length} lượt tổ bị sáp nhập vào ${uniqueNewCount} tổ mới (tự động nhặt vào Mục I của PGD này)</div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="openReport4336MergePicker('')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">➕ Nhặt thêm tổ SN</button>
@@ -5672,7 +5786,7 @@
               </thead>
               <tbody>
                 ${rows.length === 0
-                  ? `<tr><td colspan="9" class="p-6 text-center text-slate-500">PGD <strong>${escapeHtml(unitLbl)}</strong> chưa có dòng sáp nhập nào. Bấm <strong>➕ Nhặt thêm tổ SN</strong> hoặc <strong>📥 Nạp CSV/JSON</strong> để tạo danh sách tổ sáp nhập!</td></tr>`
+                  ? `<tr><td colspan="9" class="p-6 text-center text-slate-500">PGD <strong>${escapeHtml(unitLbl)}</strong> chưa có dữ liệu tổ sáp nhập đồng bộ từ HTNV Desktop. Hãy mở <strong>HTNV Desktop → Tín dụng → VB4336 → DS Sáp nhập → ☁️ Đẩy lên HTNV Online</strong> (hoặc <strong>Cài đặt → Đồng bộ HTNV Online</strong>), hoặc bấm <strong>➕ Nhặt thêm tổ SN</strong>!</td></tr>`
                   : rows.map((r, i) => `
                   <tr class="hover:bg-sky-50/40">
                     <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
@@ -5713,7 +5827,7 @@
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
         <h2 style="text-align:center;margin:10px 0 2px;font-size:13.5pt;font-weight:bold">DANH SÁCH TỔ TRƯỞNG SÁP NHẬP TỔ TIẾT KIỆM VÀ VAY VỐN</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:8px">(Thực hiện theo Văn bản số 4336/NHCS-TDNN về Quy chế hoạt động của Tổ TK&amp;VV) · Kỳ phân tích: 01/09/2026 → 04/12/2026</div>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">(Thực hiện theo Văn bản số 4336/NHCS-TDNN về Quy chế hoạt động của Tổ TK&amp;VV) · Kỳ phân tích: ${escapeHtml(getActiveUnitMergerPeriod())}</div>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
             <thead><tr style="background:#eef2f6">
@@ -5755,7 +5869,7 @@
           <td style="width:33%"><b>CÁN BỘ TÍN DỤNG</b><br><i>(Ký, ghi rõ họ tên)</i></td>
           <td style="width:33%"><b>GIÁM ĐỐC</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i></td>
         </tr></table>`;
-      openReportPrintOverlay("BC Phụ VB 4336 · Danh sách Tổ trưởng Sáp nhập (44 tổ)", html);
+      openReportPrintOverlay(`BC Phụ VB 4336 · Danh sách Tổ trưởng Sáp nhập (${rows.length} tổ)`, html);
     }
 
     // ==================== NHẮN TIN NHÓM PGD · LIÊN PGD · CHAT RIÊNG (GIAO DIỆN ZALO FULL TÍNH NĂNG) ====================
@@ -8057,11 +8171,20 @@ function doGet(e) {
 
     if (p.api === "report4336_get") {
       var mergersList = readDriveJsonHelper("htnv_report4336_mergers_" + rUnit + ".json", []);
+      var propsR = PropertiesService.getScriptProperties();
+      var mergerPeriodStr = String(propsR.getProperty("HTNV_VB4336_MERGER_PERIOD_" + rUnit) || "");
+      if (!mergerPeriodStr) {
+        try {
+          var metaRaw = JSON.parse(propsR.getProperty("HTNV_SNAPSHOT_META_" + rUnit) || "{}");
+          mergerPeriodStr = String((metaRaw && metaRaw.vb4336MergerPeriod) || "");
+        } catch (eMp) {}
+      }
       return outputJsonOrJsonp({
         status: "ok",
         unitCode: rUnit,
         records: readReport4336Map(),
-        mergers: Array.isArray(mergersList) ? mergersList : []
+        mergers: Array.isArray(mergersList) ? mergersList : [],
+        mergerPeriod: mergerPeriodStr
       }, cb);
     }
 
@@ -8149,11 +8272,19 @@ function doGet(e) {
         if (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]) fullCnt++;
       });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
+      var uniqueNewMap = {};
+      if (Array.isArray(mArr)) {
+        mArr.forEach(function(mr) {
+          var nc = String((mr && mr.newCode) || "").trim().replace(/^0+/, "");
+          if (nc) uniqueNewMap[nc] = true;
+        });
+      }
+      var uniqueNewCnt = Object.keys(uniqueNewMap).length;
       summaries.push({
         unitCode: uc,
         unitName: unitMap[uc],
         trackedCount: keys.length,
-        mergedCount: Math.max(mergedCnt, subMergeCnt),
+        mergedCount: Math.max(mergedCnt, uniqueNewCnt),
         subreportMergersCount: subMergeCnt,
         consolidatedCount: consCnt,
         fullDocsCount: fullCnt
@@ -8489,6 +8620,13 @@ function doPost(e) {
         };
         props.setProperty("HTNV_UNITS_INDEX", JSON.stringify(unitsIdx));
 
+        if (Array.isArray(payload.vb4336Mergers)) {
+          writeDriveJsonHelper("htnv_report4336_mergers_" + uCode + ".json", payload.vb4336Mergers);
+          if (payload.vb4336MergerPeriod) {
+            props.setProperty("HTNV_VB4336_MERGER_PERIOD_" + uCode, String(payload.vb4336MergerPeriod));
+          }
+        }
+
         if (Array.isArray(payload.branchUnits) && payload.branchUnits.length > 0) {
           var cleanBranch = [];
           for (var b = 0; b < payload.branchUnits.length; b++) {
@@ -8517,11 +8655,37 @@ function doPost(e) {
       }
     }
 
+    if (payload.action === "uploadVb4336Mergers") {
+      var senderPcM = String(payload.machineName || "").trim().toUpperCase();
+      if (HTNV_ALLOWED_MASTER_PC && senderPcM !== HTNV_ALLOWED_MASTER_PC) {
+        return outputJsonOrJsonp({
+          status: "error",
+          message: "Từ chối đồng bộ: chỉ máy chủ trung tâm (" + HTNV_ALLOWED_MASTER_PC + ") mới được đẩy DS Sáp nhập VB4336."
+        }, "");
+      }
+      var mUnitDesk = sanitizeUnitCode(payload.unitCode || "");
+      if (!mUnitDesk || mUnitDesk === "*") {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cụ thể." }, "");
+      }
+      var mRowsDesk = Array.isArray(payload.mergers) ? payload.mergers : [];
+      writeDriveJsonHelper("htnv_report4336_mergers_" + mUnitDesk + ".json", mRowsDesk);
+      if (payload.period) {
+        PropertiesService.getScriptProperties().setProperty("HTNV_VB4336_MERGER_PERIOD_" + mUnitDesk, String(payload.period));
+      }
+      return outputJsonOrJsonp({
+        status: "ok",
+        unitCode: mUnitDesk,
+        count: mRowsDesk.length,
+        message: "✅ Đã đồng bộ " + mRowsDesk.length + " lượt tổ sáp nhập (VB 4336) cho PGD " + mUnitDesk + " lên HTNV Online!"
+      }, "");
+    }
+
     return outputJsonOrJsonp({ status: "error", message: "Hành động không hỗ trợ." }, "");
   } catch (err) {
     return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
   }
 }
+
   </script>
 
   <script>

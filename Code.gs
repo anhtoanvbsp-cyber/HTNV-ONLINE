@@ -1373,11 +1373,20 @@ function doGet(e) {
 
     if (p.api === "report4336_get") {
       var mergersList = readDriveJsonHelper("htnv_report4336_mergers_" + rUnit + ".json", []);
+      var propsR = PropertiesService.getScriptProperties();
+      var mergerPeriodStr = String(propsR.getProperty("HTNV_VB4336_MERGER_PERIOD_" + rUnit) || "");
+      if (!mergerPeriodStr) {
+        try {
+          var metaRaw = JSON.parse(propsR.getProperty("HTNV_SNAPSHOT_META_" + rUnit) || "{}");
+          mergerPeriodStr = String((metaRaw && metaRaw.vb4336MergerPeriod) || "");
+        } catch (eMp) {}
+      }
       return outputJsonOrJsonp({
         status: "ok",
         unitCode: rUnit,
         records: readReport4336Map(),
-        mergers: Array.isArray(mergersList) ? mergersList : []
+        mergers: Array.isArray(mergersList) ? mergersList : [],
+        mergerPeriod: mergerPeriodStr
       }, cb);
     }
 
@@ -1465,11 +1474,19 @@ function doGet(e) {
         if (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]) fullCnt++;
       });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
+      var uniqueNewMap = {};
+      if (Array.isArray(mArr)) {
+        mArr.forEach(function(mr) {
+          var nc = String((mr && mr.newCode) || "").trim().replace(/^0+/, "");
+          if (nc) uniqueNewMap[nc] = true;
+        });
+      }
+      var uniqueNewCnt = Object.keys(uniqueNewMap).length;
       summaries.push({
         unitCode: uc,
         unitName: unitMap[uc],
         trackedCount: keys.length,
-        mergedCount: Math.max(mergedCnt, subMergeCnt),
+        mergedCount: Math.max(mergedCnt, uniqueNewCnt),
         subreportMergersCount: subMergeCnt,
         consolidatedCount: consCnt,
         fullDocsCount: fullCnt
@@ -1805,6 +1822,13 @@ function doPost(e) {
         };
         props.setProperty("HTNV_UNITS_INDEX", JSON.stringify(unitsIdx));
 
+        if (Array.isArray(payload.vb4336Mergers)) {
+          writeDriveJsonHelper("htnv_report4336_mergers_" + uCode + ".json", payload.vb4336Mergers);
+          if (payload.vb4336MergerPeriod) {
+            props.setProperty("HTNV_VB4336_MERGER_PERIOD_" + uCode, String(payload.vb4336MergerPeriod));
+          }
+        }
+
         if (Array.isArray(payload.branchUnits) && payload.branchUnits.length > 0) {
           var cleanBranch = [];
           for (var b = 0; b < payload.branchUnits.length; b++) {
@@ -1831,6 +1855,31 @@ function doPost(e) {
       } finally {
         lock.releaseLock();
       }
+    }
+
+    if (payload.action === "uploadVb4336Mergers") {
+      var senderPcM = String(payload.machineName || "").trim().toUpperCase();
+      if (HTNV_ALLOWED_MASTER_PC && senderPcM !== HTNV_ALLOWED_MASTER_PC) {
+        return outputJsonOrJsonp({
+          status: "error",
+          message: "Từ chối đồng bộ: chỉ máy chủ trung tâm (" + HTNV_ALLOWED_MASTER_PC + ") mới được đẩy DS Sáp nhập VB4336."
+        }, "");
+      }
+      var mUnitDesk = sanitizeUnitCode(payload.unitCode || "");
+      if (!mUnitDesk || mUnitDesk === "*") {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cụ thể." }, "");
+      }
+      var mRowsDesk = Array.isArray(payload.mergers) ? payload.mergers : [];
+      writeDriveJsonHelper("htnv_report4336_mergers_" + mUnitDesk + ".json", mRowsDesk);
+      if (payload.period) {
+        PropertiesService.getScriptProperties().setProperty("HTNV_VB4336_MERGER_PERIOD_" + mUnitDesk, String(payload.period));
+      }
+      return outputJsonOrJsonp({
+        status: "ok",
+        unitCode: mUnitDesk,
+        count: mRowsDesk.length,
+        message: "✅ Đã đồng bộ " + mRowsDesk.length + " lượt tổ sáp nhập (VB 4336) cho PGD " + mUnitDesk + " lên HTNV Online!"
+      }, "");
     }
 
     return outputJsonOrJsonp({ status: "error", message: "Hành động không hỗ trợ." }, "");
