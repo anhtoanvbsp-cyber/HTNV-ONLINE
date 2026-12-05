@@ -153,9 +153,10 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_bp" || p === "can_bo") return p;
+  if (p === "lanh_dao" || p === "truong_bp" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
-  return "can_bo";
+  return "tin_dung";
 }
 
 function getAccountsList() {
@@ -202,11 +203,13 @@ function createSessionForUser(acc) {
   var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
   if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
   var pos = normalizePosition(acc.position, acc.username, isRootAdmin ? "admin" : "user");
+  var area = String(acc.assignedArea || "").trim();
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
     role: isRootAdmin ? "admin" : "user",
     position: pos,
+    assignedArea: area,
     unitCode: uCode,
     expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
   };
@@ -218,6 +221,7 @@ function createSessionForUser(acc) {
       fullname: acc.fullname,
       role: sessionObj.role,
       position: sessionObj.position,
+      assignedArea: sessionObj.assignedArea,
       unitCode: sessionObj.unitCode
     }
   };
@@ -248,6 +252,7 @@ function verifySessionToken(token) {
     s.fullname = acc.fullname || s.fullname;
     s.role = (uname === "admin") ? "admin" : "user";
     s.position = normalizePosition(acc.position, acc.username, s.role);
+    s.assignedArea = String(acc.assignedArea || "").trim();
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
@@ -664,7 +669,7 @@ function doGet(e) {
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "can_bo", unitCode: sMeta.unitCode },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -711,6 +716,7 @@ function doGet(e) {
           fullname: a.fullname,
           role: a.role || "user",
           position: normalizePosition(a.position, a.username, a.role),
+          assignedArea: String(a.assignedArea || "").trim(),
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
           email: a.email || "",
           phone: a.phone || "",
@@ -971,6 +977,7 @@ function doGet(e) {
       if (fname) accs[foundIdx].fullname = fname;
       accs[foundIdx].role = (uname === "admin") ? "admin" : role;
       if (p.pos !== undefined) accs[foundIdx].position = normalizePosition(p.pos, uname, accs[foundIdx].role);
+      if (p.area !== undefined) accs[foundIdx].assignedArea = String(p.area || "").trim();
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
       accs[foundIdx].active = p.act !== "0";
       if (p.em !== undefined) accs[foundIdx].email = uEmail;
@@ -988,6 +995,7 @@ function doGet(e) {
         fullname: fname || uname,
         role: role,
         position: normalizePosition(p.pos, uname, role),
+        assignedArea: String(p.area || "").trim(),
         unitCode: targetUnitCode,
         email: uEmail,
         phone: uPhone,
@@ -1113,6 +1121,7 @@ function doGet(e) {
             username: a.username,
             fullname: a.fullname || a.username,
             position: normalizePosition(a.position, a.username, a.role),
+            assignedArea: String(a.assignedArea || "").trim(),
             unitCode: a.unitCode || taskUnit
           };
         });
@@ -1122,6 +1131,7 @@ function doGet(e) {
         myUsername: sTask.username,
         myFullname: sTask.fullname,
         myPosition: myPos,
+        myAssignedArea: String(sTask.assignedArea || "").trim(),
         staff: allStaff,
         items: readUnitTasks(taskUnit)
       }, cb);
@@ -1331,16 +1341,24 @@ function doGet(e) {
       var docsObj = {};
       try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+      var acctBool = String(p.acct || "0") === "1";
+      var rawStatus = String(p.st || "chua_thuc_hien").trim();
+      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
       mapR[gcode] = {
-        status: String(p.st || "chua_thuc_hien").trim(), // chua_thuc_hien | kien_toan | sap_nhap
-        acctReceived: String(p.acct || "0") === "1",
+        status: finalStatus,
+        acctReceived: acctBool,
         docs: {
           "10A": !!docsObj["10A"],
           "10B": !!docsObj["10B"],
           "10C": !!docsObj["10C"],
+          "10D": !!docsObj["10D"],
           "11TD": !!docsObj["11TD"],
           "01BG_02BG": !!docsObj["01BG_02BG"]
         },
+        mergeToCode: String(p.mergeToCode || "").trim(),
+        mergeToLeader: String(p.mergeToLeader || "").trim(),
+        soTvSapNhap: parseInt(p.soTvSapNhap || "0", 10) || 0,
+        tongTvToMoi: parseInt(p.tongTvToMoi || "0", 10) || 0,
         mergeTo: String(p.mergeTo || "").trim(),
         note: String(p.note || "").trim(),
         updatedBy: sR.fullname || sR.username,

@@ -102,6 +102,12 @@
       color: #ffffff !important;
       box-shadow: 0 3px 10px rgba(0, 135, 73, 0.35);
     }
+    @media print {
+      body.printing-report-overlay > *:not(#reportPrintOverlayModal) { display: none !important; }
+      #reportPrintOverlayModal { position: static !important; inset: auto !important; background: #fff !important; display: block !important; overflow: visible !important; }
+      #reportPrintOverlayModal .no-print-bar { display: none !important; }
+      #reportPrintOverlayContent { max-height: none !important; overflow: visible !important; padding: 0 !important; box-shadow: none !important; }
+    }
     .desktop-tab.tab-pill-active {
       background: rgba(255, 255, 255, 0.96) !important;
       color: #006e3a !important;
@@ -618,11 +624,13 @@
               <option value="admin">Quản trị viên (Admin)</option>
             </select>
             <select id="admPosition" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-emerald-50/40 text-emerald-950">
-              <option value="can_bo">👤 Cán bộ quản lý</option>
+              <option value="tin_dung">💼 Cán bộ tín dụng</option>
+              <option value="ke_toan">🧮 Cán bộ kế toán</option>
               <option value="truong_bp">🧭 Trưởng bộ phận</option>
               <option value="lanh_dao">👑 Lãnh đạo PGD / CN</option>
             </select>
-            <button type="submit" class="sm:col-span-3 px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản</button>
+            <input id="admAssignedArea" type="text" placeholder="Địa bàn Xã / Điểm GD (VD: Mường Luân, Na Son — trống = cả PGD)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-emerald-200 text-xs bg-white" />
+            <button type="submit" class="px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản</button>
           </form>
           <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -965,11 +973,13 @@
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-extrabold mb-1">📑 MỤC BÁO CÁO · VB 4336</div>
                 <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">1. Báo cáo Kiện toàn và Sáp nhập Tổ TK&amp;VV (theo VB 4336)</h3>
                 <p class="text-[11px] text-slate-600 mt-0.5">
-                  Tự động liệt kê toàn bộ Tổ TK&amp;VV theo <strong>Xã → Điểm Giao dịch</strong> · Tích hồ sơ Kế toán đã nhận (<strong>10A, 10B, 10C, 11/TD, 01BG-02BG</strong>) · Mục còn thiếu tự động <span class="text-rose-700 font-extrabold">báo đỏ</span>.
+                  Liệt kê Tổ TK&amp;VV theo <strong>Xã → Điểm Giao dịch</strong> · Mục I: <strong>Nhặt Tổ Sáp nhập</strong> · Mục II: <strong>Tự ghi nhận Đã kiện toàn khi Kế toán tích nhận HS</strong> (<strong>10A, 10B, 10C, 10D, 11/TD, 01BG-02BG</strong>) · Mục thiếu <span class="text-rose-700 font-extrabold">báo đỏ</span>.
                 </p>
+                <div id="r4336AreaScopeBadge" class="hidden mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-extrabold"></div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="printReport4336()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In Biểu Báo cáo 4336 (A4)</button>
+                <button type="button" onclick="openReport4336MergePicker('')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Nhặt Tổ Sáp nhập (4336)</button>
+                <button type="button" onclick="printReport4336()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336</button>
                 <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ</button>
               </div>
             </div>
@@ -1153,6 +1163,64 @@
       </div>
       <div id="taskActionModalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
     </div>
+  </div>
+
+  <!-- ==================== MODAL NHẶT TỔ SÁP NHẬP (VB 4336 - MỤC I) ==================== -->
+  <div id="r4336MergePickerModal" class="fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden border border-sky-200">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <div>
+          <h3 class="font-extrabold text-sm">🔄 Nhặt Tổ TK&amp;VV Sáp nhập (Mục I · VB 4336)</h3>
+          <p class="text-[11px] text-emerald-50">Chọn Tổ bị sáp nhập &amp; Tổ mới nhận sáp nhập (giống DS Sáp nhập Desktop)</p>
+        </div>
+        <button type="button" onclick="closeReport4336MergePicker()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="submitReport4336MergePicker(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">1. Lọc theo Xã / Điểm Giao dịch</label>
+          <select id="mpFilterXa" onchange="populateMergePickerGroups()" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-rose-800 mb-1">2. Chọn Tổ cũ bị sáp nhập *</label>
+          <select id="mpOldGroup" required onchange="onMergePickerSelectionChange()" class="w-full px-3 py-2 rounded-xl border border-rose-300 bg-rose-50/30 text-xs font-bold"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-emerald-900 mb-1">3. Chọn Tổ TK&amp;VV mới nhận sáp nhập *</label>
+          <select id="mpNewGroup" required onchange="onMergePickerSelectionChange()" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/30 text-xs font-bold"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Số TV sáp nhập</label>
+            <input id="mpSoTvSn" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tổng TV Tổ mới sau SN</label>
+            <input id="mpTongTvMoi" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Ghi chú sáp nhập</label>
+          <input id="mpNote" type="text" placeholder="VD: Sáp nhập toàn bộ tổ..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="mpBtnRemoveMerge" onclick="removeMergeStatusFromPicker()" class="hidden px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold cursor-pointer">↩️ Bỏ khỏi DS Sáp nhập</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeReport4336MergePicker()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold cursor-pointer">💾 Lưu vào Mục I (DS Sáp nhập)</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL XEM & IN BÁO CÁO TOÀN MÀN HÌNH (CÓ NÚT THOÁT CHO ĐIỆN THOẠI) ==================== -->
+  <div id="reportPrintOverlayModal" class="fixed inset-0 z-[70] bg-slate-900/80 hidden flex-col">
+    <div class="no-print-bar poster-header-bg text-white px-3 py-2.5 flex items-center justify-between gap-2 flex-shrink-0 shadow-md">
+      <button type="button" onclick="closeReportPrintOverlay()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer shadow-sm">← Thoát báo cáo</button>
+      <div id="reportPrintOverlayTitle" class="text-xs sm:text-sm font-extrabold truncate text-center flex-1">Xem trước Biểu Báo cáo</div>
+      <button type="button" onclick="triggerOverlayReportPrint()" class="px-3.5 py-2 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold cursor-pointer shadow-sm">🖨️ In / Lưu PDF</button>
+    </div>
+    <div id="reportPrintOverlayContent" class="flex-1 overflow-auto bg-slate-100 p-2 sm:p-5"></div>
   </div>
 
 
@@ -2739,9 +2807,10 @@
           ? `🕒 Đăng nhập gần nhất: <strong>${escapeHtml(act.lastLoginAt || act.lastSeenAt)}</strong>${act.device ? " · " + escapeHtml(act.device) : ""}${act.loginCount ? " · " + act.loginCount + " lượt" : ""}`
           : "";
         const contactTxt = [u.email ? `📧 ${u.email}` : "", u.phone ? `📱 ${u.phone}` : ""].filter(Boolean).join(" · ");
-        const posMap = { lanh_dao: "👑 Lãnh đạo", truong_bp: "🧭 Trưởng BP", can_bo: "👤 Cán bộ QL" };
-        const posCode = u.position || (u.username === "admin" ? "lanh_dao" : "can_bo");
-        const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_bp' ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-700')}">${posMap[posCode] || "👤 Cán bộ QL"}</span>`;
+        const posMap = { lanh_dao: "👑 Lãnh đạo", truong_bp: "🧭 Trưởng BP", ke_toan: "🧮 CB Kế toán", tin_dung: "💼 CB Tín dụng", can_bo: "💼 CB Tín dụng" };
+        const posCode = (u.position === "can_bo" ? "tin_dung" : u.position) || (u.username === "admin" ? "lanh_dao" : "tin_dung");
+        const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_bp' ? 'bg-sky-100 text-sky-900' : (posCode === 'ke_toan' ? 'bg-purple-100 text-purple-900' : 'bg-teal-100 text-teal-900'))}">${posMap[posCode] || "💼 CB Tín dụng"}</span>`;
+        const areaBadge = u.assignedArea ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-900">📍 ${escapeHtml(u.assignedArea)}</span>` : "";
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
           <div class="space-y-0.5">
@@ -2749,6 +2818,7 @@
               <span class="font-mono font-extrabold text-slate-800">@${escapeHtml(u.username)}</span>
               <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
               ${posBadge}
+              ${areaBadge}
               ${ucBadge}
               ${onlineBadge}
               ${lockBadge}
@@ -2757,7 +2827,7 @@
             ${actLine ? `<div class="text-[10.5px] text-teal-700">${actLine}</div>` : ""}
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}', '${escapeHtml(posCode)}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
+            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}', '${escapeHtml(posCode)}', '${escapeHtml(u.assignedArea || '')}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
             ${u.username !== "admin" ? `<button onclick="toggleOfficerActive('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', ${isActive ? "false" : "true"})" class="px-2 py-1 rounded ${isActive ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'} font-bold cursor-pointer">${isActive ? '🔒 Khóa TK' : '🔓 Mở TK'}</button>` : ""}
             ${(!isActive && u.username !== "admin") ? `<button onclick="resendLockNotice('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 font-bold cursor-pointer" title="Gửi lại thông báo tạm khóa qua Email / SMS / Zalo">📨 Báo khóa</button>` : ""}
             ${u.username !== "admin" ? `<button onclick="deleteOfficerAccount('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold cursor-pointer">🗑️ Xoá</button>` : ""}
@@ -3137,12 +3207,14 @@
       }
     }
 
-    function fillEditUser(u, fn, role, uc, email, phone, pos) {
+    function fillEditUser(u, fn, role, uc, email, phone, pos, area) {
       document.getElementById("admUser").value = u;
       document.getElementById("admName").value = fn;
       document.getElementById("admRole").value = role;
       const posEl = document.getElementById("admPosition");
-      if (posEl) posEl.value = pos || (u === "admin" ? "lanh_dao" : "can_bo");
+      if (posEl) posEl.value = (pos === "can_bo" ? "tin_dung" : pos) || (u === "admin" ? "lanh_dao" : "tin_dung");
+      const areaEl = document.getElementById("admAssignedArea");
+      if (areaEl) areaEl.value = area || "";
       populateAdminUnitDropdown(uc || "006310");
       const emEl = document.getElementById("admEmail");
       const phEl = document.getElementById("admPhone");
@@ -3159,7 +3231,8 @@
       const fn = document.getElementById("admName").value.trim();
       const pw = document.getElementById("admPass").value;
       const r = document.getElementById("admRole").value;
-      const pos = (document.getElementById("admPosition")?.value || "can_bo").trim();
+      const pos = (document.getElementById("admPosition")?.value || "tin_dung").trim();
+      const area = (document.getElementById("admAssignedArea")?.value || "").trim();
       const em = (document.getElementById("admEmail")?.value || "").trim();
       const ph = (document.getElementById("admPhone")?.value || "").trim();
       const ucSel = document.getElementById("admUnitCode");
@@ -3175,7 +3248,7 @@
         return;
       }
       try {
-        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, pos, uc, em, ph }, 12000);
+        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, pos, area, uc, em, ph }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Lỗi lưu tài khoản.");
         showToast("✅ " + res.message);
         document.getElementById("admUser").value = "";
@@ -3183,6 +3256,7 @@
         document.getElementById("admPass").value = "";
         if (document.getElementById("admEmail")) document.getElementById("admEmail").value = "";
         if (document.getElementById("admPhone")) document.getElementById("admPhone").value = "";
+        if (document.getElementById("admAssignedArea")) document.getElementById("admAssignedArea").value = "";
         loadAdminUsers();
       } catch (err) {
         showToast("❌ " + err.message);
@@ -3556,7 +3630,8 @@
       subTab: "giao_viec",
       myUsername: "",
       myFullname: "",
-      myPosition: "can_bo",
+      myPosition: "tin_dung",
+      myAssignedArea: "",
       staff: [],
       items: []
     };
@@ -3564,7 +3639,9 @@
     const TASK_POS_LABELS = {
       lanh_dao: "👑 Lãnh đạo",
       truong_bp: "🧭 Trưởng bộ phận",
-      can_bo: "👤 Cán bộ quản lý"
+      ke_toan: "🧮 Cán bộ kế toán",
+      tin_dung: "💼 Cán bộ tín dụng",
+      can_bo: "💼 Cán bộ tín dụng"
     };
 
     const TASK_STATUS_META = {
@@ -3624,7 +3701,8 @@
       const curUser = (sessionState && sessionState.user) || {};
       tasksState.myUsername = String(curUser.username || "").toLowerCase();
       tasksState.myFullname = curUser.fullname || curUser.username || "";
-      tasksState.myPosition = curUser.position || (curUser.role === "admin" ? "lanh_dao" : "can_bo");
+      tasksState.myPosition = (curUser.position === "can_bo" ? "tin_dung" : curUser.position) || (curUser.role === "admin" ? "lanh_dao" : "tin_dung");
+      tasksState.myAssignedArea = String(curUser.assignedArea || "").trim();
 
       try {
         const res = await jsonpCall(url, { api: "tasks_list", tk: sessionState.token, unit }, 12000);
@@ -3632,7 +3710,8 @@
           tasksState.loadedUnit = unit;
           tasksState.myUsername = String(res.myUsername || tasksState.myUsername).toLowerCase();
           tasksState.myFullname = res.myFullname || tasksState.myFullname;
-          tasksState.myPosition = res.myPosition || tasksState.myPosition;
+          tasksState.myPosition = (res.myPosition === "can_bo" ? "tin_dung" : res.myPosition) || tasksState.myPosition;
+          tasksState.myAssignedArea = String(res.myAssignedArea || tasksState.myAssignedArea || "").trim();
           tasksState.staff = Array.isArray(res.staff) ? res.staff : [];
           tasksState.items = res.items;
           try { localStorage.setItem(getTasksLocalKey(), JSON.stringify(tasksState.items)); } catch (e) {}
@@ -4134,40 +4213,60 @@
       m.classList.remove("flex");
     }
 
+    function openReportPrintOverlay(title, innerHtml) {
+      const modal = document.getElementById("reportPrintOverlayModal");
+      const titleEl = document.getElementById("reportPrintOverlayTitle");
+      const bodyEl = document.getElementById("reportPrintOverlayContent");
+      if (!modal || !bodyEl) return;
+      if (titleEl) titleEl.textContent = title || "Xem trước Biểu Báo cáo";
+      bodyEl.innerHTML = `<div class="bg-white max-w-[1100px] mx-auto rounded-xl shadow-lg p-4 sm:p-6 text-black" style="font-family:'Times New Roman',serif;font-size:11.5pt;line-height:1.4">${innerHtml}</div>`;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.classList.add("printing-report-overlay");
+    }
+
+    function closeReportPrintOverlay() {
+      const modal = document.getElementById("reportPrintOverlayModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.classList.remove("printing-report-overlay");
+    }
+
+    function triggerOverlayReportPrint() {
+      document.body.classList.add("printing-report-overlay");
+      window.print();
+    }
+
     function printTaskOrReport(id) {
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const docTitle = it.kind === "chung_tu" ? "BIÊN BẢN GIAO NHẬN CHỨNG TỪ" : (it.kind === "bao_cao" ? "BÁO CÁO CÔNG TÁC" : "PHIẾU GIAO VIỆC & THEO DÕI TIẾN ĐỘ");
       const logsHtml = (Array.isArray(it.logs) ? it.logs : []).map(l => `<li><b>${escapeHtml(l.at)}</b> — ${escapeHtml(l.by)}: ${escapeHtml(l.text)}</li>`).join("");
-      const win = window.open("", "_blank");
-      if (!win) { showToast("⚠️ Trình duyệt chặn cửa sổ in — vui lòng cho phép pop-up!"); return; }
-      win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${escapeHtml(it.title)}</title>
-        <style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.45;margin:18mm 18mm 18mm 22mm;color:#000}h2{text-align:center;margin:14px 0 6px;font-size:15pt}.meta{width:100%;border-collapse:collapse;margin:10px 0}.meta td{border:1px solid #444;padding:6px 8px;vertical-align:top}.content{border:1px solid #444;padding:10px;white-space:pre-line;min-height:80px}.sig{width:100%;margin-top:28px;text-align:center;border:0}.sig td{width:33%;vertical-align:top}</style>
-        </head><body>
-        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold">
+      const bodyHtml = `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
           <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
-        <h2>${docTitle}</h2>
+        <h2 style="text-align:center;margin:14px 0 6px;font-size:14pt;font-weight:bold">${docTitle}</h2>
         <div style="text-align:center;font-style:italic;margin-bottom:10px">${escapeHtml(it.title)}</div>
-        <table class="meta">
-          <tr><td style="width:28%"><b>Người giao / lập:</b></td><td>${escapeHtml(it.createdByName || it.createdBy)} (${escapeHtml(it.createdAt || "")})</td></tr>
-          <tr><td><b>Người nhận:</b></td><td>${escapeHtml(it.assigneeName || it.assignee || "—")}${it.subAssigneeName ? (" ➜ Cán bộ thực hiện: " + escapeHtml(it.subAssigneeName)) : ""}</td></tr>
-          ${it.docCode ? `<tr><td><b>Loại / Số hiệu chứng từ:</b></td><td>${escapeHtml(it.docCode)} — Số lượng: ${escapeHtml(it.docQty || "—")}</td></tr>` : ""}
-          ${it.period ? `<tr><td><b>Kỳ báo cáo:</b></td><td>${escapeHtml(it.period)}</td></tr>` : ""}
-          <tr><td><b>Hạn / Ngày:</b></td><td>${escapeHtml(it.dueDate || "—")} · <b>Tiến độ:</b> ${Number(it.progress) || 0}%</td></tr>
+        <table style="width:100%;border-collapse:collapse;margin:10px 0">
+          <tr><td style="border:1px solid #444;padding:6px 8px;width:28%"><b>Người giao / lập:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.createdByName || it.createdBy)} (${escapeHtml(it.createdAt || "")})</td></tr>
+          <tr><td style="border:1px solid #444;padding:6px 8px"><b>Người nhận:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.assigneeName || it.assignee || "—")}${it.subAssigneeName ? (" ➜ Cán bộ thực hiện: " + escapeHtml(it.subAssigneeName)) : ""}</td></tr>
+          ${it.docCode ? `<tr><td style="border:1px solid #444;padding:6px 8px"><b>Loại / Số hiệu chứng từ:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.docCode)} — Số lượng: ${escapeHtml(it.docQty || "—")}</td></tr>` : ""}
+          ${it.period ? `<tr><td style="border:1px solid #444;padding:6px 8px"><b>Kỳ báo cáo:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.period)}</td></tr>` : ""}
+          <tr><td style="border:1px solid #444;padding:6px 8px"><b>Hạn / Ngày:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.dueDate || "—")} · <b>Tiến độ:</b> ${Number(it.progress) || 0}%</td></tr>
         </table>
         <div><b>Nội dung chi tiết:</b></div>
-        <div class="content">${escapeHtml(it.desc || "")}</div>
+        <div style="border:1px solid #444;padding:10px;white-space:pre-line;min-height:80px;margin-top:4px">${escapeHtml(it.desc || "")}</div>
         ${logsHtml ? `<div style="margin-top:12px"><b>Nhật ký theo dõi / xác nhận:</b><ul style="margin:4px 0 0 18px">${logsHtml}</ul></div>` : ""}
-        <table class="sig"><tr>
-          <td><b>NGƯỜI GIAO / LẬP</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escapeHtml(it.createdByName || "")}</b></td>
-          <td><b>NGƯỜI NHẬN / THỰC HIỆN</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escapeHtml(it.subAssigneeName || it.assigneeName || "")}</b></td>
-          <td><b>LÃNH ĐẠO DUYỆT</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escapeHtml(it.approvedBy || "")}</b></td>
-        </tr></table>
-        <script>window.onload=function(){window.print();};<\/script></body></html>`);
-      win.document.close();
+        <table style="width:100%;margin-top:24px;text-align:center"><tr>
+          <td style="width:33%;vertical-align:top"><b>NGƯỜI GIAO / LẬP</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${escapeHtml(it.createdByName || "")}</b></td>
+          <td style="width:33%;vertical-align:top"><b>NGƯỜI NHẬN / THỰC HIỆN</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${escapeHtml(it.subAssigneeName || it.assigneeName || "")}</b></td>
+          <td style="width:33%;vertical-align:top"><b>LÃNH ĐẠO DUYỆT</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${escapeHtml(it.approvedBy || "")}</b></td>
+        </tr></table>`;
+      openReportPrintOverlay(docTitle, bodyHtml);
     }
 
     // ==================== BÁO CÁO 1 (VB 4336): KIỆN TOÀN & SÁP NHẬP TỔ TK&VV ====================
@@ -4175,6 +4274,7 @@
       { key: "10A", label: "10A" },
       { key: "10B", label: "10B" },
       { key: "10C", label: "10C" },
+      { key: "10D", label: "10D" },
       { key: "11TD", label: "11/TD" },
       { key: "01BG_02BG", label: "01BG-02BG" }
     ];
@@ -4183,11 +4283,24 @@
       loadedUnit: "",
       viewMode: "checklist", // checklist | summary
       records: {},
-      groups: []
+      groups: [],
+      allGroups: []
     };
 
     function getReport4336LocalKey() {
       return "htnv_report4336_cache_" + (activeUnitCode || "006310");
+    }
+
+    function canAccountantCheck4336() {
+      const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
+      return isRootAdminUser() || pos === "ke_toan" || pos === "truong_bp" || pos === "lanh_dao";
+    }
+
+    function getMyAssignedAreaList() {
+      const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
+      if (isRootAdminUser() || pos === "lanh_dao" || pos === "truong_bp" || pos === "ke_toan") return [];
+      const raw = tasksState.myAssignedArea || (sessionState && sessionState.user && sessionState.user.assignedArea) || "";
+      return String(raw).split(/[,;|]/).map(s => normVn(s.trim())).filter(Boolean);
     }
 
     function buildReport4336GroupsFromLoans() {
@@ -4218,7 +4331,7 @@
         if (makh) g.members.add(makh);
         g.totalBal += bal;
       }
-      return Array.from(map.values()).map(g => ({
+      const allSorted = Array.from(map.values()).map(g => ({
         code: g.code,
         leader: g.leader,
         xa: g.xa,
@@ -4231,22 +4344,46 @@
         a.dgd.localeCompare(b.dgd, "vi") ||
         a.leader.localeCompare(b.leader, "vi")
       );
+      report4336State.allGroups = allSorted;
+
+      const areaTokens = getMyAssignedAreaList();
+      const areaBadge = document.getElementById("r4336AreaScopeBadge");
+      if (areaTokens.length > 0) {
+        const rawArea = tasksState.myAssignedArea || (sessionState && sessionState.user && sessionState.user.assignedArea) || "";
+        if (areaBadge) {
+          areaBadge.textContent = "📍 Địa bàn tín dụng phụ trách: " + rawArea;
+          areaBadge.classList.remove("hidden");
+        }
+        return allSorted.filter(g => {
+          const hay = normVn(`${g.xa} ${g.dgd}`);
+          return areaTokens.some(t => hay.includes(t));
+        });
+      }
+      if (areaBadge) areaBadge.classList.add("hidden");
+      return allSorted;
     }
 
     function getReport4336Record(gcode) {
       const r = report4336State.records[gcode];
       if (r && typeof r === "object") {
         const d = r.docs || {};
+        const acct = !!r.acctReceived;
+        const st = (r.status === "sap_nhap") ? "sap_nhap" : (acct ? "kien_toan" : "chua_thuc_hien");
         return {
-          status: r.status || "chua_thuc_hien",
-          acctReceived: !!r.acctReceived,
+          status: st,
+          acctReceived: acct,
           docs: {
             "10A": !!d["10A"],
             "10B": !!d["10B"],
             "10C": !!d["10C"],
+            "10D": !!d["10D"],
             "11TD": !!d["11TD"],
             "01BG_02BG": !!d["01BG_02BG"]
           },
+          mergeToCode: r.mergeToCode || "",
+          mergeToLeader: r.mergeToLeader || "",
+          soTvSapNhap: Number(r.soTvSapNhap) || 0,
+          tongTvToMoi: Number(r.tongTvToMoi) || 0,
           mergeTo: r.mergeTo || "",
           note: r.note || "",
           updatedBy: r.updatedBy || "",
@@ -4256,7 +4393,11 @@
       return {
         status: "chua_thuc_hien",
         acctReceived: false,
-        docs: { "10A": false, "10B": false, "10C": false, "11TD": false, "01BG_02BG": false },
+        docs: { "10A": false, "10B": false, "10C": false, "10D": false, "11TD": false, "01BG_02BG": false },
+        mergeToCode: "",
+        mergeToLeader: "",
+        soTvSapNhap: 0,
+        tongTvToMoi: 0,
         mergeTo: "",
         note: "",
         updatedBy: "",
@@ -4330,7 +4471,6 @@
         return;
       }
 
-      // Đọc tạm từ localStorage trước để hiển thị tức thì
       try {
         const localRaw = JSON.parse(localStorage.getItem(getReport4336LocalKey()) || "{}");
         if (localRaw && typeof localRaw === "object") report4336State.records = localRaw;
@@ -4345,13 +4485,12 @@
           try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(res.records)); } catch (e) {}
           renderReport4336();
         }
-      } catch (e) {
-        // Giữ nguyên dữ liệu local nếu chưa deploy Code.gs mới
-      }
+      } catch (e) {}
     }
 
     async function persistReport4336Record(gcode, rec) {
       const curUser = (sessionState && sessionState.user) || {};
+      rec.status = (rec.status === "sap_nhap") ? "sap_nhap" : (rec.acctReceived ? "kien_toan" : "chua_thuc_hien");
       rec.updatedBy = curUser.fullname || curUser.username || "Cán bộ";
       rec.updatedAt = new Date().toLocaleString("vi-VN");
       report4336State.records[gcode] = rec;
@@ -4367,6 +4506,10 @@
           st: rec.status,
           acct: rec.acctReceived ? "1" : "0",
           docs: JSON.stringify(rec.docs),
+          mergeToCode: rec.mergeToCode || "",
+          mergeToLeader: rec.mergeToLeader || "",
+          soTvSapNhap: rec.soTvSapNhap || 0,
+          tongTvToMoi: rec.tongTvToMoi || 0,
           mergeTo: rec.mergeTo || "",
           note: rec.note || ""
         }, 12000);
@@ -4379,34 +4522,141 @@
       }
     }
 
-    function setReport4336Status(gcode, newStatus) {
-      const rec = getReport4336Record(gcode);
-      rec.status = newStatus;
-      persistReport4336Record(gcode, rec);
+    // ---- NHẶT TỔ SÁP NHẬP (GIỐNG TÍN DỤNG -> VB4336 -> DS SÁP NHẬP) ----
+    function openReport4336MergePicker(preselectOldCode) {
+      const groups = report4336State.groups || [];
+      if (groups.length === 0) {
+        showToast("⚠️ Chưa có danh sách Tổ TK&VV để nhặt.");
+        return;
+      }
+      const xaSel = document.getElementById("mpFilterXa");
+      const xas = Array.from(new Set(groups.map(g => g.xa))).sort((a, b) => a.localeCompare(b, "vi"));
+      xaSel.innerHTML = `<option value="">-- Tất cả Xã (${xas.length}) --</option>` +
+        xas.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+      if (preselectOldCode) {
+        const found = groups.find(g => g.code === preselectOldCode);
+        if (found) xaSel.value = found.xa;
+      }
+      populateMergePickerGroups(preselectOldCode);
+      const modal = document.getElementById("r4336MergePickerModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function populateMergePickerGroups(preselectOldCode) {
+      const fXa = document.getElementById("mpFilterXa")?.value || "";
+      const list = (report4336State.groups || []).filter(g => !fXa || g.xa === fXa);
+      const opts = list.map(g =>
+        `<option value="${escapeHtml(g.code)}">${escapeHtml(g.code)} · ${escapeHtml(g.leader)} (${escapeHtml(g.dgd)} · ${g.memberCount} TV)</option>`
+      ).join("");
+      const oldSel = document.getElementById("mpOldGroup");
+      const newSel = document.getElementById("mpNewGroup");
+      oldSel.innerHTML = opts;
+      newSel.innerHTML = opts;
+      if (preselectOldCode && list.some(g => g.code === preselectOldCode)) {
+        oldSel.value = preselectOldCode;
+      }
+      const rec = getReport4336Record(oldSel.value);
+      if (rec.mergeToCode && list.some(g => g.code === rec.mergeToCode)) {
+        newSel.value = rec.mergeToCode;
+      } else if (list.length > 1) {
+        const diff = list.find(g => g.code !== oldSel.value);
+        if (diff) newSel.value = diff.code;
+      }
+      onMergePickerSelectionChange();
+    }
+
+    function onMergePickerSelectionChange() {
+      const oldCode = document.getElementById("mpOldGroup")?.value || "";
+      const newCode = document.getElementById("mpNewGroup")?.value || "";
+      const oldG = (report4336State.groups || []).find(g => g.code === oldCode);
+      const newG = (report4336State.groups || []).find(g => g.code === newCode);
+      const rec = getReport4336Record(oldCode);
+      const soSn = rec.soTvSapNhap || (oldG ? oldG.memberCount : 0);
+      const tongMoi = rec.tongTvToMoi || ((newG ? newG.memberCount : 0) + (oldCode !== newCode ? soSn : 0));
+      document.getElementById("mpSoTvSn").value = soSn;
+      document.getElementById("mpTongTvMoi").value = tongMoi;
+      document.getElementById("mpNote").value = rec.note || (oldG ? `Sáp nhập toàn bộ tổ (${oldG.memberCount} TV)` : "");
+      const btnRem = document.getElementById("mpBtnRemoveMerge");
+      if (btnRem) btnRem.classList.toggle("hidden", rec.status !== "sap_nhap");
+    }
+
+    function submitReport4336MergePicker(ev) {
+      ev.preventDefault();
+      const oldCode = document.getElementById("mpOldGroup")?.value || "";
+      const newCode = document.getElementById("mpNewGroup")?.value || "";
+      if (!oldCode || !newCode) return;
+      if (oldCode === newCode) {
+        showToast("⚠️ Tổ bị sáp nhập và Tổ mới nhận sáp nhập phải khác nhau!");
+        return;
+      }
+      const newG = (report4336State.groups || []).find(g => g.code === newCode);
+      const rec = getReport4336Record(oldCode);
+      rec.status = "sap_nhap";
+      rec.mergeToCode = newCode;
+      rec.mergeToLeader = newG ? newG.leader : newCode;
+      rec.soTvSapNhap = parseInt(document.getElementById("mpSoTvSn")?.value || "0", 10) || 0;
+      rec.tongTvToMoi = parseInt(document.getElementById("mpTongTvMoi")?.value || "0", 10) || 0;
+      rec.note = (document.getElementById("mpNote")?.value || "").trim();
+      closeReport4336MergePicker();
+      persistReport4336Record(oldCode, rec);
+      showToast(`🔄 Đã nhặt Tổ ${oldCode} vào Mục I (Sáp nhập sang ${rec.mergeToLeader})!`);
+    }
+
+    function removeMergeStatusFromPicker() {
+      const oldCode = document.getElementById("mpOldGroup")?.value || "";
+      if (!oldCode) return;
+      const rec = getReport4336Record(oldCode);
+      rec.status = rec.acctReceived ? "kien_toan" : "chua_thuc_hien";
+      rec.mergeToCode = "";
+      rec.mergeToLeader = "";
+      rec.soTvSapNhap = 0;
+      rec.tongTvToMoi = 0;
+      closeReport4336MergePicker();
+      persistReport4336Record(oldCode, rec);
+      showToast(`↩️ Đã bỏ Tổ ${oldCode} khỏi Danh sách Sáp nhập.`);
+    }
+
+    function closeReport4336MergePicker() {
+      const modal = document.getElementById("r4336MergePickerModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
     }
 
     function toggleReport4336Doc(gcode, docKey) {
+      if (!canAccountantCheck4336()) {
+        showToast("🧮 Chỉ Cán bộ kế toán / Trưởng BP / Lãnh đạo mới được tích xác nhận đã nhận hồ sơ.");
+        return;
+      }
       const rec = getReport4336Record(gcode);
       rec.docs[docKey] = !rec.docs[docKey];
-      const allChecked = R4336_DOC_KEYS.every(dk => rec.docs[dk.key]);
-      if (allChecked) rec.acctReceived = true;
-      else if (R4336_DOC_KEYS.every(dk => !rec.docs[dk.key])) rec.acctReceived = false;
+      const anyChecked = R4336_DOC_KEYS.some(dk => rec.docs[dk.key]);
+      rec.acctReceived = anyChecked;
+      if (rec.status !== "sap_nhap") {
+        rec.status = anyChecked ? "kien_toan" : "chua_thuc_hien";
+      }
       persistReport4336Record(gcode, rec);
     }
 
     function toggleReport4336AcctAll(gcode) {
+      if (!canAccountantCheck4336()) {
+        showToast("🧮 Chỉ Cán bộ kế toán / Trưởng BP / Lãnh đạo mới được tích xác nhận đã nhận hồ sơ.");
+        return;
+      }
       const rec = getReport4336Record(gcode);
       const nextVal = !rec.acctReceived;
       rec.acctReceived = nextVal;
-      if (nextVal) {
-        R4336_DOC_KEYS.forEach(dk => { rec.docs[dk.key] = true; });
+      R4336_DOC_KEYS.forEach(dk => { rec.docs[dk.key] = nextVal; });
+      if (rec.status !== "sap_nhap") {
+        rec.status = nextVal ? "kien_toan" : "chua_thuc_hien";
       }
       persistReport4336Record(gcode, rec);
     }
 
     function editReport4336Note(gcode) {
       const rec = getReport4336Record(gcode);
-      const val = window.prompt("Nhập ghi chú / Tổ nhận sáp nhập cho Tổ " + gcode + ":", rec.note || rec.mergeTo || "");
+      const val = window.prompt("Nhập ghi chú cho Tổ " + gcode + ":", rec.note || "");
       if (val === null) return;
       rec.note = val.trim();
       persistReport4336Record(gcode, rec);
@@ -4430,7 +4680,7 @@
         if (fMode === "da_nhan_du" && !st.isFull) return false;
         if (fMode === "thieu_ho_so" && st.isFull) return false;
         if (q) {
-          const hay = normVn(`${g.code} ${g.leader} ${g.xa} ${g.dgd} ${g.hdt} ${rec.note}`);
+          const hay = normVn(`${g.code} ${g.leader} ${g.xa} ${g.dgd} ${g.hdt} ${rec.note} ${rec.mergeToLeader}`);
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -4460,7 +4710,7 @@
       const filtered = getFilteredReport4336Groups();
 
       if (allGroups.length === 0) {
-        box.innerHTML = `<div class="bg-white rounded-2xl border border-emerald-200 p-6 text-center text-xs text-slate-500">Chưa có dữ liệu Tổ TK&amp;VV trong PGD hiện tại. Hãy bấm nút <strong>🔄 Cập nhật</strong> dữ liệu PGD ở thanh tiêu đề.</div>`;
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-emerald-200 p-6 text-center text-xs text-slate-500">Chưa có dữ liệu Tổ TK&amp;VV trong phạm vi hiện tại. Hãy bấm nút <strong>🔄 Cập nhật</strong> dữ liệu PGD ở thanh tiêu đề.</div>`;
         return;
       }
 
@@ -4474,7 +4724,6 @@
         return;
       }
 
-      // Gom nhóm phân cấp: Xã -> Điểm Giao dịch -> Các Tổ TK&VV
       const byXa = new Map();
       filtered.forEach(g => {
         if (!byXa.has(g.xa)) byXa.set(g.xa, new Map());
@@ -4483,6 +4732,7 @@
         byDgd.get(g.dgd).push(g);
       });
 
+      const canCheck = canAccountantCheck4336();
       let html = "";
       byXa.forEach((byDgd, xaName) => {
         let xaTotal = 0, xaMerged = 0, xaCons = 0, xaFull = 0;
@@ -4520,13 +4770,11 @@
           list.forEach(g => {
             const rec = getReport4336Record(g.code);
             const st = getReport4336DocStats(rec);
-            const cardBorder = st.isFull
-              ? "border-emerald-300 bg-emerald-50/20"
-              : "border-rose-300 bg-rose-50/25";
+            const cardBorder = st.isFull ? "border-emerald-300 bg-emerald-50/20" : "border-rose-300 bg-rose-50/25";
             const statusBadge = rec.status === "sap_nhap"
-              ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold">🔄 Đã sáp nhập</span>`
+              ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold">🔄 Mục I: Đã sáp nhập${rec.mergeToLeader ? " ➜ " + escapeHtml(rec.mergeToLeader) : ""}</span>`
               : (rec.status === "kien_toan"
-                ? `<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">🏛️ Đã kiện toàn</span>`
+                ? `<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">🏛️ Mục II: Đã kiện toàn (KT đã nhận HS)</span>`
                 : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">⚪ Chưa KT / Chưa SN</span>`);
 
             const docPills = R4336_DOC_KEYS.map(dk => {
@@ -4547,30 +4795,29 @@
                         <span class="font-extrabold text-slate-900">${escapeHtml(g.leader)}</span>
                         ${statusBadge}
                         ${st.isFull
-                          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold">✅ KT đã nhận đủ (5/5)</span>`
+                          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold">✅ KT đã nhận đủ (6/6)</span>`
                           : `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">🔴 Thiếu ${st.missing.length} mẫu: ${st.missing.join(", ")}</span>`}
                       </div>
                       <div class="text-[10.5px] text-slate-500">
                         ${g.hdt ? `Hội: <strong>${escapeHtml(g.hdt)}</strong> · ` : ""}${g.memberCount} tổ viên · Dư nợ: <strong>${fmtMoney(g.totalBal)}</strong>
+                        ${rec.status === "sap_nhap" && rec.soTvSapNhap ? ` · 🔄 SN: <strong>${rec.soTvSapNhap} TV</strong> (Tổ mới: <strong>${rec.tongTvToMoi} TV</strong>)` : ""}
                         ${rec.note ? ` · 📝 <span class="text-sky-800 font-semibold">${escapeHtml(rec.note)}</span>` : ""}
                       </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <select onchange="setReport4336Status('${escapeHtml(g.code)}', this.value)"
-                        class="px-2 py-1 rounded-lg border border-emerald-300 bg-white text-[11px] font-bold text-slate-800">
-                        <option value="chua_thuc_hien" ${rec.status === "chua_thuc_hien" ? "selected" : ""}>⚪ Chưa KT / SN</option>
-                        <option value="kien_toan" ${rec.status === "kien_toan" ? "selected" : ""}>🏛️ Đã kiện toàn</option>
-                        <option value="sap_nhap" ${rec.status === "sap_nhap" ? "selected" : ""}>🔄 Đã sáp nhập</option>
-                      </select>
+                      <button type="button" onclick="openReport4336MergePicker('${escapeHtml(g.code)}')"
+                        class="px-2 py-1 rounded-lg ${rec.status === 'sap_nhap' ? 'bg-sky-600 text-white' : 'bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900'} text-[11px] font-bold cursor-pointer">
+                        🔄 ${rec.status === 'sap_nhap' ? 'Sửa sáp nhập' : 'Nhặt sáp nhập'}
+                      </button>
                       <button type="button" onclick="editReport4336Note('${escapeHtml(g.code)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">📝 Ghi chú</button>
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
                     <button type="button" onclick="toggleReport4336AcctAll('${escapeHtml(g.code)}')"
                       class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer transition ${rec.acctReceived ? 'bg-emerald-700 border-emerald-800 text-white' : 'bg-amber-50 border-amber-400 text-amber-900 hover:bg-amber-100'}">
-                      ${rec.acctReceived ? "✅ Kế toán đã nhận HS" : "☐ Kế toán nhận đủ HS"}
+                      ${rec.acctReceived ? "✅ Kế toán đã nhận HS" : "☐ Kế toán nhận đủ 6 mẫu"}
                     </button>
-                    <span class="text-[10.5px] font-bold text-slate-500">Hồ sơ 4336:</span>
+                    <span class="text-[10.5px] font-bold text-slate-500">${canCheck ? "Tích nhận:" : "Kế toán nhận:"}</span>
                     ${docPills}
                   </div>
                   ${rec.updatedAt ? `<div class="text-[10px] text-slate-400">Cập nhật: ${escapeHtml(rec.updatedAt)} · ${escapeHtml(rec.updatedBy)}</div>` : ""}
@@ -4587,7 +4834,6 @@
     }
 
     function renderReport4336SummaryView(box, groups) {
-      // 1. Bảng tổng hợp theo Xã -> Điểm GD
       const byPoint = new Map();
       groups.forEach(g => {
         const key = `${g.xa}|||${g.dgd}`;
@@ -4612,7 +4858,7 @@
         return `<td class="px-1.5 py-1.5 text-center font-extrabold border border-slate-200 ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? "✓" : "Thiếu"}</td>`;
       }).join("");
 
-      const renderGroupTable = (title, badgeCls, list) => `
+      const renderGroupTable = (title, badgeCls, list, isMergedTable) => `
         <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
           <div class="px-3.5 py-2.5 border-b border-emerald-100 flex items-center justify-between ${badgeCls}">
             <h4 class="text-xs font-extrabold">${title}</h4>
@@ -4624,24 +4870,28 @@
                 <tr class="bg-slate-50 text-slate-700 font-bold">
                   <th class="px-2 py-1.5 border border-slate-200 text-center w-8">STT</th>
                   <th class="px-2 py-1.5 border border-slate-200 text-left">Xã / Điểm GD</th>
-                  <th class="px-2 py-1.5 border border-slate-200 text-left">Mã tổ &amp; Tổ trưởng</th>
+                  <th class="px-2 py-1.5 border border-slate-200 text-left">${isMergedTable ? "Tổ cũ bị sáp nhập ➜ Tổ mới" : "Mã tổ &amp; Tổ trưởng"}</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">KT nhận</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10A</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10B</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10C</th>
+                  <th class="px-1.5 py-1.5 border border-slate-200 text-center">10D</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">11/TD</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">01-02BG</th>
                 </tr>
               </thead>
               <tbody>
                 ${list.length === 0
-                  ? `<tr><td colspan="9" class="p-4 text-center text-slate-400">Chưa có tổ nào trong nhóm này.</td></tr>`
+                  ? `<tr><td colspan="10" class="p-4 text-center text-slate-400">Chưa có tổ nào trong nhóm này.</td></tr>`
                   : list.map((g, i) => {
                       const rec = getReport4336Record(g.code);
+                      const mergeInfo = isMergedTable && rec.mergeToLeader
+                        ? `<div class="text-[10px] text-sky-800 font-bold">➜ Tổ mới: ${escapeHtml(rec.mergeToLeader)} (${escapeHtml(rec.mergeToCode)}) · SN ${rec.soTvSapNhap} TV / Tổng ${rec.tongTvToMoi} TV</div>`
+                        : "";
                       return `<tr>
                         <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
                         <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(g.xa)}</div><div class="text-[10px] text-slate-500">${escapeHtml(g.dgd)}</div></td>
-                        <td class="px-2 py-1.5 border border-slate-200"><div class="font-extrabold text-emerald-950">${escapeHtml(g.leader)}</div><div class="text-[10px] text-slate-500 font-mono">${escapeHtml(g.code)}${rec.note ? " · " + escapeHtml(rec.note) : ""}</div></td>
+                        <td class="px-2 py-1.5 border border-slate-200"><div class="font-extrabold text-emerald-950">${escapeHtml(g.leader)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(g.code)})</span></div>${mergeInfo}${rec.note ? `<div class="text-[10px] text-slate-500">${escapeHtml(rec.note)}</div>` : ""}</td>
                         <td class="px-1.5 py-1.5 border border-slate-200 text-center font-extrabold ${rec.acctReceived ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${rec.acctReceived ? "Đã nhận" : "Chưa"}</td>
                         ${renderDocCells(rec)}
                       </tr>`;
@@ -4687,9 +4937,9 @@
             </table>
           </div>
         </div>
-        ${renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (VB 4336)", "bg-sky-50 text-sky-950", mergedList)}
-        ${renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (VB 4336)", "bg-indigo-50 text-indigo-950", consList)}
-        ${renderGroupTable("III. Danh sách Tổ TK&VV Chưa nhận / Còn thiếu hồ sơ (Báo đỏ)", "bg-rose-50 text-rose-900", missingList)}
+        ${renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336)", "bg-sky-50 text-sky-950", mergedList, true)}
+        ${renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (Tự ghi nhận khi Kế toán tích đã nhận HS)", "bg-indigo-50 text-indigo-950", consList, false)}
+        ${renderGroupTable("III. Danh sách Tổ TK&VV Chưa nhận / Còn thiếu hồ sơ (Báo đỏ)", "bg-rose-50 text-rose-900", missingList, false)}
       `;
     }
 
@@ -4701,64 +4951,63 @@
       const consList = groups.filter(g => getReport4336Record(g.code).status === "kien_toan");
       const missingList = groups.filter(g => !getReport4336DocStats(getReport4336Record(g.code)).isFull);
 
-      const mkRows = (list) => list.length === 0
-        ? `<tr><td colspan="10" style="text-align:center;font-style:italic;color:#666">Không có tổ nào</td></tr>`
+      const mkRows = (list, isMerged) => list.length === 0
+        ? `<tr><td colspan="11" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Không có tổ nào</td></tr>`
         : list.map((g, i) => {
             const rec = getReport4336Record(g.code);
             const cDoc = (k) => rec.docs[k]
-              ? `<td class="ok">✓</td>`
-              : `<td class="miss">Thiếu</td>`;
+              ? `<td style="border:1px solid #333;padding:4px;text-align:center;color:#065f46;font-weight:bold;background:#ecfdf5">✓</td>`
+              : `<td style="border:1px solid #333;padding:4px;text-align:center;color:#b91c1c;font-weight:bold;background:#fee2e2">Thiếu</td>`;
+            const extra = isMerged && rec.mergeToLeader
+              ? `<br><span style="font-size:9.5pt;color:#0369a1">➜ Tổ mới: ${escapeHtml(rec.mergeToLeader)} (${escapeHtml(rec.mergeToCode)}) · SN ${rec.soTvSapNhap} / Tổng ${rec.tongTvToMoi} TV</span>`
+              : "";
             return `<tr>
-              <td class="c">${i + 1}</td>
-              <td>${escapeHtml(g.xa)}</td>
-              <td>${escapeHtml(g.dgd)}</td>
-              <td><b>${escapeHtml(g.leader)}</b> (${escapeHtml(g.code)})</td>
-              <td class="${rec.acctReceived ? 'ok' : 'miss'}">${rec.acctReceived ? 'Đã nhận' : 'Chưa'}</td>
-              ${cDoc("10A")}${cDoc("10B")}${cDoc("10C")}${cDoc("11TD")}${cDoc("01BG_02BG")}
+              <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
+              <td style="border:1px solid #333;padding:4px">${escapeHtml(g.xa)}</td>
+              <td style="border:1px solid #333;padding:4px">${escapeHtml(g.dgd)}</td>
+              <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(g.leader)}</b> (${escapeHtml(g.code)})${extra}</td>
+              <td style="border:1px solid #333;padding:4px;text-align:center;font-weight:bold;${rec.acctReceived ? 'color:#065f46;background:#ecfdf5' : 'color:#b91c1c;background:#fee2e2'}">${rec.acctReceived ? 'Đã nhận' : 'Chưa'}</td>
+              ${cDoc("10A")}${cDoc("10B")}${cDoc("10C")}${cDoc("10D")}${cDoc("11TD")}${cDoc("01BG_02BG")}
             </tr>`;
           }).join("");
 
-      const win = window.open("", "_blank");
-      if (!win) { showToast("⚠️ Trình duyệt chặn cửa sổ in — vui lòng cho phép pop-up!"); return; }
-      win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8">
-        <title>Báo cáo Kiện toàn & Sáp nhập Tổ TK&VV (VB 4336)</title>
-        <style>
-          @page{size:A4 landscape;margin:12mm}
-          body{font-family:"Times New Roman",serif;font-size:11pt;color:#000;margin:0}
-          h2{text-align:center;margin:10px 0 2px;font-size:13.5pt}
-          h3{margin:12px 0 4px;font-size:11.5pt}
-          table{width:100%;border-collapse:collapse;margin-bottom:10px}
-          th,td{border:1px solid #333;padding:4px 6px}
-          th{background:#eef2f6;text-align:center}
-          .c{text-align:center}
-          .ok{text-align:center;color:#065f46;font-weight:bold;background:#ecfdf5}
-          .miss{text-align:center;color:#b91c1c;font-weight:bold;background:#fee2e2}
-          .sig{width:100%;margin-top:20px;border:0;text-align:center}
-          .sig td{border:0;width:33%;vertical-align:top}
-        </style></head><body>
-        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold">
+      const tblHead = `<thead><tr style="background:#eef2f6">
+        <th style="border:1px solid #333;padding:4px">STT</th>
+        <th style="border:1px solid #333;padding:4px">Xã/Phường</th>
+        <th style="border:1px solid #333;padding:4px">Điểm GD</th>
+        <th style="border:1px solid #333;padding:4px">Tổ trưởng (Mã tổ)</th>
+        <th style="border:1px solid #333;padding:4px">KT nhận</th>
+        <th style="border:1px solid #333;padding:4px">10A</th>
+        <th style="border:1px solid #333;padding:4px">10B</th>
+        <th style="border:1px solid #333;padding:4px">10C</th>
+        <th style="border:1px solid #333;padding:4px">10D</th>
+        <th style="border:1px solid #333;padding:4px">11/TD</th>
+        <th style="border:1px solid #333;padding:4px">01-02BG</th>
+      </tr></thead>`;
+
+      const reportHtml = `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
           <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
-        <h2>BÁO CÁO TÌNH HÌNH KIỆN TOÀN, SÁP NHẬP TỔ TK&amp;VV VÀ GIAO NHẬN HỒ SƠ THEO VB 4336</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:8px">Ngày lập báo cáo: ${todayStr} · Tổng số: ${groups.length} Tổ TK&amp;VV (Đã sáp nhập: ${mergedList.length} · Đã kiện toàn: ${consList.length} · Thiếu hồ sơ: ${missingList.length})</div>
+        <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO TÌNH HÌNH KIỆN TOÀN, SÁP NHẬP TỔ TK&amp;VV VÀ GIAO NHẬN HỒ SƠ THEO VB 4336</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:10px">Ngày lập: ${todayStr} · Tổng: ${groups.length} Tổ TK&amp;VV (Đã sáp nhập: ${mergedList.length} · Đã kiện toàn: ${consList.length} · Thiếu hồ sơ: ${missingList.length})</div>
 
-        <h3>I. DANH SÁCH TỔ TRƯỞNG ĐÃ SÁP NHẬP (${mergedList.length} tổ)</h3>
-        <table><thead><tr><th>STT</th><th>Xã/Phường</th><th>Điểm GD</th><th>Tổ trưởng (Mã tổ)</th><th>Kế toán nhận</th><th>10A</th><th>10B</th><th>10C</th><th>11/TD</th><th>01-02BG</th></tr></thead><tbody>${mkRows(mergedList)}</tbody></table>
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">I. DANH SÁCH TỔ TRƯỞNG ĐÃ SÁP NHẬP (${mergedList.length} tổ)</h3>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(mergedList, true)}</tbody></table></div>
 
-        <h3>II. DANH SÁCH TỔ TRƯỞNG ĐÃ KIỆN TOÀN (${consList.length} tổ)</h3>
-        <table><thead><tr><th>STT</th><th>Xã/Phường</th><th>Điểm GD</th><th>Tổ trưởng (Mã tổ)</th><th>Kế toán nhận</th><th>10A</th><th>10B</th><th>10C</th><th>11/TD</th><th>01-02BG</th></tr></thead><tbody>${mkRows(consList)}</tbody></table>
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">II. DANH SÁCH TỔ TRƯỞNG ĐÃ KIỆN TOÀN — KẾ TOÁN ĐÃ NHẬN HỒ SƠ (${consList.length} tổ)</h3>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(consList, false)}</tbody></table></div>
 
-        <h3>III. DANH SÁCH TỔ TK&amp;VV CHƯA NHẬN / CÒN THIẾU HỒ SƠ (${missingList.length} tổ)</h3>
-        <table><thead><tr><th>STT</th><th>Xã/Phường</th><th>Điểm GD</th><th>Tổ trưởng (Mã tổ)</th><th>Kế toán nhận</th><th>10A</th><th>10B</th><th>10C</th><th>11/TD</th><th>01-02BG</th></tr></thead><tbody>${mkRows(missingList)}</tbody></table>
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">III. DANH SÁCH TỔ TK&amp;VV CHƯA NHẬN / CÒN THIẾU HỒ SƠ (${missingList.length} tổ)</h3>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(missingList, false)}</tbody></table></div>
 
-        <table class="sig"><tr>
-          <td><b>KẾ TOÁN KIỂM TRA NHẬN HỒ SƠ</b><br><i>(Ký, ghi rõ họ tên)</i></td>
-          <td><b>TRƯỞNG PHÒNG KHNV</b><br><i>(Ký, ghi rõ họ tên)</i></td>
-          <td><b>GIÁM ĐỐC PGD</b><br><i>(Ký tên, đóng dấu)</i></td>
-        </tr></table>
-        <script>window.onload=function(){window.print();};<\/script></body></html>`);
-      win.document.close();
+        <table style="width:100%;margin-top:20px;text-align:center"><tr>
+          <td style="width:33%;vertical-align:top"><b>KẾ TOÁN KIỂM TRA NHẬN HỒ SƠ</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+          <td style="width:33%;vertical-align:top"><b>TRƯỞNG PHÒNG KHNV</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+          <td style="width:33%;vertical-align:top"><b>GIÁM ĐỐC PGD</b><br><i>(Ký tên, đóng dấu)</i></td>
+        </tr></table>`;
+      openReportPrintOverlay("Báo cáo Kiện toàn & Sáp nhập Tổ TK&VV (VB 4336)", reportHtml);
     }
 
     // ==================== BOOT ====================
@@ -5007,9 +5256,10 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_bp" || p === "can_bo") return p;
+  if (p === "lanh_dao" || p === "truong_bp" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
-  return "can_bo";
+  return "tin_dung";
 }
 
 function getAccountsList() {
@@ -5056,11 +5306,13 @@ function createSessionForUser(acc) {
   var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
   if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
   var pos = normalizePosition(acc.position, acc.username, isRootAdmin ? "admin" : "user");
+  var area = String(acc.assignedArea || "").trim();
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
     role: isRootAdmin ? "admin" : "user",
     position: pos,
+    assignedArea: area,
     unitCode: uCode,
     expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
   };
@@ -5072,6 +5324,7 @@ function createSessionForUser(acc) {
       fullname: acc.fullname,
       role: sessionObj.role,
       position: sessionObj.position,
+      assignedArea: sessionObj.assignedArea,
       unitCode: sessionObj.unitCode
     }
   };
@@ -5102,6 +5355,7 @@ function verifySessionToken(token) {
     s.fullname = acc.fullname || s.fullname;
     s.role = (uname === "admin") ? "admin" : "user";
     s.position = normalizePosition(acc.position, acc.username, s.role);
+    s.assignedArea = String(acc.assignedArea || "").trim();
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
@@ -5518,7 +5772,7 @@ function doGet(e) {
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "can_bo", unitCode: sMeta.unitCode },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -5565,6 +5819,7 @@ function doGet(e) {
           fullname: a.fullname,
           role: a.role || "user",
           position: normalizePosition(a.position, a.username, a.role),
+          assignedArea: String(a.assignedArea || "").trim(),
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
           email: a.email || "",
           phone: a.phone || "",
@@ -5825,6 +6080,7 @@ function doGet(e) {
       if (fname) accs[foundIdx].fullname = fname;
       accs[foundIdx].role = (uname === "admin") ? "admin" : role;
       if (p.pos !== undefined) accs[foundIdx].position = normalizePosition(p.pos, uname, accs[foundIdx].role);
+      if (p.area !== undefined) accs[foundIdx].assignedArea = String(p.area || "").trim();
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
       accs[foundIdx].active = p.act !== "0";
       if (p.em !== undefined) accs[foundIdx].email = uEmail;
@@ -5842,6 +6098,7 @@ function doGet(e) {
         fullname: fname || uname,
         role: role,
         position: normalizePosition(p.pos, uname, role),
+        assignedArea: String(p.area || "").trim(),
         unitCode: targetUnitCode,
         email: uEmail,
         phone: uPhone,
@@ -5967,6 +6224,7 @@ function doGet(e) {
             username: a.username,
             fullname: a.fullname || a.username,
             position: normalizePosition(a.position, a.username, a.role),
+            assignedArea: String(a.assignedArea || "").trim(),
             unitCode: a.unitCode || taskUnit
           };
         });
@@ -5976,6 +6234,7 @@ function doGet(e) {
         myUsername: sTask.username,
         myFullname: sTask.fullname,
         myPosition: myPos,
+        myAssignedArea: String(sTask.assignedArea || "").trim(),
         staff: allStaff,
         items: readUnitTasks(taskUnit)
       }, cb);
@@ -6185,16 +6444,24 @@ function doGet(e) {
       var docsObj = {};
       try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+      var acctBool = String(p.acct || "0") === "1";
+      var rawStatus = String(p.st || "chua_thuc_hien").trim();
+      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
       mapR[gcode] = {
-        status: String(p.st || "chua_thuc_hien").trim(), // chua_thuc_hien | kien_toan | sap_nhap
-        acctReceived: String(p.acct || "0") === "1",
+        status: finalStatus,
+        acctReceived: acctBool,
         docs: {
           "10A": !!docsObj["10A"],
           "10B": !!docsObj["10B"],
           "10C": !!docsObj["10C"],
+          "10D": !!docsObj["10D"],
           "11TD": !!docsObj["11TD"],
           "01BG_02BG": !!docsObj["01BG_02BG"]
         },
+        mergeToCode: String(p.mergeToCode || "").trim(),
+        mergeToLeader: String(p.mergeToLeader || "").trim(),
+        soTvSapNhap: parseInt(p.soTvSapNhap || "0", 10) || 0,
+        tongTvToMoi: parseInt(p.tongTvToMoi || "0", 10) || 0,
         mergeTo: String(p.mergeTo || "").trim(),
         note: String(p.note || "").trim(),
         updatedBy: sR.fullname || sR.username,
