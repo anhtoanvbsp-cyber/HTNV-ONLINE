@@ -151,6 +151,13 @@ function hashPasswordSimple(username, password) {
   return hex.join("");
 }
 
+function normalizePosition(pos, username, role) {
+  var p = String(pos || "").trim().toLowerCase();
+  if (p === "lanh_dao" || p === "truong_bp" || p === "can_bo") return p;
+  if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
+  return "can_bo";
+}
+
 function getAccountsList() {
   var props = PropertiesService.getScriptProperties();
   var raw = props.getProperty("HTNV_ACCOUNTS_JSON");
@@ -158,11 +165,12 @@ function getAccountsList() {
     try {
       var parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Tự chuẩn hoá unitCode cho các tài khoản cũ từ v1.0
+        // Tự chuẩn hoá unitCode & position cho các tài khoản cũ
         for (var i = 0; i < parsed.length; i++) {
           if (!parsed[i].unitCode) {
             parsed[i].unitCode = (parsed[i].role === "admin") ? "*" : HTNV_DEFAULT_UNIT_CODE;
           }
+          parsed[i].position = normalizePosition(parsed[i].position, parsed[i].username, parsed[i].role);
         }
         return parsed;
       }
@@ -173,6 +181,7 @@ function getAccountsList() {
       username: "admin",
       fullname: "Quản trị viên tổng (Toàn tỉnh)",
       role: "admin",
+      position: "lanh_dao",
       unitCode: "*",
       active: true,
       passHash: hashPasswordSimple("admin", "vbsp2026")
@@ -192,10 +201,12 @@ function createSessionForUser(acc) {
   var isRootAdmin = String(acc.username || "").trim().toLowerCase() === "admin";
   var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
   if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
+  var pos = normalizePosition(acc.position, acc.username, isRootAdmin ? "admin" : "user");
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
     role: isRootAdmin ? "admin" : "user",
+    position: pos,
     unitCode: uCode,
     expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
   };
@@ -206,6 +217,7 @@ function createSessionForUser(acc) {
       username: acc.username,
       fullname: acc.fullname,
       role: sessionObj.role,
+      position: sessionObj.position,
       unitCode: sessionObj.unitCode
     }
   };
@@ -235,6 +247,7 @@ function verifySessionToken(token) {
     }
     s.fullname = acc.fullname || s.fullname;
     s.role = (uname === "admin") ? "admin" : "user";
+    s.position = normalizePosition(acc.position, acc.username, s.role);
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
@@ -651,7 +664,7 @@ function doGet(e) {
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, unitCode: sMeta.unitCode },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "can_bo", unitCode: sMeta.unitCode },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -697,6 +710,7 @@ function doGet(e) {
           username: a.username,
           fullname: a.fullname,
           role: a.role || "user",
+          position: normalizePosition(a.position, a.username, a.role),
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
           email: a.email || "",
           phone: a.phone || "",
@@ -956,6 +970,7 @@ function doGet(e) {
       wasActive = accs[foundIdx].active !== false;
       if (fname) accs[foundIdx].fullname = fname;
       accs[foundIdx].role = (uname === "admin") ? "admin" : role;
+      if (p.pos !== undefined) accs[foundIdx].position = normalizePosition(p.pos, uname, accs[foundIdx].role);
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
       accs[foundIdx].active = p.act !== "0";
       if (p.em !== undefined) accs[foundIdx].email = uEmail;
@@ -972,6 +987,7 @@ function doGet(e) {
         username: uname,
         fullname: fname || uname,
         role: role,
+        position: normalizePosition(p.pos, uname, role),
         unitCode: targetUnitCode,
         email: uEmail,
         phone: uPhone,
@@ -1045,6 +1061,221 @@ function doGet(e) {
     });
     saveAccountsList(accsDel);
     return outputJsonOrJsonp({ status: "ok", deleted: targetU }, cb);
+  }
+
+  // =========================================================================
+  // MỤC BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ (THEO PGD)
+  // =========================================================================
+  if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete") {
+    var sTask = verifySessionToken(p.tk);
+    if (!sTask) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var taskUnit = resolveAuthorizedUnit(sTask, p.unit || "");
+    if (!taskUnit || taskUnit === "*") taskUnit = HTNV_DEFAULT_UNIT_CODE;
+    var myPos = normalizePosition(sTask.position, sTask.username, sTask.role);
+    var nowTaskStr = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+
+    var readUnitTasks = function(uc) {
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var fname = "htnv_tasks_" + uc + ".json";
+        var it = folder.getFilesByName(fname);
+        if (!it.hasNext()) return [];
+        var rawTxt = it.next().getBlob().getDataAsString("UTF-8");
+        var arr = JSON.parse(rawTxt);
+        return Array.isArray(arr) ? arr : [];
+      } catch (eRead) {
+        return [];
+      }
+    };
+    var saveUnitTasks = function(uc, arr) {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(15000);
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var fname = "htnv_tasks_" + uc + ".json";
+        var it = folder.getFilesByName(fname);
+        var jsonStr = JSON.stringify(arr);
+        if (it.hasNext()) {
+          it.next().setContent(jsonStr);
+        } else {
+          folder.createFile(fname, jsonStr, MimeType.PLAIN_TEXT);
+        }
+      } finally {
+        lock.releaseLock();
+      }
+    };
+
+    if (p.api === "tasks_list") {
+      var allStaff = getAccountsList()
+        .filter(function(a) { return a.active !== false && (a.unitCode === taskUnit || a.unitCode === "*"); })
+        .map(function(a) {
+          return {
+            username: a.username,
+            fullname: a.fullname || a.username,
+            position: normalizePosition(a.position, a.username, a.role),
+            unitCode: a.unitCode || taskUnit
+          };
+        });
+      return outputJsonOrJsonp({
+        status: "ok",
+        unitCode: taskUnit,
+        myUsername: sTask.username,
+        myFullname: sTask.fullname,
+        myPosition: myPos,
+        staff: allStaff,
+        items: readUnitTasks(taskUnit)
+      }, cb);
+    }
+
+    if (p.api === "task_save") {
+      var tKind = String(p.kind || "giao_viec").trim();
+      var tTitle = String(p.title || "").trim();
+      if (!tTitle) {
+        return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập tiêu đề nội dung." }, cb);
+      }
+      var listT = readUnitTasks(taskUnit);
+      var tid = String(p.id || "").trim();
+      var idxT = -1;
+      if (tid) {
+        for (var ti = 0; ti < listT.length; ti++) {
+          if (listT[ti].id === tid) { idxT = ti; break; }
+        }
+      }
+      var defaultStatus = (tKind === "chung_tu") ? "cho_nhan" : ((tKind === "bao_cao") ? "da_gui" : "moi");
+      var recObj = {
+        id: tid || ("TV_" + Date.now().toString(36) + "_" + Math.floor(100 + Math.random() * 900)),
+        kind: tKind,
+        unitCode: taskUnit,
+        title: tTitle,
+        desc: String(p.desc || "").trim(),
+        priority: String(p.priority || "thuong").trim(),
+        dueDate: String(p.dueDate || "").trim(),
+        docCode: String(p.docCode || "").trim(),
+        docQty: String(p.docQty || "").trim(),
+        period: String(p.period || "").trim(),
+        attachUrl: String(p.attachUrl || "").trim(),
+        createdBy: sTask.username,
+        createdByName: sTask.fullname || sTask.username,
+        createdByPos: myPos,
+        createdAt: nowTaskStr,
+        updatedAt: nowTaskStr,
+        assignee: String(p.assignee || "").trim().toLowerCase(),
+        assigneeName: String(p.assigneeName || "").trim(),
+        assigneePos: String(p.assigneePos || "").trim(),
+        subAssignee: "",
+        subAssigneeName: "",
+        delegatedBy: "",
+        delegatedByName: "",
+        delegatedAt: "",
+        progress: Number(p.progress) || 0,
+        status: String(p.status || defaultStatus).trim(),
+        confirmedBy: "",
+        confirmedAt: "",
+        approvedBy: "",
+        approvedAt: "",
+        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : "Khởi tạo & giao việc") }]
+      };
+      if (idxT >= 0) {
+        var old = listT[idxT];
+        recObj.createdBy = old.createdBy;
+        recObj.createdByName = old.createdByName;
+        recObj.createdByPos = old.createdByPos;
+        recObj.createdAt = old.createdAt;
+        recObj.subAssignee = old.subAssignee || "";
+        recObj.subAssigneeName = old.subAssigneeName || "";
+        recObj.delegatedBy = old.delegatedBy || "";
+        recObj.delegatedByName = old.delegatedByName || "";
+        recObj.delegatedAt = old.delegatedAt || "";
+        recObj.confirmedBy = old.confirmedBy || "";
+        recObj.confirmedAt = old.confirmedAt || "";
+        recObj.approvedBy = old.approvedBy || "";
+        recObj.approvedAt = old.approvedAt || "";
+        recObj.logs = Array.isArray(old.logs) ? old.logs : [];
+        recObj.logs.unshift({ at: nowTaskStr, by: sTask.fullname || sTask.username, text: "Cập nhật nội dung" });
+        listT[idxT] = recObj;
+      } else {
+        listT.unshift(recObj);
+      }
+      if (listT.length > 500) listT = listT.slice(0, 500);
+      saveUnitTasks(taskUnit, listT);
+      return outputJsonOrJsonp({ status: "ok", item: recObj, message: "✅ Đã lưu thành công!" }, cb);
+    }
+
+    if (p.api === "task_action") {
+      var aId = String(p.id || "").trim();
+      var aAct = String(p.act || "").trim();
+      var aNote = String(p.note || "").trim();
+      var listA = readUnitTasks(taskUnit);
+      var aIdx = -1;
+      for (var ai = 0; ai < listA.length; ai++) {
+        if (listA[ai].id === aId) { aIdx = ai; break; }
+      }
+      if (aIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần cập nhật." }, cb);
+      var itemA = listA[aIdx];
+      if (!Array.isArray(itemA.logs)) itemA.logs = [];
+      var actorName = sTask.fullname || sTask.username;
+
+      if (aAct === "delegate") {
+        var delUser = String(p.delegateTo || "").trim().toLowerCase();
+        var delName = String(p.delegateName || delUser).trim();
+        if (!delUser) return outputJsonOrJsonp({ status: "error", message: "Vui lòng chọn cán bộ quản lý nhận việc." }, cb);
+        itemA.subAssignee = delUser;
+        itemA.subAssigneeName = delName;
+        itemA.delegatedBy = sTask.username;
+        itemA.delegatedByName = actorName;
+        itemA.delegatedAt = nowTaskStr;
+        if (itemA.status === "moi") itemA.status = "dang_lam";
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Giao tiếp cho cán bộ " + delName + (aNote ? (": " + aNote) : "") });
+      } else if (aAct === "progress") {
+        var pct = Math.max(0, Math.min(100, parseInt(p.progress || "0", 10) || 0));
+        itemA.progress = pct;
+        if (p.status) {
+          itemA.status = String(p.status).trim();
+        } else if (pct >= 100) {
+          itemA.status = "cho_duyet";
+        } else if (pct > 0) {
+          itemA.status = "dang_lam";
+        }
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Cập nhật tiến độ " + pct + "%" + (aNote ? (" — " + aNote) : "") });
+      } else if (aAct === "handover_confirm") {
+        itemA.status = "da_nhan";
+        itemA.progress = 100;
+        itemA.confirmedBy = actorName;
+        itemA.confirmedAt = nowTaskStr;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Đã xác nhận nhận đủ chứng từ" + (aNote ? (" — " + aNote) : "") });
+      } else if (aAct === "approve") {
+        itemA.status = "hoan_thanh";
+        itemA.progress = 100;
+        itemA.approvedBy = actorName;
+        itemA.approvedAt = nowTaskStr;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✅ Đã duyệt hoàn thành" + (aNote ? (" — " + aNote) : "") });
+      } else if (aAct === "reject") {
+        itemA.status = "dang_lam";
+        if (itemA.progress >= 100) itemA.progress = 80;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "↩️ Yêu cầu bổ sung" + (aNote ? (": " + aNote) : "") });
+      }
+      if (itemA.logs.length > 30) itemA.logs = itemA.logs.slice(0, 30);
+      itemA.updatedAt = nowTaskStr;
+      listA[aIdx] = itemA;
+      saveUnitTasks(taskUnit, listA);
+      return outputJsonOrJsonp({ status: "ok", item: itemA, message: "✅ Đã cập nhật thành công!" }, cb);
+    }
+
+    if (p.api === "task_delete") {
+      var dId = String(p.id || "").trim();
+      var listD = readUnitTasks(taskUnit);
+      var targetD = null;
+      for (var di = 0; di < listD.length; di++) {
+        if (listD[di].id === dId) { targetD = listD[di]; break; }
+      }
+      if (!targetD) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần xóa." }, cb);
+      if (myPos !== "lanh_dao" && sTask.role !== "admin" && targetD.createdBy !== sTask.username) {
+        return outputJsonOrJsonp({ status: "error", message: "Chỉ Lãnh đạo hoặc người lập mới được xóa bản ghi này." }, cb);
+      }
+      var nextD = listD.filter(function(x) { return x.id !== dId; });
+      saveUnitTasks(taskUnit, nextD);
+      return outputJsonOrJsonp({ status: "ok", deleted: dId, message: "🗑️ Đã xóa bản ghi." }, cb);
+    }
   }
 
   return HtmlService.createHtmlOutputFromFile("Index")

@@ -363,6 +363,7 @@
           <button onclick="switchTab('summary')" data-tab="summary" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📊 Tổng hợp Dư nợ</button>
           <button onclick="switchTab('overdue')" data-tab="overdue" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">⚠️ Quá hạn &amp; Đến hạn</button>
           <button onclick="switchTab('plan')" data-tab="plan" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🎯 Kế hoạch thực hiện</button>
+          <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Báo cáo, Giao việc</button>
           <button onclick="switchTab('tools')" data-tab="tools" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-100 hover:bg-white/15 cursor-pointer transition">🧰 Tiện ích Hồ sơ &amp; TK</button>
           <button id="navDesktopAdmin" onclick="switchTab('admin')" data-tab="admin" class="desktop-tab hidden ml-auto px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-200 hover:bg-white/15 cursor-pointer transition">⚙️ Quản trị TK</button>
         </div>
@@ -616,7 +617,12 @@
               <option value="user">Cán bộ tra cứu (1 PGD)</option>
               <option value="admin">Quản trị viên (Admin)</option>
             </select>
-            <button type="submit" class="px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản</button>
+            <select id="admPosition" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-emerald-50/40 text-emerald-950">
+              <option value="can_bo">👤 Cán bộ quản lý</option>
+              <option value="truong_bp">🧭 Trưởng bộ phận</option>
+              <option value="lanh_dao">👑 Lãnh đạo PGD / CN</option>
+            </select>
+            <button type="submit" class="sm:col-span-3 px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản</button>
           </form>
           <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -872,6 +878,84 @@
         </div>
       </section>
 
+      <!-- ==================== TAB 7: BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ ==================== -->
+      <section id="tabTasks" class="tab-panel hidden space-y-3">
+        <!-- Header & Quick Action Bar -->
+        <div class="bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base font-extrabold text-emerald-950">📋 Báo cáo, Giao việc &amp; Giao nhận Chứng từ</h2>
+                <span id="tasksMyRoleBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold">👤 Cán bộ quản lý</span>
+              </div>
+              <p class="text-[11.5px] text-slate-600 mt-0.5">
+                Phân cấp điều hành: <strong>👑 Lãnh đạo → 🧭 Trưởng bộ phận → 👤 Cán bộ quản lý</strong> · Theo dõi tiến độ hoàn thiện, giao nhận chứng từ &amp; xem/duyệt báo cáo.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openTaskCreateModal('giao_viec')" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer shadow-xs">➕ Giao việc mới</button>
+              <button type="button" onclick="openTaskCreateModal('chung_tu')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shadow-xs">📦 Giao nhận chứng từ</button>
+              <button type="button" onclick="openTaskCreateModal('bao_cao')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shadow-xs">📊 Lập báo cáo</button>
+              <button type="button" onclick="loadTasksData(true)" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer" title="Tải lại danh sách mới nhất">🔄</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-emerald-800 uppercase">🎯 Đang thực hiện</div>
+              <div id="kpiTasksActive" class="text-xl font-extrabold text-emerald-950 mt-0.5">0</div>
+              <div id="kpiTasksTotalSub" class="text-[10.5px] text-slate-500">0 tổng công việc</div>
+            </div>
+            <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-rose-800 uppercase">⏳ Quá hạn / Chờ duyệt</div>
+              <div id="kpiTasksPending" class="text-xl font-extrabold text-rose-900 mt-0.5">0</div>
+              <div class="text-[10.5px] text-slate-500">Cần xử lý sớm</div>
+            </div>
+            <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-sky-800 uppercase">📦 Chứng từ chờ nhận</div>
+              <div id="kpiTasksDocs" class="text-xl font-extrabold text-sky-950 mt-0.5">0</div>
+              <div id="kpiTasksDocsSub" class="text-[10.5px] text-slate-500">0 phiếu giao nhận</div>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-amber-800 uppercase">📊 Báo cáo</div>
+              <div id="kpiTasksReports" class="text-xl font-extrabold text-amber-950 mt-0.5">0</div>
+              <div id="kpiTasksReportsSub" class="text-[10.5px] text-slate-500">0 đã duyệt</div>
+            </div>
+          </div>
+
+          <!-- Sub-tabs & Filters -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-100">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="switchTasksSubTab('giao_viec')" data-task-sub="giao_viec" class="task-sub-btn px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">🎯 Giao việc &amp; Tiến độ</button>
+              <button type="button" onclick="switchTasksSubTab('chung_tu')" data-task-sub="chung_tu" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📦 Giao nhận Chứng từ</button>
+              <button type="button" onclick="switchTasksSubTab('bao_cao')" data-task-sub="bao_cao" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Làm &amp; Xem Báo cáo</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <input id="tasksSearchInput" type="search" oninput="renderTasksList()" placeholder="🔍 Tìm tiêu đề, người nhận..."
+                class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs bg-white w-44" />
+              <select id="tasksStatusFilter" onchange="renderTasksList()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
+                <option value="">Tất cả trạng thái</option>
+                <option value="moi">🆕 Mới giao</option>
+                <option value="dang_lam">🔄 Đang thực hiện</option>
+                <option value="cho_duyet">📝 Chờ duyệt</option>
+                <option value="cho_nhan">📦 Chờ nhận chứng từ</option>
+                <option value="da_nhan">✍️ Đã nhận chứng từ</option>
+                <option value="da_gui">📤 Đã gửi báo cáo</option>
+                <option value="hoan_thanh">✅ Đã hoàn thành / Duyệt</option>
+              </select>
+              <label class="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                <input id="tasksOnlyMine" type="checkbox" onchange="renderTasksList()" class="accent-emerald-600" />
+                <span>Liên quan đến tôi</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tasks / Handover / Reports List -->
+        <div id="tasksListContainer" class="space-y-2.5"></div>
+      </section>
+
     </main>
 
     <!-- MOBILE BOTTOM NAVIGATION BAR -->
@@ -887,6 +971,9 @@
       </button>
       <button onclick="switchTab('plan')" data-tab="plan" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
         <span class="text-base leading-none">🎯</span><span>Kế hoạch</span>
+      </button>
+      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">📋</span><span>Giao việc</span>
       </button>
       <button id="navMobileAdmin" onclick="switchTab('admin')" data-tab="admin" class="mobile-tab hidden flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-2 py-0.5 cursor-pointer">
         <span class="text-base leading-none">⚙️</span><span>Quản trị</span>
@@ -905,6 +992,89 @@
         <button onclick="closeCustomerDetailModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
       </div>
       <div id="modalCustBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TẠO / SỬA GIAO VIỆC · CHỨNG TỪ · BÁO CÁO ==================== -->
+  <div id="taskFormModal" class="fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden border border-emerald-200">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <div>
+          <h3 id="taskFormModalTitle" class="font-extrabold text-sm sm:text-base">➕ Giao việc mới</h3>
+          <p id="taskFormModalSub" class="text-[11px] text-emerald-50">Nhập thông tin và chọn người tiếp nhận</p>
+        </div>
+        <button type="button" onclick="closeTaskFormModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="submitTaskForm(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <input type="hidden" id="tfId" value="" />
+        <input type="hidden" id="tfKind" value="giao_viec" />
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tiêu đề / Tên công việc / Tên báo cáo *</label>
+          <input id="tfTitle" type="text" required placeholder="VD: Rà soát hồ sơ vay quá hạn xã Mường Luân..."
+            class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold" />
+        </div>
+        <div id="tfAssigneeRow" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label id="tfAssigneeLabel" class="block font-bold text-slate-700 mb-1">Người nhận việc / Người nhận chứng từ</label>
+            <select id="tfAssignee" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white"></select>
+          </div>
+          <div>
+            <label id="tfDueDateLabel" class="block font-bold text-slate-700 mb-1">Hạn hoàn thành</label>
+            <input id="tfDueDate" type="date" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white" />
+          </div>
+        </div>
+        <div id="tfPriorityRow" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Mức độ ưu tiên</label>
+            <select id="tfPriority" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
+              <option value="thuong">🟢 Bình thường</option>
+              <option value="quan_trong">🟡 Quan trọng</option>
+              <option value="khan">🔴 Khẩn / Gấp</option>
+            </select>
+          </div>
+          <div id="tfPeriodWrap" class="hidden">
+            <label class="block font-bold text-slate-700 mb-1">Kỳ báo cáo</label>
+            <input id="tfPeriod" type="text" placeholder="VD: Tuần 1 Tháng 12/2026" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
+          </div>
+        </div>
+        <div id="tfDocRow" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Số hiệu / Loại chứng từ</label>
+            <input id="tfDocCode" type="text" placeholder="VD: Bộ hồ sơ 06/TD, 02/TGTT, Bảng kê..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Số lượng (bộ / tờ)</label>
+            <input id="tfDocQty" type="text" placeholder="VD: 15 bộ (45 tờ)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-700">Nội dung chi tiết / Chỉ đạo / Số liệu báo cáo</label>
+            <button type="button" id="tfBtnInsertStats" onclick="insertPgdStatsIntoReport()" class="hidden px-2 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[10.5px] font-bold cursor-pointer">⚡ Chèn số liệu PGD hiện tại</button>
+          </div>
+          <textarea id="tfDesc" rows="5" placeholder="Nhập yêu cầu cụ thể, danh mục chứng từ bàn giao hoặc nội dung báo cáo..."
+            class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs leading-relaxed"></textarea>
+        </div>
+        <div id="tfAttachWrap" class="hidden">
+          <label class="block font-bold text-slate-700 mb-1">Đường dẫn tệp / Google Drive đính kèm (nếu có)</label>
+          <input id="tfAttachUrl" type="url" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeTaskFormModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">💾 Lưu &amp; Gửi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CẬP NHẬT TIẾN ĐỘ / CHUYỂN GIAO / XEM CHI TIẾT ==================== -->
+  <div id="taskActionModal" class="fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-emerald-200">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <h3 id="taskActionModalTitle" class="font-extrabold text-sm">Chi tiết công việc</h3>
+        <button type="button" onclick="closeTaskActionModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div id="taskActionModalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
     </div>
   </div>
 
@@ -2492,13 +2662,16 @@
           ? `🕒 Đăng nhập gần nhất: <strong>${escapeHtml(act.lastLoginAt || act.lastSeenAt)}</strong>${act.device ? " · " + escapeHtml(act.device) : ""}${act.loginCount ? " · " + act.loginCount + " lượt" : ""}`
           : "";
         const contactTxt = [u.email ? `📧 ${u.email}` : "", u.phone ? `📱 ${u.phone}` : ""].filter(Boolean).join(" · ");
+        const posMap = { lanh_dao: "👑 Lãnh đạo", truong_bp: "🧭 Trưởng BP", can_bo: "👤 Cán bộ QL" };
+        const posCode = u.position || (u.username === "admin" ? "lanh_dao" : "can_bo");
+        const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_bp' ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-700')}">${posMap[posCode] || "👤 Cán bộ QL"}</span>`;
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
           <div class="space-y-0.5">
             <div class="flex flex-wrap items-center gap-1">
               <span class="font-mono font-extrabold text-slate-800">@${escapeHtml(u.username)}</span>
               <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${u.role === 'admin' ? 'Admin' : 'Cán bộ'}</span>
+              ${posBadge}
               ${ucBadge}
               ${onlineBadge}
               ${lockBadge}
@@ -2507,7 +2680,7 @@
             ${actLine ? `<div class="text-[10.5px] text-teal-700">${actLine}</div>` : ""}
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
+            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}', '${escapeHtml(posCode)}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
             ${u.username !== "admin" ? `<button onclick="toggleOfficerActive('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', ${isActive ? "false" : "true"})" class="px-2 py-1 rounded ${isActive ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'} font-bold cursor-pointer">${isActive ? '🔒 Khóa TK' : '🔓 Mở TK'}</button>` : ""}
             ${(!isActive && u.username !== "admin") ? `<button onclick="resendLockNotice('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 font-bold cursor-pointer" title="Gửi lại thông báo tạm khóa qua Email / SMS / Zalo">📨 Báo khóa</button>` : ""}
             ${u.username !== "admin" ? `<button onclick="deleteOfficerAccount('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold cursor-pointer">🗑️ Xoá</button>` : ""}
@@ -2887,10 +3060,12 @@
       }
     }
 
-    function fillEditUser(u, fn, role, uc, email, phone) {
+    function fillEditUser(u, fn, role, uc, email, phone, pos) {
       document.getElementById("admUser").value = u;
       document.getElementById("admName").value = fn;
       document.getElementById("admRole").value = role;
+      const posEl = document.getElementById("admPosition");
+      if (posEl) posEl.value = pos || (u === "admin" ? "lanh_dao" : "can_bo");
       populateAdminUnitDropdown(uc || "006310");
       const emEl = document.getElementById("admEmail");
       const phEl = document.getElementById("admPhone");
@@ -2907,6 +3082,7 @@
       const fn = document.getElementById("admName").value.trim();
       const pw = document.getElementById("admPass").value;
       const r = document.getElementById("admRole").value;
+      const pos = (document.getElementById("admPosition")?.value || "can_bo").trim();
       const em = (document.getElementById("admEmail")?.value || "").trim();
       const ph = (document.getElementById("admPhone")?.value || "").trim();
       const ucSel = document.getElementById("admUnitCode");
@@ -2922,7 +3098,7 @@
         return;
       }
       try {
-        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, uc, em, ph }, 12000);
+        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, pos, uc, em, ph }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Lỗi lưu tài khoản.");
         showToast("✅ " + res.message);
         document.getElementById("admUser").value = "";
@@ -3286,7 +3462,7 @@
       }
       currentTab = tab;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", plan: "tabPlan", tools: "tabTools", admin: "tabAdmin" };
+      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", plan: "tabPlan", tasks: "tabTasks", tools: "tabTools", admin: "tabAdmin" };
       const target = document.getElementById(panelMap[tab]);
       if (target) target.classList.remove("hidden");
 
@@ -3294,6 +3470,616 @@
       document.querySelectorAll(".mobile-tab").forEach(b => b.classList.toggle("mobile-nav-active", b.dataset.tab === tab));
       if (tab === "admin") loadAdminUsers();
       if (tab === "tools") renderToolsHub();
+      if (tab === "tasks") loadTasksData();
+    }
+
+    // ==================== BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ ====================
+    let tasksState = {
+      loadedUnit: "",
+      subTab: "giao_viec",
+      myUsername: "",
+      myFullname: "",
+      myPosition: "can_bo",
+      staff: [],
+      items: []
+    };
+
+    const TASK_POS_LABELS = {
+      lanh_dao: "👑 Lãnh đạo",
+      truong_bp: "🧭 Trưởng bộ phận",
+      can_bo: "👤 Cán bộ quản lý"
+    };
+
+    const TASK_STATUS_META = {
+      moi: { label: "🆕 Mới giao", cls: "bg-sky-100 text-sky-800" },
+      dang_lam: { label: "🔄 Đang thực hiện", cls: "bg-amber-100 text-amber-900" },
+      cho_duyet: { label: "📝 Chờ duyệt", cls: "bg-purple-100 text-purple-900" },
+      cho_nhan: { label: "📦 Chờ nhận chứng từ", cls: "bg-amber-100 text-amber-900" },
+      da_nhan: { label: "✍️ Đã nhận chứng từ", cls: "bg-emerald-100 text-emerald-800" },
+      da_gui: { label: "📤 Đã gửi báo cáo", cls: "bg-sky-100 text-sky-800" },
+      hoan_thanh: { label: "✅ Đã hoàn thành / Duyệt", cls: "bg-emerald-600 text-white" }
+    };
+
+    const TASK_PRIO_META = {
+      thuong: { label: "🟢 Thường", cls: "bg-slate-100 text-slate-700" },
+      quan_trong: { label: "🟡 Quan trọng", cls: "bg-amber-100 text-amber-900" },
+      khan: { label: "🔴 Khẩn", cls: "bg-rose-100 text-rose-800" }
+    };
+
+    function getTasksLocalKey() {
+      return "htnv_tasks_local_cache_" + (activeUnitCode || "006310");
+    }
+
+    function switchTasksSubTab(sub) {
+      tasksState.subTab = sub;
+      document.querySelectorAll(".task-sub-btn").forEach(btn => {
+        const active = btn.dataset.taskSub === sub;
+        btn.classList.toggle("bg-emerald-700", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("font-extrabold", active);
+        btn.classList.toggle("bg-slate-100", !active);
+        btn.classList.toggle("text-slate-700", !active);
+        btn.classList.toggle("font-bold", !active);
+      });
+      renderTasksList();
+    }
+
+    async function loadTasksData(force) {
+      const box = document.getElementById("tasksListContainer");
+      const unit = activeUnitCode || "006310";
+      if (!force && tasksState.loadedUnit === unit && tasksState.items.length > 0) {
+        renderTasksList();
+        return;
+      }
+      if (box) box.innerHTML = `<div class="bg-white rounded-2xl border border-emerald-200 p-6 text-center text-xs text-slate-500">⏳ Đang tải dữ liệu Báo cáo &amp; Giao việc của PGD ${escapeHtml(unit)}...</div>`;
+      const url = getApiUrl();
+      const curUser = (sessionState && sessionState.user) || {};
+      tasksState.myUsername = String(curUser.username || "").toLowerCase();
+      tasksState.myFullname = curUser.fullname || curUser.username || "";
+      tasksState.myPosition = curUser.position || (curUser.role === "admin" ? "lanh_dao" : "can_bo");
+
+      try {
+        const res = await jsonpCall(url, { api: "tasks_list", tk: sessionState.token, unit }, 12000);
+        if (res && res.status === "ok" && Array.isArray(res.items)) {
+          tasksState.loadedUnit = unit;
+          tasksState.myUsername = String(res.myUsername || tasksState.myUsername).toLowerCase();
+          tasksState.myFullname = res.myFullname || tasksState.myFullname;
+          tasksState.myPosition = res.myPosition || tasksState.myPosition;
+          tasksState.staff = Array.isArray(res.staff) ? res.staff : [];
+          tasksState.items = res.items;
+          try { localStorage.setItem(getTasksLocalKey(), JSON.stringify(tasksState.items)); } catch (e) {}
+        } else {
+          throw new Error((res && res.message) || "Cần cập nhật Code.gs mới lên Apps Script để đồng bộ đa máy.");
+        }
+      } catch (err) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(getTasksLocalKey()) || "[]");
+          tasksState.items = Array.isArray(cached) ? cached : [];
+        } catch (e) { tasksState.items = []; }
+        tasksState.staff = [{
+          username: tasksState.myUsername || "admin",
+          fullname: tasksState.myFullname || "Quản trị viên",
+          position: tasksState.myPosition
+        }];
+        if (box) {
+          showToast("⚠️ Đang chạy chế độ tạm trên máy (Hãy Deploy lại Code.gs mới lên Apps Script để đồng bộ cả PGD).");
+        }
+      }
+
+      const roleBadge = document.getElementById("tasksMyRoleBadge");
+      if (roleBadge) {
+        roleBadge.textContent = `${TASK_POS_LABELS[tasksState.myPosition] || "👤 Cán bộ quản lý"} · ${tasksState.myFullname}`;
+      }
+      renderTasksList();
+    }
+
+    function isTaskOverdue(it) {
+      if (!it || !it.dueDate || it.status === "hoan_thanh" || it.status === "da_nhan") return false;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      return String(it.dueDate) < todayIso;
+    }
+
+    function updateTasksKpis() {
+      const all = tasksState.items || [];
+      const jobs = all.filter(x => x.kind === "giao_viec");
+      const activeJobs = jobs.filter(x => x.status !== "hoan_thanh").length;
+      const pendingOrLate = jobs.filter(x => x.status === "cho_duyet" || isTaskOverdue(x)).length;
+      const docs = all.filter(x => x.kind === "chung_tu");
+      const docsWaiting = docs.filter(x => x.status === "cho_nhan").length;
+      const reports = all.filter(x => x.kind === "bao_cao");
+      const reportsApproved = reports.filter(x => x.status === "hoan_thanh").length;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("kpiTasksActive", activeJobs);
+      setTxt("kpiTasksTotalSub", `${jobs.length} tổng công việc`);
+      setTxt("kpiTasksPending", pendingOrLate);
+      setTxt("kpiTasksDocs", docsWaiting);
+      setTxt("kpiTasksDocsSub", `${docs.length} phiếu giao nhận`);
+      setTxt("kpiTasksReports", reports.length);
+      setTxt("kpiTasksReportsSub", `${reportsApproved} đã duyệt`);
+    }
+
+    function renderTasksList() {
+      updateTasksKpis();
+      const box = document.getElementById("tasksListContainer");
+      if (!box) return;
+      const q = normVn((document.getElementById("tasksSearchInput")?.value || "").trim());
+      const fStatus = document.getElementById("tasksStatusFilter")?.value || "";
+      const onlyMine = !!document.getElementById("tasksOnlyMine")?.checked;
+      const me = tasksState.myUsername;
+      const myPos = tasksState.myPosition;
+
+      const filtered = (tasksState.items || []).filter(it => {
+        if (it.kind !== tasksState.subTab) return false;
+        if (fStatus && it.status !== fStatus) return false;
+        if (onlyMine) {
+          const mine = it.createdBy === me || it.assignee === me || it.subAssignee === me || it.delegatedBy === me;
+          if (!mine) return false;
+        }
+        if (q) {
+          const hay = normVn(`${it.title} ${it.desc} ${it.createdByName} ${it.assigneeName} ${it.subAssigneeName} ${it.docCode} ${it.period}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        const emptyLabel = tasksState.subTab === "chung_tu"
+          ? "Chưa có phiếu giao nhận chứng từ nào. Bấm [📦 Giao nhận chứng từ] để tạo phiếu mới."
+          : (tasksState.subTab === "bao_cao"
+            ? "Chưa có báo cáo nào. Bấm [📊 Lập báo cáo] để soạn hoặc chèn nhanh số liệu PGD."
+            : "Chưa có công việc nào khớp bộ lọc. Bấm [➕ Giao việc mới] để bắt đầu phân công.");
+        box.innerHTML = `<div class="bg-white/95 rounded-2xl border border-emerald-200 p-8 text-center text-xs text-slate-500">${emptyLabel}</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(it => {
+        const st = TASK_STATUS_META[it.status] || { label: it.status, cls: "bg-slate-100 text-slate-700" };
+        const pr = TASK_PRIO_META[it.priority] || TASK_PRIO_META.thuong;
+        const overdue = isTaskOverdue(it);
+        const pct = Math.max(0, Math.min(100, Number(it.progress) || 0));
+
+        // Chuỗi phân công 3 cấp: Lãnh đạo -> Trưởng bộ phận -> Cán bộ quản lý
+        const creatorPosLbl = TASK_POS_LABELS[it.createdByPos] || "👤 Người lập";
+        const assigneePosLbl = TASK_POS_LABELS[it.assigneePos] || "👤 Người nhận";
+        let chainHtml = `<span class="font-bold text-slate-800">${creatorPosLbl}: ${escapeHtml(it.createdByName || it.createdBy)}</span>`;
+        if (it.assigneeName || it.assignee) {
+          chainHtml += ` <span class="text-emerald-600 font-extrabold">➜</span> <span class="font-bold text-sky-900">${assigneePosLbl}: ${escapeHtml(it.assigneeName || it.assignee)}</span>`;
+        }
+        if (it.subAssigneeName || it.subAssignee) {
+          chainHtml += ` <span class="text-emerald-600 font-extrabold">➜</span> <span class="font-bold text-emerald-800">👤 Cán bộ QL: ${escapeHtml(it.subAssigneeName || it.subAssignee)}</span>`;
+        }
+
+        const canDelegate = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
+          (myPos === "truong_bp" || myPos === "lanh_dao" || isRootAdminUser() || it.assignee === me);
+        const canUpdateProgress = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
+          (it.assignee === me || it.subAssignee === me || it.createdBy === me || myPos === "lanh_dao" || myPos === "truong_bp" || isRootAdminUser());
+        const canConfirmHandover = it.kind === "chung_tu" && it.status === "cho_nhan" &&
+          (it.assignee === me || myPos === "lanh_dao" || myPos === "truong_bp" || isRootAdminUser());
+        const canApprove = (it.kind === "giao_viec" || it.kind === "bao_cao") && it.status !== "hoan_thanh" &&
+          (myPos === "lanh_dao" || myPos === "truong_bp" || isRootAdminUser() || it.createdBy === me);
+        const canDelete = myPos === "lanh_dao" || isRootAdminUser() || it.createdBy === me;
+
+        const latestLog = Array.isArray(it.logs) && it.logs[0]
+          ? `<div class="text-[10.5px] text-slate-500">🕒 ${escapeHtml(it.logs[0].at)} · <strong>${escapeHtml(it.logs[0].by)}</strong>: ${escapeHtml(it.logs[0].text)}</div>`
+          : "";
+
+        return `
+        <div class="bg-white/95 rounded-2xl border ${overdue ? 'border-rose-300 bg-rose-50/20' : 'border-emerald-200/80'} shadow-sm p-3.5 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${st.cls}">${st.label}</span>
+                ${it.kind === "giao_viec" ? `<span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${pr.cls}">${pr.label}</span>` : ""}
+                ${overdue ? `<span class="px-2 py-0.5 rounded-md text-[10.5px] font-extrabold bg-rose-600 text-white">⚠️ Quá hạn (${escapeHtml(it.dueDate)})</span>` : (it.dueDate ? `<span class="text-[11px] font-semibold text-slate-500">📅 Hạn: ${escapeHtml(it.dueDate)}</span>` : "")}
+                ${it.period ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-bold">🗓️ ${escapeHtml(it.period)}</span>` : ""}
+              </div>
+              <h4 class="text-sm font-extrabold text-emerald-950 leading-snug">${escapeHtml(it.title)}</h4>
+              <div class="text-[11px] bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 leading-relaxed">${chainHtml}</div>
+            </div>
+            <div class="text-right text-[10.5px] text-slate-400 flex-shrink-0">
+              <div>Tạo: ${escapeHtml(it.createdAt || "")}</div>
+              ${it.updatedAt && it.updatedAt !== it.createdAt ? `<div>Cập nhật: ${escapeHtml(it.updatedAt)}</div>` : ""}
+            </div>
+          </div>
+
+          ${it.kind === "chung_tu" && (it.docCode || it.docQty) ? `
+            <div class="flex flex-wrap gap-2 text-[11px] bg-sky-50/70 border border-sky-200 rounded-lg px-2.5 py-1.5 text-sky-950">
+              ${it.docCode ? `<span>📄 Chứng từ: <strong>${escapeHtml(it.docCode)}</strong></span>` : ""}
+              ${it.docQty ? `<span>📦 Số lượng: <strong>${escapeHtml(it.docQty)}</strong></span>` : ""}
+              ${it.confirmedBy ? `<span class="text-emerald-800 font-bold">✅ Đã ký nhận bởi ${escapeHtml(it.confirmedBy)} (${escapeHtml(it.confirmedAt || "")})</span>` : ""}
+            </div>` : ""}
+
+          ${it.desc ? `<div class="text-xs text-slate-700 whitespace-pre-line bg-emerald-50/30 border border-emerald-100 rounded-xl p-2.5 max-h-36 overflow-y-auto">${escapeHtml(it.desc)}</div>` : ""}
+
+          ${it.attachUrl ? `<div><a href="${escapeHtml(it.attachUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline">🔗 Mở tài liệu / báo cáo đính kèm</a></div>` : ""}
+
+          ${it.kind === "giao_viec" ? `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-bold">
+                <span class="text-slate-600">Tiến độ hoàn thiện</span>
+                <span class="${pct >= 100 ? 'text-emerald-700' : 'text-amber-800'}">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${pct >= 100 ? 'bg-emerald-600' : 'bg-amber-500'} transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>` : ""}
+
+          ${latestLog}
+
+          <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+            ${canDelegate ? `<button type="button" onclick="openTaskDelegateModal('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer">➡️ Giao tiếp Cán bộ QL</button>` : ""}
+            ${canUpdateProgress ? `<button type="button" onclick="openTaskProgressModal('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold cursor-pointer">📈 Cập nhật tiến độ</button>` : ""}
+            ${canConfirmHandover ? `<button type="button" onclick="confirmTaskHandover('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">✍️ Xác nhận đã nhận chứng từ</button>` : ""}
+            ${canApprove ? `<button type="button" onclick="approveTaskItem('${escapeHtml(it.id)}', false)" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold cursor-pointer">✅ Duyệt hoàn thành</button>` : ""}
+            ${canApprove && it.status === "cho_duyet" ? `<button type="button" onclick="approveTaskItem('${escapeHtml(it.id)}', true)" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">↩️ Yêu cầu bổ sung</button>` : ""}
+            <button type="button" onclick="openTaskDetailModal('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">👁️ Chi tiết &amp; Nhật ký</button>
+            <button type="button" onclick="printTaskOrReport('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-[11px] font-bold cursor-pointer">🖨️ In phiếu / Báo cáo</button>
+            ${canDelete ? `<button type="button" onclick="deleteTaskItem('${escapeHtml(it.id)}')" class="ml-auto px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer">🗑️ Xóa</button>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function populateTaskStaffDropdown(selectId, preferPosition) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const staff = (tasksState.staff || []).slice();
+      // Sắp xếp ưu tiên đúng cấp nhận việc (VD: Lãnh đạo -> Trưởng BP lên đầu; Trưởng BP -> Cán bộ QL lên đầu)
+      staff.sort((a, b) => {
+        const pa = a.position === preferPosition ? 0 : 1;
+        const pb = b.position === preferPosition ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        return String(a.fullname || a.username).localeCompare(String(b.fullname || b.username), "vi");
+      });
+      const opts = [`<option value="">-- Chọn cán bộ tiếp nhận --</option>`];
+      staff.forEach(s => {
+        const pLbl = TASK_POS_LABELS[s.position] || "👤 Cán bộ QL";
+        opts.push(`<option value="${escapeHtml(s.username)}" data-name="${escapeHtml(s.fullname)}" data-pos="${escapeHtml(s.position)}">${escapeHtml(pLbl)} — ${escapeHtml(s.fullname)} (@${escapeHtml(s.username)})</option>`);
+      });
+      sel.innerHTML = opts.join("");
+    }
+
+    function openTaskCreateModal(kind) {
+      document.getElementById("tfId").value = "";
+      document.getElementById("tfKind").value = kind;
+      document.getElementById("tfTitle").value = "";
+      document.getElementById("tfDesc").value = "";
+      document.getElementById("tfDocCode").value = "";
+      document.getElementById("tfDocQty").value = "";
+      document.getElementById("tfPeriod").value = "";
+      document.getElementById("tfAttachUrl").value = "";
+      document.getElementById("tfPriority").value = "thuong";
+      const d = new Date(Date.now() + 3 * 86400000);
+      document.getElementById("tfDueDate").value = d.toISOString().slice(0, 10);
+
+      const isJob = kind === "giao_viec";
+      const isDoc = kind === "chung_tu";
+      const isRep = kind === "bao_cao";
+
+      document.getElementById("taskFormModalTitle").textContent = isDoc
+        ? "📦 Lập Phiếu Giao nhận Chứng từ"
+        : (isRep ? "📊 Soạn & Gửi Báo cáo" : "➕ Giao việc mới");
+      document.getElementById("taskFormModalSub").textContent = isDoc
+        ? "Ghi nhận bàn giao hồ sơ/chứng từ và yêu cầu người nhận xác nhận"
+        : (isRep ? "Tổng hợp báo cáo gửi Lãnh đạo / Trưởng bộ phận xem & duyệt"
+          : (tasksState.myPosition === "lanh_dao"
+            ? "Lãnh đạo giao việc cho Trưởng bộ phận (hoặc cán bộ trực tiếp)"
+            : "Trưởng bộ phận / Cán bộ giao việc tới Cán bộ quản lý"));
+
+      document.getElementById("tfAssigneeLabel").textContent = isDoc
+        ? "Người nhận chứng từ"
+        : (isRep ? "Gửi báo cáo tới (Lãnh đạo / Trưởng BP)"
+          : (tasksState.myPosition === "lanh_dao" ? "Giao cho (ưu tiên Trưởng bộ phận)" : "Giao cho (Cán bộ quản lý)"));
+      document.getElementById("tfDueDateLabel").textContent = isDoc ? "Ngày bàn giao" : (isRep ? "Ngày báo cáo" : "Hạn hoàn thành");
+
+      document.getElementById("tfPriorityRow").classList.toggle("hidden", isDoc);
+      document.getElementById("tfPeriodWrap").classList.toggle("hidden", !isRep);
+      document.getElementById("tfDocRow").classList.toggle("hidden", !isDoc);
+      document.getElementById("tfAttachWrap").classList.toggle("hidden", !isRep);
+      document.getElementById("tfBtnInsertStats").classList.toggle("hidden", !isRep);
+
+      const preferPos = isRep ? "lanh_dao" : (tasksState.myPosition === "lanh_dao" ? "truong_bp" : "can_bo");
+      populateTaskStaffDropdown("tfAssignee", preferPos);
+
+      const modal = document.getElementById("taskFormModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeTaskFormModal() {
+      const modal = document.getElementById("taskFormModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function insertPgdStatsIntoReport() {
+      const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
+      const totalBal = loans.reduce((s, r) => s + (Number(r[12]) || 0), 0);
+      const totalQh = loans.reduce((s, r) => s + (Number(r[14]) || 0), 0);
+      const totalKhoanh = loans.reduce((s, r) => s + (Number(r[15]) || 0), 0);
+      const totalLaiTon = loans.reduce((s, r) => s + (Number(r[16]) || 0), 0);
+      const snapDate = (appData && appData.meta && appData.meta.snapshotDate) || new Date().toLocaleDateString("vi-VN");
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const text = [
+        `=== TỔNG HỢP SỐ LIỆU ${unitLbl.toUpperCase()} (SL ngày ${snapDate}) ===`,
+        `- Tổng số món vay đang quản lý: ${loans.length.toLocaleString("vi-VN")} món`,
+        `- Tổng dư nợ: ${fmtMoney(totalBal)}`,
+        `- Nợ quá hạn: ${fmtMoney(totalQh)} (${totalBal > 0 ? ((totalQh / totalBal) * 100).toFixed(2) : "0.00"}%)`,
+        `- Nợ khoanh: ${fmtMoney(totalKhoanh)}`,
+        `- Tổng lãi tồn: ${fmtMoney(totalLaiTon)}`,
+        ``,
+        `Nội dung báo cáo / kiến nghị:`
+      ].join("\n");
+      const descEl = document.getElementById("tfDesc");
+      descEl.value = descEl.value ? (descEl.value + "\n\n" + text) : text;
+      showToast("⚡ Đã chèn nhanh số liệu PGD từ HTNV Online vào báo cáo!");
+    }
+
+    async function submitTaskForm(ev) {
+      ev.preventDefault();
+      const kind = document.getElementById("tfKind").value;
+      const title = document.getElementById("tfTitle").value.trim();
+      const desc = document.getElementById("tfDesc").value.trim();
+      const sel = document.getElementById("tfAssignee");
+      const opt = sel && sel.options[sel.selectedIndex];
+      const assignee = sel ? sel.value : "";
+      const assigneeName = (opt && opt.dataset && opt.dataset.name) || assignee;
+      const assigneePos = (opt && opt.dataset && opt.dataset.pos) || "can_bo";
+      const dueDate = document.getElementById("tfDueDate").value;
+      const priority = document.getElementById("tfPriority").value;
+      const docCode = document.getElementById("tfDocCode").value.trim();
+      const docQty = document.getElementById("tfDocQty").value.trim();
+      const period = document.getElementById("tfPeriod").value.trim();
+      const attachUrl = document.getElementById("tfAttachUrl").value.trim();
+
+      const unit = activeUnitCode || "006310";
+      const url = getApiUrl();
+      try {
+        const res = await jsonpCall(url, {
+          api: "task_save",
+          tk: sessionState.token,
+          unit,
+          kind,
+          title,
+          desc,
+          assignee,
+          assigneeName,
+          assigneePos,
+          dueDate,
+          priority,
+          docCode,
+          docQty,
+          period,
+          attachUrl
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không lưu được lên máy chủ.");
+        closeTaskFormModal();
+        switchTasksSubTab(kind);
+        showToast(res.message || "✅ Đã lưu thành công!");
+        await loadTasksData(true);
+      } catch (err) {
+        showToast("❌ " + err.message + " (Nhớ Deploy lại Code.gs mới lên Apps Script)");
+      }
+    }
+
+    function openTaskDelegateModal(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      document.getElementById("taskActionModalTitle").textContent = "➡️ Giao tiếp việc cho Cán bộ quản lý";
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">${escapeHtml(it.title)}</div>
+        <div class="space-y-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Chọn Cán bộ quản lý trực tiếp thực hiện *</label>
+            <select id="taDelegateSelect" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Chỉ đạo / Ghi chú giao việc</label>
+            <textarea id="taActionNote" rows="3" placeholder="VD: Anh/chị rà soát xong trước 16h chiều nay rồi báo lại..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">Hủy</button>
+            <button type="button" onclick="submitTaskDelegate('${escapeHtml(id)}')" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold cursor-pointer">➡️ Xác nhận giao tiếp</button>
+          </div>
+        </div>`;
+      populateTaskStaffDropdown("taDelegateSelect", "can_bo");
+      const m = document.getElementById("taskActionModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function submitTaskDelegate(id) {
+      const sel = document.getElementById("taDelegateSelect");
+      const opt = sel && sel.options[sel.selectedIndex];
+      const delegateTo = sel ? sel.value : "";
+      const delegateName = (opt && opt.dataset && opt.dataset.name) || delegateTo;
+      const note = (document.getElementById("taActionNote")?.value || "").trim();
+      if (!delegateTo) { showToast("⚠️ Vui lòng chọn Cán bộ quản lý!"); return; }
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: "delegate",
+          delegateTo,
+          delegateName,
+          note
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không giao tiếp được.");
+        closeTaskActionModal();
+        showToast(`✅ Đã giao tiếp việc cho cán bộ ${delegateName}!`);
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    function openTaskProgressModal(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      const curPct = Number(it.progress) || 0;
+      document.getElementById("taskActionModalTitle").textContent = "📈 Cập nhật Tiến độ Hoàn thiện";
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">${escapeHtml(it.title)}</div>
+        <div class="space-y-2.5">
+          <div>
+            <div class="flex justify-between font-bold mb-1"><span>Mức độ hoàn thành:</span><span id="taPctVal" class="text-emerald-700">${curPct}%</span></div>
+            <input id="taPctRange" type="range" min="0" max="100" step="10" value="${curPct}" oninput="document.getElementById('taPctVal').textContent=this.value+'%'" class="w-full accent-emerald-600" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Trạng thái công việc</label>
+            <select id="taStatusSel" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
+              <option value="dang_lam" ${it.status === "dang_lam" || it.status === "moi" ? "selected" : ""}>🔄 Đang thực hiện</option>
+              <option value="cho_duyet" ${it.status === "cho_duyet" ? "selected" : ""}>📝 Đã xong — Trình cấp trên duyệt</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Báo cáo kết quả thực hiện / Vướng mắc</label>
+            <textarea id="taActionNote" rows="3" placeholder="VD: Đã hoàn thiện 8/10 hồ sơ, còn 2 hộ hẹn chiều nay ký..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">Hủy</button>
+            <button type="button" onclick="submitTaskProgress('${escapeHtml(id)}')" class="px-4 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">💾 Lưu tiến độ</button>
+          </div>
+        </div>`;
+      const m = document.getElementById("taskActionModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function submitTaskProgress(id) {
+      const progress = document.getElementById("taPctRange")?.value || "0";
+      const status = document.getElementById("taStatusSel")?.value || "dang_lam";
+      const note = (document.getElementById("taActionNote")?.value || "").trim();
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: "progress",
+          progress,
+          status,
+          note
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không cập nhật được tiến độ.");
+        closeTaskActionModal();
+        showToast("✅ Đã cập nhật tiến độ " + progress + "%!");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    async function confirmTaskHandover(id) {
+      const note = window.prompt("Ghi chú xác nhận nhận chứng từ (có thể để trống):", "Đã kiểm tra và nhận đủ chứng từ");
+      if (note === null) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: "handover_confirm",
+          note
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không xác nhận được.");
+        showToast("✍️ Đã xác nhận nhận đủ chứng từ!");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    async function approveTaskItem(id, isReject) {
+      const note = window.prompt(isReject ? "Nhập yêu cầu chỉnh sửa / bổ sung:" : "Ghi chú phê duyệt (có thể để trống):", isReject ? "" : "Đồng ý duyệt hoàn thành");
+      if (note === null) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: isReject ? "reject" : "approve",
+          note
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không thực hiện được.");
+        showToast(isReject ? "↩️ Đã gửi yêu cầu bổ sung!" : "✅ Đã duyệt hoàn thành!");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    async function deleteTaskItem(id) {
+      if (!window.confirm("Bạn chắc chắn muốn xóa bản ghi này?")) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_delete",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không xóa được.");
+        showToast("🗑️ Đã xóa bản ghi!");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    function openTaskDetailModal(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      document.getElementById("taskActionModalTitle").textContent = "👁️ Chi tiết & Nhật ký xử lý";
+      const logsHtml = (Array.isArray(it.logs) ? it.logs : []).map(l =>
+        `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[10.5px] text-slate-400">${escapeHtml(l.at)} · <strong class="text-slate-700">${escapeHtml(l.by)}</strong></div><div class="text-slate-800 mt-0.5">${escapeHtml(l.text)}</div></div>`
+      ).join("") || `<div class="text-slate-400">Chưa có nhật ký.</div>`;
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="space-y-2">
+          <div class="font-extrabold text-sm text-emerald-950">${escapeHtml(it.title)}</div>
+          <div class="text-[11px] text-slate-600">Người lập: <strong>${escapeHtml(it.createdByName || it.createdBy)}</strong> · Người nhận: <strong>${escapeHtml(it.assigneeName || it.assignee || "—")}</strong>${it.subAssigneeName ? ` · Cán bộ thực hiện: <strong>${escapeHtml(it.subAssigneeName)}</strong>` : ""}</div>
+          ${it.desc ? `<div class="p-2.5 rounded-xl bg-emerald-50/40 border border-emerald-200 whitespace-pre-line">${escapeHtml(it.desc)}</div>` : ""}
+          <div class="font-bold text-slate-700 pt-1">🕒 Lịch sử cập nhật &amp; giao nhận:</div>
+          <div class="space-y-1.5 max-h-60 overflow-y-auto">${logsHtml}</div>
+        </div>`;
+      const m = document.getElementById("taskActionModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeTaskActionModal() {
+      const m = document.getElementById("taskActionModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function printTaskOrReport(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const docTitle = it.kind === "chung_tu" ? "BIÊN BẢN GIAO NHẬN CHỨNG TỪ" : (it.kind === "bao_cao" ? "BÁO CÁO CÔNG TÁC" : "PHIẾU GIAO VIỆC & THEO DÕI TIẾN ĐỘ");
+      const logsHtml = (Array.isArray(it.logs) ? it.logs : []).map(l => `<li><b>${escapeHtml(l.at)}</b> — ${escapeHtml(l.by)}: ${escapeHtml(l.text)}</li>`).join("");
+      const win = window.open("", "_blank");
+      if (!win) { showToast("⚠️ Trình duyệt chặn cửa sổ in — vui lòng cho phép pop-up!"); return; }
+      win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${escapeHtml(it.title)}</title>
+        <style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.45;margin:18mm 18mm 18mm 22mm;color:#000}h2{text-align:center;margin:14px 0 6px;font-size:15pt}.meta{width:100%;border-collapse:collapse;margin:10px 0}.meta td{border:1px solid #444;padding:6px 8px;vertical-align:top}.content{border:1px solid #444;padding:10px;white-space:pre-line;min-height:80px}.sig{width:100%;margin-top:28px;text-align:center;border:0}.sig td{width:33%;vertical-align:top}</style>
+        </head><body>
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold">
+          <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
+          <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+        </div>
+        <h2>${docTitle}</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:10px">${escapeHtml(it.title)}</div>
+        <table class="meta">
+          <tr><td style="width:28%"><b>Người giao / lập:</b></td><td>${escapeHtml(it.createdByName || it.createdBy)} (${escapeHtml(it.createdAt || "")})</td></tr>
+          <tr><td><b>Người nhận:</b></td><td>${escapeHtml(it.assigneeName || it.assignee || "—")}${it.subAssigneeName ? (" ➜ Cán bộ thực hiện: " + escapeHtml(it.subAssigneeName)) : ""}</td></tr>
+          ${it.docCode ? `<tr><td><b>Loại / Số hiệu chứng từ:</b></td><td>${escapeHtml(it.docCode)} — Số lượng: ${escapeHtml(it.docQty || "—")}</td></tr>` : ""}
+          ${it.period ? `<tr><td><b>Kỳ báo cáo:</b></td><td>${escapeHtml(it.period)}</td></tr>` : ""}
+          <tr><td><b>Hạn / Ngày:</b></td><td>${escapeHtml(it.dueDate || "—")} · <b>Tiến độ:</b> ${Number(it.progress) || 0}%</td></tr>
+        </table>
+        <div><b>Nội dung chi tiết:</b></div>
+        <div class="content">${escapeHtml(it.desc || "")}</div>
+        ${logsHtml ? `<div style="margin-top:12px"><b>Nhật ký theo dõi / xác nhận:</b><ul style="margin:4px 0 0 18px">${logsHtml}</ul></div>` : ""}
+        <table class="sig"><tr>
+          <td><b>NGƯỜI GIAO / LẬP</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escapeHtml(it.createdByName || "")}</b></td>
+          <td><b>NGƯỜI NHẬN / THỰC HIỆN</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escapeHtml(it.subAssigneeName || it.assigneeName || "")}</b></td>
+          <td><b>LÃNH ĐẠO DUYỆT</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${escapeHtml(it.approvedBy || "")}</b></td>
+        </tr></table>
+        <script>window.onload=function(){window.print();};<\/script></body></html>`);
+      win.document.close();
     }
 
     // ==================== BOOT ====================
@@ -3540,6 +4326,13 @@ function hashPasswordSimple(username, password) {
   return hex.join("");
 }
 
+function normalizePosition(pos, username, role) {
+  var p = String(pos || "").trim().toLowerCase();
+  if (p === "lanh_dao" || p === "truong_bp" || p === "can_bo") return p;
+  if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
+  return "can_bo";
+}
+
 function getAccountsList() {
   var props = PropertiesService.getScriptProperties();
   var raw = props.getProperty("HTNV_ACCOUNTS_JSON");
@@ -3547,11 +4340,12 @@ function getAccountsList() {
     try {
       var parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Tự chuẩn hoá unitCode cho các tài khoản cũ từ v1.0
+        // Tự chuẩn hoá unitCode & position cho các tài khoản cũ
         for (var i = 0; i < parsed.length; i++) {
           if (!parsed[i].unitCode) {
             parsed[i].unitCode = (parsed[i].role === "admin") ? "*" : HTNV_DEFAULT_UNIT_CODE;
           }
+          parsed[i].position = normalizePosition(parsed[i].position, parsed[i].username, parsed[i].role);
         }
         return parsed;
       }
@@ -3562,6 +4356,7 @@ function getAccountsList() {
       username: "admin",
       fullname: "Quản trị viên tổng (Toàn tỉnh)",
       role: "admin",
+      position: "lanh_dao",
       unitCode: "*",
       active: true,
       passHash: hashPasswordSimple("admin", "vbsp2026")
@@ -3581,10 +4376,12 @@ function createSessionForUser(acc) {
   var isRootAdmin = String(acc.username || "").trim().toLowerCase() === "admin";
   var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
   if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
+  var pos = normalizePosition(acc.position, acc.username, isRootAdmin ? "admin" : "user");
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
     role: isRootAdmin ? "admin" : "user",
+    position: pos,
     unitCode: uCode,
     expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
   };
@@ -3595,6 +4392,7 @@ function createSessionForUser(acc) {
       username: acc.username,
       fullname: acc.fullname,
       role: sessionObj.role,
+      position: sessionObj.position,
       unitCode: sessionObj.unitCode
     }
   };
@@ -3624,6 +4422,7 @@ function verifySessionToken(token) {
     }
     s.fullname = acc.fullname || s.fullname;
     s.role = (uname === "admin") ? "admin" : "user";
+    s.position = normalizePosition(acc.position, acc.username, s.role);
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
@@ -4040,7 +4839,7 @@ function doGet(e) {
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, unitCode: sMeta.unitCode },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "can_bo", unitCode: sMeta.unitCode },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -4086,6 +4885,7 @@ function doGet(e) {
           username: a.username,
           fullname: a.fullname,
           role: a.role || "user",
+          position: normalizePosition(a.position, a.username, a.role),
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
           email: a.email || "",
           phone: a.phone || "",
@@ -4345,6 +5145,7 @@ function doGet(e) {
       wasActive = accs[foundIdx].active !== false;
       if (fname) accs[foundIdx].fullname = fname;
       accs[foundIdx].role = (uname === "admin") ? "admin" : role;
+      if (p.pos !== undefined) accs[foundIdx].position = normalizePosition(p.pos, uname, accs[foundIdx].role);
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
       accs[foundIdx].active = p.act !== "0";
       if (p.em !== undefined) accs[foundIdx].email = uEmail;
@@ -4361,6 +5162,7 @@ function doGet(e) {
         username: uname,
         fullname: fname || uname,
         role: role,
+        position: normalizePosition(p.pos, uname, role),
         unitCode: targetUnitCode,
         email: uEmail,
         phone: uPhone,
@@ -4434,6 +5236,221 @@ function doGet(e) {
     });
     saveAccountsList(accsDel);
     return outputJsonOrJsonp({ status: "ok", deleted: targetU }, cb);
+  }
+
+  // =========================================================================
+  // MỤC BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ (THEO PGD)
+  // =========================================================================
+  if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete") {
+    var sTask = verifySessionToken(p.tk);
+    if (!sTask) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var taskUnit = resolveAuthorizedUnit(sTask, p.unit || "");
+    if (!taskUnit || taskUnit === "*") taskUnit = HTNV_DEFAULT_UNIT_CODE;
+    var myPos = normalizePosition(sTask.position, sTask.username, sTask.role);
+    var nowTaskStr = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+
+    var readUnitTasks = function(uc) {
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var fname = "htnv_tasks_" + uc + ".json";
+        var it = folder.getFilesByName(fname);
+        if (!it.hasNext()) return [];
+        var rawTxt = it.next().getBlob().getDataAsString("UTF-8");
+        var arr = JSON.parse(rawTxt);
+        return Array.isArray(arr) ? arr : [];
+      } catch (eRead) {
+        return [];
+      }
+    };
+    var saveUnitTasks = function(uc, arr) {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(15000);
+      try {
+        var folder = getOrCreatePrivateFolder();
+        var fname = "htnv_tasks_" + uc + ".json";
+        var it = folder.getFilesByName(fname);
+        var jsonStr = JSON.stringify(arr);
+        if (it.hasNext()) {
+          it.next().setContent(jsonStr);
+        } else {
+          folder.createFile(fname, jsonStr, MimeType.PLAIN_TEXT);
+        }
+      } finally {
+        lock.releaseLock();
+      }
+    };
+
+    if (p.api === "tasks_list") {
+      var allStaff = getAccountsList()
+        .filter(function(a) { return a.active !== false && (a.unitCode === taskUnit || a.unitCode === "*"); })
+        .map(function(a) {
+          return {
+            username: a.username,
+            fullname: a.fullname || a.username,
+            position: normalizePosition(a.position, a.username, a.role),
+            unitCode: a.unitCode || taskUnit
+          };
+        });
+      return outputJsonOrJsonp({
+        status: "ok",
+        unitCode: taskUnit,
+        myUsername: sTask.username,
+        myFullname: sTask.fullname,
+        myPosition: myPos,
+        staff: allStaff,
+        items: readUnitTasks(taskUnit)
+      }, cb);
+    }
+
+    if (p.api === "task_save") {
+      var tKind = String(p.kind || "giao_viec").trim();
+      var tTitle = String(p.title || "").trim();
+      if (!tTitle) {
+        return outputJsonOrJsonp({ status: "error", message: "Vui lòng nhập tiêu đề nội dung." }, cb);
+      }
+      var listT = readUnitTasks(taskUnit);
+      var tid = String(p.id || "").trim();
+      var idxT = -1;
+      if (tid) {
+        for (var ti = 0; ti < listT.length; ti++) {
+          if (listT[ti].id === tid) { idxT = ti; break; }
+        }
+      }
+      var defaultStatus = (tKind === "chung_tu") ? "cho_nhan" : ((tKind === "bao_cao") ? "da_gui" : "moi");
+      var recObj = {
+        id: tid || ("TV_" + Date.now().toString(36) + "_" + Math.floor(100 + Math.random() * 900)),
+        kind: tKind,
+        unitCode: taskUnit,
+        title: tTitle,
+        desc: String(p.desc || "").trim(),
+        priority: String(p.priority || "thuong").trim(),
+        dueDate: String(p.dueDate || "").trim(),
+        docCode: String(p.docCode || "").trim(),
+        docQty: String(p.docQty || "").trim(),
+        period: String(p.period || "").trim(),
+        attachUrl: String(p.attachUrl || "").trim(),
+        createdBy: sTask.username,
+        createdByName: sTask.fullname || sTask.username,
+        createdByPos: myPos,
+        createdAt: nowTaskStr,
+        updatedAt: nowTaskStr,
+        assignee: String(p.assignee || "").trim().toLowerCase(),
+        assigneeName: String(p.assigneeName || "").trim(),
+        assigneePos: String(p.assigneePos || "").trim(),
+        subAssignee: "",
+        subAssigneeName: "",
+        delegatedBy: "",
+        delegatedByName: "",
+        delegatedAt: "",
+        progress: Number(p.progress) || 0,
+        status: String(p.status || defaultStatus).trim(),
+        confirmedBy: "",
+        confirmedAt: "",
+        approvedBy: "",
+        approvedAt: "",
+        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : "Khởi tạo & giao việc") }]
+      };
+      if (idxT >= 0) {
+        var old = listT[idxT];
+        recObj.createdBy = old.createdBy;
+        recObj.createdByName = old.createdByName;
+        recObj.createdByPos = old.createdByPos;
+        recObj.createdAt = old.createdAt;
+        recObj.subAssignee = old.subAssignee || "";
+        recObj.subAssigneeName = old.subAssigneeName || "";
+        recObj.delegatedBy = old.delegatedBy || "";
+        recObj.delegatedByName = old.delegatedByName || "";
+        recObj.delegatedAt = old.delegatedAt || "";
+        recObj.confirmedBy = old.confirmedBy || "";
+        recObj.confirmedAt = old.confirmedAt || "";
+        recObj.approvedBy = old.approvedBy || "";
+        recObj.approvedAt = old.approvedAt || "";
+        recObj.logs = Array.isArray(old.logs) ? old.logs : [];
+        recObj.logs.unshift({ at: nowTaskStr, by: sTask.fullname || sTask.username, text: "Cập nhật nội dung" });
+        listT[idxT] = recObj;
+      } else {
+        listT.unshift(recObj);
+      }
+      if (listT.length > 500) listT = listT.slice(0, 500);
+      saveUnitTasks(taskUnit, listT);
+      return outputJsonOrJsonp({ status: "ok", item: recObj, message: "✅ Đã lưu thành công!" }, cb);
+    }
+
+    if (p.api === "task_action") {
+      var aId = String(p.id || "").trim();
+      var aAct = String(p.act || "").trim();
+      var aNote = String(p.note || "").trim();
+      var listA = readUnitTasks(taskUnit);
+      var aIdx = -1;
+      for (var ai = 0; ai < listA.length; ai++) {
+        if (listA[ai].id === aId) { aIdx = ai; break; }
+      }
+      if (aIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần cập nhật." }, cb);
+      var itemA = listA[aIdx];
+      if (!Array.isArray(itemA.logs)) itemA.logs = [];
+      var actorName = sTask.fullname || sTask.username;
+
+      if (aAct === "delegate") {
+        var delUser = String(p.delegateTo || "").trim().toLowerCase();
+        var delName = String(p.delegateName || delUser).trim();
+        if (!delUser) return outputJsonOrJsonp({ status: "error", message: "Vui lòng chọn cán bộ quản lý nhận việc." }, cb);
+        itemA.subAssignee = delUser;
+        itemA.subAssigneeName = delName;
+        itemA.delegatedBy = sTask.username;
+        itemA.delegatedByName = actorName;
+        itemA.delegatedAt = nowTaskStr;
+        if (itemA.status === "moi") itemA.status = "dang_lam";
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Giao tiếp cho cán bộ " + delName + (aNote ? (": " + aNote) : "") });
+      } else if (aAct === "progress") {
+        var pct = Math.max(0, Math.min(100, parseInt(p.progress || "0", 10) || 0));
+        itemA.progress = pct;
+        if (p.status) {
+          itemA.status = String(p.status).trim();
+        } else if (pct >= 100) {
+          itemA.status = "cho_duyet";
+        } else if (pct > 0) {
+          itemA.status = "dang_lam";
+        }
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Cập nhật tiến độ " + pct + "%" + (aNote ? (" — " + aNote) : "") });
+      } else if (aAct === "handover_confirm") {
+        itemA.status = "da_nhan";
+        itemA.progress = 100;
+        itemA.confirmedBy = actorName;
+        itemA.confirmedAt = nowTaskStr;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Đã xác nhận nhận đủ chứng từ" + (aNote ? (" — " + aNote) : "") });
+      } else if (aAct === "approve") {
+        itemA.status = "hoan_thanh";
+        itemA.progress = 100;
+        itemA.approvedBy = actorName;
+        itemA.approvedAt = nowTaskStr;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✅ Đã duyệt hoàn thành" + (aNote ? (" — " + aNote) : "") });
+      } else if (aAct === "reject") {
+        itemA.status = "dang_lam";
+        if (itemA.progress >= 100) itemA.progress = 80;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "↩️ Yêu cầu bổ sung" + (aNote ? (": " + aNote) : "") });
+      }
+      if (itemA.logs.length > 30) itemA.logs = itemA.logs.slice(0, 30);
+      itemA.updatedAt = nowTaskStr;
+      listA[aIdx] = itemA;
+      saveUnitTasks(taskUnit, listA);
+      return outputJsonOrJsonp({ status: "ok", item: itemA, message: "✅ Đã cập nhật thành công!" }, cb);
+    }
+
+    if (p.api === "task_delete") {
+      var dId = String(p.id || "").trim();
+      var listD = readUnitTasks(taskUnit);
+      var targetD = null;
+      for (var di = 0; di < listD.length; di++) {
+        if (listD[di].id === dId) { targetD = listD[di]; break; }
+      }
+      if (!targetD) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần xóa." }, cb);
+      if (myPos !== "lanh_dao" && sTask.role !== "admin" && targetD.createdBy !== sTask.username) {
+        return outputJsonOrJsonp({ status: "error", message: "Chỉ Lãnh đạo hoặc người lập mới được xóa bản ghi này." }, cb);
+      }
+      var nextD = listD.filter(function(x) { return x.id !== dId; });
+      saveUnitTasks(taskUnit, nextD);
+      return outputJsonOrJsonp({ status: "ok", deleted: dId, message: "🗑️ Đã xóa bản ghi." }, cb);
+    }
   }
 
   return HtmlService.createHtmlOutputFromFile("Index")
@@ -5093,157 +6110,165 @@ function doPost(e) {
       if (d.toolId === "vb4336_10abc" || d.toolId === "vb4336_02bg") {
         const postToTool = (msgObj) => {
           try {
-            if (ev.source && typeof ev.source.postMessage === "function") {
-              ev.source.postMessage({ __htnvBridgeReply: true, message: msgObj }, "*");
+            const targetWin = (ev.source && typeof ev.source.postMessage === "function")
+              ? ev.source
+              : (document.getElementById("wsToolIframe") && document.getElementById("wsToolIframe").contentWindow);
+            if (targetWin && typeof targetWin.postMessage === "function") {
+              targetWin.postMessage({ __htnvBridgeReply: true, message: msgObj }, "*");
             }
           } catch (e) {}
         };
-        const getSnapshotIsoDate = () => {
-          const raw = (appMeta && appMeta.snapshotDate) || "";
-          const m = String(raw).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-          if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-          const now = new Date();
-          return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-        };
-        const buildPoints = () => {
-          const map = new Map();
-          for (let i = 0; i < appData.loans.length; i++) {
-            const r = appData.loans[i];
-            const pt = String(r[5] || r[4] || "").trim();
-            if (!pt) continue;
-            if (!map.has(pt)) map.set(pt, { code: pt, name: pt });
-          }
-          return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "vi"));
-        };
-        const buildGroups = (pointCode) => {
-          const map = new Map();
-          for (let i = 0; i < appData.loans.length; i++) {
-            const r = appData.loans[i];
-            const pt = String(r[5] || r[4] || "").trim();
-            if (pointCode && pt !== pointCode) continue;
-            const gCode = String(r[6] || r[7] || "").trim();
-            const gName = String(r[7] || r[6] || "").trim();
-            if (!gCode) continue;
-            if (!map.has(gCode)) {
-              const addrParts = splitAddressPartsForBridge(r[20], r[4]);
-              map.set(gCode, {
-                code: gCode,
-                name: gName && gName !== gCode ? `${gCode} - ${gName}` : gCode,
-                leader: gName,
-                association: String(r[8] || "").trim(),
-                commune: String(r[4] || "").trim(),
-                hamlet: addrParts.thonBan || ""
+        try {
+          const loansList = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
+          const getSnapshotIsoDate = () => {
+            const raw = (appData && appData.meta && appData.meta.snapshotDate) || "";
+            const m = String(raw).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+          };
+          const buildPoints = () => {
+            const map = new Map();
+            for (let i = 0; i < loansList.length; i++) {
+              const r = loansList[i];
+              const pt = String(r[5] || r[4] || "").trim();
+              if (!pt) continue;
+              if (!map.has(pt)) map.set(pt, { code: pt, name: pt });
+            }
+            return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+          };
+          const buildGroups = (pointCode) => {
+            const map = new Map();
+            for (let i = 0; i < loansList.length; i++) {
+              const r = loansList[i];
+              const pt = String(r[5] || r[4] || "").trim();
+              if (pointCode && pt !== pointCode) continue;
+              const gCode = String(r[6] || r[7] || "").trim();
+              const gName = String(r[7] || r[6] || "").trim();
+              if (!gCode) continue;
+              if (!map.has(gCode)) {
+                const addrParts = splitAddressPartsForBridge(r[20], r[4]);
+                map.set(gCode, {
+                  code: gCode,
+                  name: gName && gName !== gCode ? `${gCode} - ${gName}` : gCode,
+                  leader: gName,
+                  association: String(r[8] || "").trim(),
+                  commune: String(r[4] || "").trim(),
+                  hamlet: addrParts.thonBan || ""
+                });
+              }
+            }
+            return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+          };
+          const buildGroupData = (groupCode) => {
+            const byCust = new Map();
+            let meta = { leader: "", association: "", village: "", commune: "" };
+            for (let i = 0; i < loansList.length; i++) {
+              const r = loansList[i];
+              const gCode = String(r[6] || r[7] || "").trim();
+              if (gCode !== groupCode) continue;
+              if (!meta.leader) {
+                const addrParts = splitAddressPartsForBridge(r[20], r[4]);
+                meta = {
+                  leader: String(r[7] || "").trim(),
+                  association: String(r[8] || "").trim(),
+                  village: addrParts.thonBan || "",
+                  commune: String(r[4] || "").trim()
+                };
+              }
+              const makh = String(r[0] || "").trim() || ("KH_" + i);
+              const principal = Number(r[12]) || 0;
+              const overdueAmt = Number(r[14]) || 0;
+              const frozenAmt = Number(r[15]) || 0;
+              const interest = Number(r[16]) || 0;
+              const savings = Number(r[25]) || 0;
+              if (!byCust.has(makh)) {
+                byCust.set(makh, {
+                  makh,
+                  tenkh: String(r[1] || "").trim(),
+                  principal: 0,
+                  interest: 0,
+                  savings: savings,
+                  overdueCount: 0,
+                  overdueAmount: 0,
+                  frozenCount: 0,
+                  frozenAmount: 0,
+                  loans: []
+                });
+              }
+              const c = byCust.get(makh);
+              c.principal += principal;
+              c.interest += interest;
+              if (savings > c.savings) c.savings = savings;
+              if (overdueAmt > 0 || r[17] === "QH") { c.overdueCount += 1; c.overdueAmount += overdueAmt; }
+              if (frozenAmt > 0 || r[17] === "KHOANH") { c.frozenCount += 1; c.frozenAmount += frozenAmt; }
+              c.loans.push({
+                program: String(r[10] || "").trim(),
+                soku: String(r[9] || "").trim(),
+                principal,
+                interest
               });
             }
-          }
-          return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, "vi"));
-        };
-        const buildGroupData = (groupCode) => {
-          const byCust = new Map();
-          let meta = { leader: "", association: "", village: "", commune: "" };
-          for (let i = 0; i < appData.loans.length; i++) {
-            const r = appData.loans[i];
-            const gCode = String(r[6] || r[7] || "").trim();
-            if (gCode !== groupCode) continue;
-            if (!meta.leader) {
-              const addrParts = splitAddressPartsForBridge(r[20], r[4]);
-              meta = {
-                leader: String(r[7] || "").trim(),
-                association: String(r[8] || "").trim(),
-                village: addrParts.thonBan || "",
-                commune: String(r[4] || "").trim()
-              };
-            }
-            const makh = String(r[0] || "").trim() || ("KH_" + i);
-            const principal = Number(r[12]) || 0;
-            const overdueAmt = Number(r[14]) || 0;
-            const frozenAmt = Number(r[15]) || 0;
-            const interest = Number(r[16]) || 0;
-            const savings = Number(r[25]) || 0;
-            if (!byCust.has(makh)) {
-              byCust.set(makh, {
-                makh,
-                tenkh: String(r[1] || "").trim(),
-                principal: 0,
-                interest: 0,
-                savings: savings,
-                overdueCount: 0,
-                overdueAmount: 0,
-                frozenCount: 0,
-                frozenAmount: 0,
-                loans: []
+            const members02 = Array.from(byCust.values()).sort((a, b) => a.tenkh.localeCompare(b.tenkh, "vi"));
+            const members10 = members02.map(m => ({
+              id: m.makh,
+              name: m.tenkh,
+              duNo: m.principal ? m.principal.toLocaleString("vi-VN") : "",
+              duGui: m.savings ? m.savings.toLocaleString("vi-VN") : ""
+            }));
+            return { meta, members02, members10 };
+          };
+
+          const sendGroupPayload = (gCode) => {
+            const gData = buildGroupData(gCode);
+            if (d.toolId === "vb4336_02bg") {
+              postToTool({ type: "rows", members: gData.members02 });
+            } else {
+              postToTool({
+                type: "groupDetails",
+                leader: gData.meta.leader,
+                association: gData.meta.association,
+                village: gData.meta.village,
+                commune: gData.meta.commune,
+                members: gData.members10
               });
             }
-            const c = byCust.get(makh);
-            c.principal += principal;
-            c.interest += interest;
-            if (savings > c.savings) c.savings = savings;
-            if (overdueAmt > 0 || r[17] === "QH") { c.overdueCount += 1; c.overdueAmount += overdueAmt; }
-            if (frozenAmt > 0 || r[17] === "KHOANH") { c.frozenCount += 1; c.frozenAmount += frozenAmt; }
-            c.loans.push({
-              program: String(r[10] || "").trim(),
-              soku: String(r[9] || "").trim(),
-              principal,
-              interest
-            });
-          }
-          const members02 = Array.from(byCust.values()).sort((a, b) => a.tenkh.localeCompare(b.tenkh, "vi"));
-          const members10 = members02.map(m => ({
-            id: m.makh,
-            name: m.tenkh,
-            duNo: m.principal ? m.principal.toLocaleString("vi-VN") : "",
-            duGui: m.savings ? m.savings.toLocaleString("vi-VN") : ""
-          }));
-          return { meta, members02, members10 };
-        };
+          };
 
-        const sendGroupPayload = (gCode) => {
-          const gData = buildGroupData(gCode);
-          if (d.toolId === "vb4336_02bg") {
-            postToTool({ type: "rows", members: gData.members02 });
-          } else {
-            postToTool({
-              type: "groupDetails",
-              leader: gData.meta.leader,
-              association: gData.meta.association,
-              village: gData.meta.village,
-              commune: gData.meta.commune,
-              members: gData.members10
-            });
+          if (reqType === "init") {
+            const uCode = activeUnitCode || "006310";
+            const uName = getUnitDisplayLabel(uCode);
+            const pts = buildPoints();
+            const firstPt = pts[0] ? pts[0].code : "";
+            const grps = buildGroups(firstPt);
+            postToTool({ type: "units", items: [{ code: uCode, name: uName }], selectedCode: uCode, latestDate: getSnapshotIsoDate() });
+            postToTool({ type: "points", items: pts });
+            postToTool({ type: "groups", items: grps });
+            if (grps[0]) sendGroupPayload(grps[0].code);
+            postToTool({ type: "status", text: `✅ Đã kết nối dữ liệu HTNV Online (${uName} · ${pts.length} điểm GD · ${loansList.length.toLocaleString("vi-VN")} món vay)` });
+            return;
           }
-        };
-
-        if (reqType === "init") {
-          const uCode = activeUnitCode || "006310";
-          const uName = getUnitDisplayLabel(uCode);
-          const pts = buildPoints();
-          const firstPt = pts[0] ? pts[0].code : "";
-          const grps = buildGroups(firstPt);
-          postToTool({ type: "units", items: [{ code: uCode, name: uName }], selectedCode: uCode, latestDate: getSnapshotIsoDate() });
-          postToTool({ type: "points", items: pts });
-          postToTool({ type: "groups", items: grps });
-          if (grps[0]) sendGroupPayload(grps[0].code);
-          postToTool({ type: "status", text: `✅ Đã kết nối dữ liệu HTNV Online (${uName} · ${pts.length} điểm GD · ${appData.loans.length.toLocaleString("vi-VN")} món vay)` });
-          return;
-        }
-        if (reqType === "loadPoints") {
-          const pts = buildPoints();
-          const firstPt = pts[0] ? pts[0].code : "";
-          const grps = buildGroups(firstPt);
-          postToTool({ type: "points", items: pts });
-          postToTool({ type: "groups", items: grps });
-          if (grps[0]) sendGroupPayload(grps[0].code);
-          return;
-        }
-        if (reqType === "loadGroups") {
-          const grps = buildGroups(payload.pointCode || "");
-          postToTool({ type: "groups", items: grps });
-          if (grps[0]) sendGroupPayload(grps[0].code);
-          return;
-        }
-        if (reqType === "loadMembers" || reqType === "loadRows") {
-          if (payload.groupCode) sendGroupPayload(payload.groupCode);
-          return;
+          if (reqType === "loadPoints") {
+            const pts = buildPoints();
+            const firstPt = pts[0] ? pts[0].code : "";
+            const grps = buildGroups(firstPt);
+            postToTool({ type: "points", items: pts });
+            postToTool({ type: "groups", items: grps });
+            if (grps[0]) sendGroupPayload(grps[0].code);
+            return;
+          }
+          if (reqType === "loadGroups") {
+            const grps = buildGroups(payload.pointCode || "");
+            postToTool({ type: "groups", items: grps });
+            if (grps[0]) sendGroupPayload(grps[0].code);
+            return;
+          }
+          if (reqType === "loadMembers" || reqType === "loadRows") {
+            if (payload.groupCode) sendGroupPayload(payload.groupCode);
+            return;
+          }
+        } catch (vbErr) {
+          postToTool({ type: "error", text: "Lỗi nạp dữ liệu HTNV Online: " + (vbErr && vbErr.message ? vbErr.message : String(vbErr)) });
         }
       }
 
