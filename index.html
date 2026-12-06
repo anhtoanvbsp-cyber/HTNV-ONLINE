@@ -921,6 +921,10 @@
                 class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 text-xs font-bold cursor-pointer transition">
                 🎯 Biểu 2: Kế hoạch thực hiện
               </button>
+              <button type="button" onclick="switchReportCatalog('bieu_3_ttuq')" data-report-item="bieu_3_ttuq"
+                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-700 text-xs font-bold cursor-pointer transition">
+                📝 Biểu 3: Món vay chưa có Người uỷ quyền
+              </button>
             </div>
           </div>
 
@@ -1084,6 +1088,74 @@
               </div>
             </div>
           </div>
+
+          <!-- BIỂU 3: BÁO CÁO & SAO KÊ MÓN VAY CHƯA CÓ NGƯỜI UỶ QUYỀN (TTUQ) -->
+          <div id="reportTtuqPanel" class="hidden space-y-3">
+            <div class="bg-white/95 rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10.5px] font-extrabold mb-1">📝 MỤC BÁO CÁO · BIỂU SỐ 3</div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">3. Sao kê Món vay chưa có Người uỷ quyền (TTUQ)</h3>
+                  <p class="text-[11px] text-slate-600 mt-0.5">
+                    Báo cáo <strong>Tổng hợp toàn Chi nhánh</strong> (so sánh mốc 10/11/2026 · 30/11/2026 · số liệu hiện tại) và <strong>Sao kê chi tiết từng Phòng Giao dịch</strong> theo Xã → Điểm GD → Tổ TK&amp;VV.
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="printReportTtuqBranchSummary()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In BC Tổng hợp CN</button>
+                  <button type="button" onclick="printReportTtuqDetail()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In Sao kê Chi tiết PGD</button>
+                  <button type="button" onclick="exportReportTtuqCsv()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">📥 Xuất Excel (CSV)</button>
+                  <button type="button" onclick="loadReportTtuqData(true)" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer">🔄 Đồng bộ</button>
+                </div>
+              </div>
+
+              <!-- 4 Thẻ KPI PGD hiện tại -->
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+                  <div class="text-[10px] font-bold text-slate-600 uppercase">KH có dư nợ (PGD hiện tại)</div>
+                  <div id="ttuqKpiTotalCust" class="text-lg font-extrabold text-slate-900">0</div>
+                </div>
+                <div class="rounded-xl bg-rose-50 border border-rose-300 p-2.5">
+                  <div class="text-[10px] font-bold text-rose-800 uppercase">⚠️ KH chưa có TTUQ</div>
+                  <div id="ttuqKpiMissingCust" class="text-lg font-extrabold text-rose-700">0</div>
+                </div>
+                <div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5">
+                  <div class="text-[10px] font-bold text-amber-900 uppercase">📄 Số món vay chưa TTUQ</div>
+                  <div id="ttuqKpiMissingLoans" class="text-lg font-extrabold text-amber-950">0</div>
+                </div>
+                <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5">
+                  <div class="text-[10px] font-bold text-emerald-800 uppercase">💰 Dư nợ chưa có TTUQ</div>
+                  <div id="ttuqKpiMissingDebt" class="text-lg font-extrabold text-emerald-900">0 đ</div>
+                </div>
+              </div>
+
+              <!-- Chuyển chế độ xem + Bộ lọc chi tiết PGD -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="switchReportTtuqView('branch')" data-ttuq-view="branch" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">🌐 Tổng hợp Toàn Chi nhánh</button>
+                  <button type="button" onclick="switchReportTtuqView('pgd_summary')" data-ttuq-view="pgd_summary" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Tổng hợp PGD (Xã / Tổ)</button>
+                  <button type="button" onclick="switchReportTtuqView('detail')" data-ttuq-view="detail" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📋 Sao kê Chi tiết món vay</button>
+                </div>
+                <div id="ttuqFilterBar" class="hidden flex flex-wrap items-center gap-1.5">
+                  <select id="ttuqFilterXa" onchange="onTtuqXaChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
+                    <option value="">-- Tất cả Xã --</option>
+                  </select>
+                  <select id="ttuqFilterDgd" onchange="onTtuqDgdChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
+                    <option value="">-- Tất cả Điểm GD --</option>
+                  </select>
+                  <select id="ttuqFilterGroup" onchange="renderReportTtuq()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white max-w-[190px]">
+                    <option value="">-- Tất cả Tổ TK&amp;VV --</option>
+                  </select>
+                  <select id="ttuqFilterProg" onchange="renderReportTtuq()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white max-w-[160px]">
+                    <option value="">-- Tất cả CT --</option>
+                  </select>
+                  <input id="ttuqSearch" type="search" oninput="renderReportTtuq()" placeholder="🔍 Tên KH, CCCD, mã MV, tổ..."
+                    class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs bg-white w-44" />
+                </div>
+              </div>
+            </div>
+
+            <div id="reportTtuqBody" class="space-y-3"></div>
+          </div>
         </div>
       </section>
 
@@ -1226,27 +1298,24 @@
 
     </main>
 
-    <!-- MOBILE BOTTOM NAVIGATION BAR (Đủ tất cả mục, vuốt ngang mượt trên màn nhỏ) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-emerald-200 shadow-lg flex items-center justify-start sm:justify-around gap-0.5 overflow-x-auto py-1.5 px-1.5 app-safe-bottom" style="-webkit-overflow-scrolling:touch;scrollbar-width:none;">
-      <button onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex-shrink-0 min-w-[54px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer mobile-nav-active">
+    <!-- MOBILE BOTTOM NAVIGATION BAR (Gọn đẹp 5 mục chính + Quản trị; Tiện ích chỉ hiển thị trên Laptop/Web) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-emerald-200 shadow-lg flex items-center justify-around py-1.5 px-1 app-safe-bottom">
+      <button onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer mobile-nav-active">
         <span class="text-base leading-none">🔍</span><span class="whitespace-nowrap">Tra cứu</span>
       </button>
-      <button onclick="switchTab('summary')" data-tab="summary" class="mobile-tab flex-shrink-0 min-w-[54px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+      <button onclick="switchTab('summary')" data-tab="summary" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">📊</span><span class="whitespace-nowrap">Dư nợ</span>
       </button>
-      <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+      <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">⚠️</span><span class="whitespace-nowrap">Quá hạn</span>
       </button>
-      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">📋</span><span class="whitespace-nowrap">Báo cáo</span>
       </button>
-      <button onclick="switchTab('chat')" data-tab="chat" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+      <button onclick="switchTab('chat')" data-tab="chat" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">💬</span><span class="whitespace-nowrap">Tin nhắn</span>
       </button>
-      <button onclick="switchTab('tools')" data-tab="tools" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">🧰</span><span class="whitespace-nowrap">Tiện ích</span>
-      </button>
-      <button id="navMobileAdmin" onclick="switchTab('admin')" data-tab="admin" class="mobile-tab hidden flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+      <button id="navMobileAdmin" onclick="switchTab('admin')" data-tab="admin" class="mobile-tab hidden flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">⚙️</span><span class="whitespace-nowrap">Quản trị</span>
       </button>
     </nav>
@@ -2294,10 +2363,14 @@
         if (typeof buildReport4336GroupsFromLoans === "function") {
           const rHub = document.getElementById("reportsHubPanel");
           const rPanel = document.getElementById("report4336Panel");
+          const ttuqPanel = document.getElementById("reportTtuqPanel");
           if (rHub && !rHub.classList.contains("hidden") && rPanel && !rPanel.classList.contains("hidden")) {
             loadReport4336Data(true);
           } else if (typeof report4336State !== "undefined") {
             report4336State.groups = buildReport4336GroupsFromLoans();
+          }
+          if (rHub && !rHub.classList.contains("hidden") && ttuqPanel && !ttuqPanel.classList.contains("hidden") && typeof loadReportTtuqData === "function") {
+            loadReportTtuqData(false);
           }
         }
       } catch (eR4336) {}
@@ -4108,12 +4181,16 @@
       });
       const p1 = document.getElementById("report4336Panel");
       const p2 = document.getElementById("reportPlanPanel");
+      const p3 = document.getElementById("reportTtuqPanel");
       if (p1) p1.classList.toggle("hidden", activeReportCatalog !== "bieu_1_4336");
       if (p2) p2.classList.toggle("hidden", activeReportCatalog !== "bieu_2_kehoach");
+      if (p3) p3.classList.toggle("hidden", activeReportCatalog !== "bieu_3_ttuq");
       if (activeReportCatalog === "bieu_1_4336") {
         loadReport4336Data();
       } else if (activeReportCatalog === "bieu_2_kehoach") {
         renderPlanTab();
+      } else if (activeReportCatalog === "bieu_3_ttuq") {
+        loadReportTtuqData(false);
       }
     }
 
@@ -6233,6 +6310,636 @@
           <td style="width:33%"><b>GIÁM ĐỐC</b><br><i>(Ký, ghi rõ họ tên, đóng dấu)</i></td>
         </tr></table>`;
       openReportPrintOverlay(`BC Phụ VB 4336 · Danh sách Tổ trưởng Sáp nhập (${rows.length} tổ)`, html);
+    }
+
+    // ==================== BIỂU 3: BÁO CÁO & SAO KÊ MÓN VAY CHƯA CÓ NGƯỜI UỶ QUYỀN (TTUQ) ====================
+    const TTUQ_BRANCH_BASELINES = [
+      { stt: 1, unitCode: "006303", name: "PGD Mường Lay", base1011: 1041, prev3011: 340, defaultCur: 194 },
+      { stt: 2, unitCode: "006306", name: "PGD Mường Chà", base1011: 5664, prev3011: 1853, defaultCur: 1814 },
+      { stt: 3, unitCode: "006305", name: "PGD Tuần Giáo", base1011: 5641, prev3011: 4060, defaultCur: 3808 },
+      { stt: 4, unitCode: "006307", name: "PGD Tủa Chùa", base1011: 5048, prev3011: 2501, defaultCur: 1316 },
+      { stt: 5, unitCode: "006309", name: "PGD Mường Ảng", base1011: 4057, prev3011: 3027, defaultCur: 2797 },
+      { stt: 6, unitCode: "006301", name: "Hội sở CN Điện Biên", base1011: 2050, prev3011: 1168, defaultCur: 1063 },
+      { stt: 7, unitCode: "006310", name: "PGD Điện Biên Đông", base1011: 3485, prev3011: 2030, defaultCur: 1964 },
+      { stt: 8, unitCode: "006304", name: "PGD Mường Thanh", base1011: 7139, prev3011: 3259, defaultCur: 2310 },
+      { stt: 9, unitCode: "006311", name: "PGD Nậm Pồ", base1011: 4643, prev3011: 2481, defaultCur: 1556 },
+      { stt: 10, unitCode: "006308", name: "PGD Mường Nhé", base1011: 4630, prev3011: 1890, defaultCur: 1890 }
+    ];
+
+    let reportTtuqState = {
+      viewMode: "branch", // branch | pgd_summary | detail
+      cloudUnits: {},
+      cloudLoaded: false,
+      detailLimit: 120
+    };
+
+    function getTtuqActivePgdData() {
+      const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
+      const areaTokens = typeof getMyAssignedAreaList === "function" ? getMyAssignedAreaList() : [];
+      const activeCustAll = new Set();
+      const missingCustAll = new Set();
+      const missingLoans = [];
+      let missingDebt = 0;
+
+      for (let i = 0; i < loans.length; i++) {
+        const r = loans[i];
+        const bal = Number(r[12]) || 0;
+        if (bal <= 0) continue;
+        const xa = String(r[4] || "Chưa rõ Xã").trim();
+        const dgd = String(r[5] || xa || "Chưa rõ Điểm GD").trim();
+        if (areaTokens.length > 0) {
+          const hay = normVn(`${xa} ${dgd}`);
+          if (!areaTokens.some(t => hay.includes(t))) continue;
+        }
+        const makh = String(r[0] || "").trim();
+        if (makh) activeCustAll.add(makh);
+        const ntk = String(r[24] || "").trim();
+        if (!ntk) {
+          if (makh) missingCustAll.add(makh);
+          missingDebt += bal;
+          missingLoans.push({
+            idx: i,
+            makh,
+            tenkh: String(r[1] || "").trim(),
+            cccd: String(r[2] || "").trim(),
+            sdt: String(r[3] || "").trim(),
+            xa,
+            dgd,
+            mato: String(r[6] || "").trim(),
+            tentt: String(r[7] || "").trim(),
+            hdt: String(r[8] || "").trim(),
+            soku: String(r[9] || "").trim(),
+            prog: String(r[10] || "").trim(),
+            bal,
+            duNoQH: Number(r[14]) || 0,
+            laiTon: Number(r[16]) || 0,
+            ngayVay: String(r[18] || "").trim(),
+            ngayDenHan: String(r[19] || "").trim()
+          });
+        }
+      }
+      return {
+        totalActiveCust: activeCustAll.size,
+        missingCustCount: missingCustAll.size,
+        missingLoanCount: missingLoans.length,
+        missingDebt,
+        missingLoans
+      };
+    }
+
+    function getTtuqBranchRows() {
+      const curUnit = activeUnitCode || "006310";
+      const pgdLive = getTtuqActivePgdData();
+      const areaTokens = typeof getMyAssignedAreaList === "function" ? getMyAssignedAreaList() : [];
+      const canUsePgdLive = areaTokens.length === 0 && appData && Array.isArray(appData.loans) && appData.loans.length > 0;
+      let latestDateStr = (appData && appData.meta && appData.meta.snapshotDate) ? appData.meta.snapshotDate : "04/12/2026";
+
+      const rows = TTUQ_BRANCH_BASELINES.map(b => {
+        const cloud = reportTtuqState.cloudUnits[b.unitCode];
+        let curMissing = b.defaultCur;
+        let curLoans = 0;
+        let curDebt = 0;
+        let isLive = false;
+        if (cloud && cloud.hasLiveTtuq) {
+          curMissing = Number(cloud.missingCust) || 0;
+          curLoans = Number(cloud.missingLoans) || 0;
+          curDebt = Number(cloud.missingDebt) || 0;
+          if (cloud.snapshotDate) latestDateStr = cloud.snapshotDate;
+          isLive = true;
+        }
+        if (canUsePgdLive && b.unitCode === curUnit) {
+          curMissing = pgdLive.missingCustCount;
+          curLoans = pgdLive.missingLoanCount;
+          curDebt = pgdLive.missingDebt;
+          isLive = true;
+        }
+        const done3011 = Math.max(0, b.base1011 - b.prev3011);
+        const pct3011 = b.base1011 > 0 ? (done3011 * 100 / b.base1011) : 0;
+        const doneCur = Math.max(0, b.base1011 - curMissing);
+        const pctCur = b.base1011 > 0 ? (doneCur * 100 / b.base1011) : 0;
+        return {
+          stt: b.stt,
+          unitCode: b.unitCode,
+          name: b.name,
+          base1011: b.base1011,
+          prev3011: b.prev3011,
+          done3011,
+          pct3011,
+          curMissing,
+          doneCur,
+          pctCur,
+          curLoans,
+          curDebt,
+          isLive,
+          isCurrentUnit: b.unitCode === curUnit
+        };
+      });
+
+      const totals = rows.reduce((acc, r) => {
+        acc.base1011 += r.base1011;
+        acc.prev3011 += r.prev3011;
+        acc.curMissing += r.curMissing;
+        return acc;
+      }, { base1011: 0, prev3011: 0, curMissing: 0 });
+      totals.done3011 = Math.max(0, totals.base1011 - totals.prev3011);
+      totals.pct3011 = totals.base1011 > 0 ? (totals.done3011 * 100 / totals.base1011) : 0;
+      totals.doneCur = Math.max(0, totals.base1011 - totals.curMissing);
+      totals.pctCur = totals.base1011 > 0 ? (totals.doneCur * 100 / totals.base1011) : 0;
+
+      return { rows, totals, latestDateStr };
+    }
+
+    function switchReportTtuqView(view) {
+      reportTtuqState.viewMode = view || "branch";
+      reportTtuqState.detailLimit = 120;
+      document.querySelectorAll(".ttuq-view-btn").forEach(btn => {
+        const active = btn.dataset.ttuqView === reportTtuqState.viewMode;
+        btn.classList.toggle("bg-amber-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("font-extrabold", active);
+        btn.classList.toggle("bg-slate-100", !active);
+        btn.classList.toggle("text-slate-700", !active);
+        btn.classList.toggle("font-bold", !active);
+      });
+      const fBar = document.getElementById("ttuqFilterBar");
+      if (fBar) fBar.classList.toggle("hidden", reportTtuqState.viewMode === "branch");
+      renderReportTtuq();
+    }
+
+    function populateReportTtuqFilters() {
+      const { missingLoans } = getTtuqActivePgdData();
+      const xaSel = document.getElementById("ttuqFilterXa");
+      const dgdSel = document.getElementById("ttuqFilterDgd");
+      const grpSel = document.getElementById("ttuqFilterGroup");
+      const progSel = document.getElementById("ttuqFilterProg");
+      if (!xaSel || !dgdSel || !grpSel || !progSel) return;
+
+      const prevXa = xaSel.value, prevDgd = dgdSel.value, prevGrp = grpSel.value, prevProg = progSel.value;
+      const xas = Array.from(new Set(missingLoans.map(x => x.xa))).sort((a, b) => a.localeCompare(b, "vi"));
+      xaSel.innerHTML = `<option value="">-- Tất cả Xã (${xas.length}) --</option>` + xas.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+      if (xas.includes(prevXa)) xaSel.value = prevXa;
+
+      const curXa = xaSel.value;
+      const dgds = Array.from(new Set(missingLoans.filter(x => !curXa || x.xa === curXa).map(x => x.dgd))).sort((a, b) => a.localeCompare(b, "vi"));
+      dgdSel.innerHTML = `<option value="">-- Tất cả Điểm GD (${dgds.length}) --</option>` + dgds.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+      if (dgds.includes(prevDgd)) dgdSel.value = prevDgd;
+
+      const curDgd = dgdSel.value;
+      const grpMap = new Map();
+      missingLoans.filter(x => (!curXa || x.xa === curXa) && (!curDgd || x.dgd === curDgd)).forEach(x => {
+        const k = x.mato || x.tentt || "Vay trực tiếp";
+        if (!grpMap.has(k)) grpMap.set(k, x.tentt ? `${x.tentt} (${x.mato || "TT"})` : k);
+      });
+      const grps = Array.from(grpMap.entries()).sort((a, b) => a[1].localeCompare(b[1], "vi"));
+      grpSel.innerHTML = `<option value="">-- Tất cả Tổ (${grps.length}) --</option>` + grps.map(([k, lbl]) => `<option value="${escapeHtml(k)}">${escapeHtml(lbl)}</option>`).join("");
+      if (grpMap.has(prevGrp)) grpSel.value = prevGrp;
+
+      const progs = Array.from(new Set(missingLoans.map(x => x.prog).filter(Boolean))).sort((a, b) => a.localeCompare(b, "vi"));
+      progSel.innerHTML = `<option value="">-- Tất cả CT (${progs.length}) --</option>` + progs.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+      if (progs.includes(prevProg)) progSel.value = prevProg;
+    }
+
+    function onTtuqXaChange() { populateReportTtuqFilters(); renderReportTtuq(); }
+    function onTtuqDgdChange() { populateReportTtuqFilters(); renderReportTtuq(); }
+
+    function getFilteredTtuqLoans() {
+      const { missingLoans } = getTtuqActivePgdData();
+      const fXa = document.getElementById("ttuqFilterXa")?.value || "";
+      const fDgd = document.getElementById("ttuqFilterDgd")?.value || "";
+      const fGrp = document.getElementById("ttuqFilterGroup")?.value || "";
+      const fProg = document.getElementById("ttuqFilterProg")?.value || "";
+      const q = normVn((document.getElementById("ttuqSearch")?.value || "").trim());
+
+      return missingLoans.filter(x => {
+        if (fXa && x.xa !== fXa) return false;
+        if (fDgd && x.dgd !== fDgd) return false;
+        if (fGrp && (x.mato || x.tentt || "Vay trực tiếp") !== fGrp) return false;
+        if (fProg && x.prog !== fProg) return false;
+        if (q) {
+          const hay = normVn(`${x.makh} ${x.tenkh} ${x.cccd} ${x.sdt} ${x.soku} ${x.mato} ${x.tentt} ${x.xa} ${x.dgd} ${x.prog}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    async function loadReportTtuqData(force) {
+      populateReportTtuqFilters();
+      renderReportTtuq();
+      if (!force && reportTtuqState.cloudLoaded) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), { api: "report_ttuq_all_units", tk: sessionState.token }, 12000);
+        if (res && res.status === "ok" && Array.isArray(res.units)) {
+          const map = {};
+          res.units.forEach(u => { if (u && u.unitCode) map[u.unitCode] = u; });
+          reportTtuqState.cloudUnits = map;
+          reportTtuqState.cloudLoaded = true;
+          renderReportTtuq();
+        }
+      } catch (e) {}
+    }
+
+    function renderReportTtuq() {
+      const pgd = getTtuqActivePgdData();
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT("ttuqKpiTotalCust", pgd.totalActiveCust.toLocaleString("vi-VN"));
+      setT("ttuqKpiMissingCust", pgd.missingCustCount.toLocaleString("vi-VN"));
+      setT("ttuqKpiMissingLoans", pgd.missingLoanCount.toLocaleString("vi-VN"));
+      setT("ttuqKpiMissingDebt", fmtMoney(pgd.missingDebt));
+
+      const box = document.getElementById("reportTtuqBody");
+      if (!box) return;
+
+      if (reportTtuqState.viewMode === "branch") {
+        const { rows, totals, latestDateStr } = getTtuqBranchRows();
+        box.innerHTML = `
+          <div class="bg-white/95 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-amber-700 text-white flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs sm:text-sm font-extrabold uppercase">BÁO CÁO KẾT QUẢ RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h4>
+                <div class="text-[10.5px] text-amber-100">ĐVT: Khách hàng, %, triệu đồng · Số liệu cập nhật đến ngày <strong>${escapeHtml(latestDateStr)}</strong></div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">Hoàn thành toàn CN: ${totals.pctCur.toFixed(1)}%</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-amber-50 text-amber-950 font-extrabold text-center">
+                    <th rowspan="2" class="px-2 py-2 border border-slate-300 w-9">TT</th>
+                    <th rowspan="2" class="px-2.5 py-2 border border-slate-300 text-left min-w-[155px]">Đơn vị</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-slate-100">Số liệu ngày:<br/>10/11/2026</th>
+                    <th colspan="3" class="px-2 py-1.5 border border-slate-300 bg-sky-50">Số liệu ngày: 30/11/2026</th>
+                    <th colspan="3" class="px-2 py-1.5 border border-slate-300 bg-emerald-50">Số liệu ngày: ${escapeHtml(latestDateStr)}</th>
+                  </tr>
+                  <tr class="bg-slate-50 text-slate-800 font-bold text-center text-[10.5px]">
+                    <th class="px-2 py-1.5 border border-slate-300">Số KH chưa có TTUQ</th>
+                    <th class="px-2 py-1.5 border border-slate-300">Số KH còn phải BS TTUQ</th>
+                    <th class="px-2 py-1.5 border border-slate-300">Số KH đã ĐK BS TTUQ</th>
+                    <th class="px-2 py-1.5 border border-slate-300">Tỷ lệ hoàn thành</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Số KH còn phải BS TTUQ</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Số KH đã ĐK BS TTUQ</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Tỷ lệ hoàn thành</th>
+                  </tr>
+                  <tr class="bg-white text-[10px] italic text-slate-500 text-center">
+                    <td class="border border-slate-300 py-0.5">1</td>
+                    <td class="border border-slate-300 py-0.5">2</td>
+                    <td class="border border-slate-300 py-0.5">3</td>
+                    <td class="border border-slate-300 py-0.5">4</td>
+                    <td class="border border-slate-300 py-0.5">5=3-4</td>
+                    <td class="border border-slate-300 py-0.5">6=5/3</td>
+                    <td class="border border-slate-300 py-0.5">7</td>
+                    <td class="border border-slate-300 py-0.5">8=3-7</td>
+                    <td class="border border-slate-300 py-0.5">9=8/3</td>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map(r => `
+                    <tr class="${r.isCurrentUnit ? 'bg-amber-50/80 font-semibold' : 'hover:bg-slate-50'}">
+                      <td class="px-2 py-1.5 border border-slate-300 text-center">${r.stt}</td>
+                      <td class="px-2.5 py-1.5 border border-slate-300 font-bold text-slate-900">
+                        ${escapeHtml(r.name)}
+                        ${r.isCurrentUnit ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9.5px] font-extrabold">Đang xem</span>` : ""}
+                      </td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right">${r.base1011.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right">${r.prev3011.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right">${r.done3011.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right font-semibold">${r.pct3011.toFixed(1)}%</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right font-extrabold text-rose-700">${r.curMissing.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right font-bold text-emerald-800">${r.doneCur.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right font-extrabold ${r.pctCur >= 60 ? 'text-emerald-700 bg-emerald-50' : (r.pctCur < 40 ? 'text-rose-700 bg-rose-50' : 'text-amber-800')}">${r.pctCur.toFixed(1)}%</td>
+                    </tr>`).join("")}
+                  <tr class="bg-emerald-100/80 font-extrabold text-emerald-950">
+                    <td colspan="2" class="px-2.5 py-2 border border-slate-300 text-center">Tổng cộng</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right">${totals.base1011.toLocaleString("vi-VN")}</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right">${totals.prev3011.toLocaleString("vi-VN")}</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right">${totals.done3011.toLocaleString("vi-VN")}</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right">${totals.pct3011.toFixed(1)}%</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right text-rose-800">${totals.curMissing.toLocaleString("vi-VN")}</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right text-emerald-900">${totals.doneCur.toLocaleString("vi-VN")}</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right">${totals.pctCur.toFixed(1)}%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const filtered = getFilteredTtuqLoans();
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+
+      if (reportTtuqState.viewMode === "pgd_summary") {
+        const byPoint = new Map();
+        const byGroup = new Map();
+        filtered.forEach(x => {
+          const pk = `${x.xa}|||${x.dgd}`;
+          if (!byPoint.has(pk)) byPoint.set(pk, { xa: x.xa, dgd: x.dgd, custs: new Set(), groups: new Set(), loans: 0, debt: 0 });
+          const pr = byPoint.get(pk);
+          if (x.makh) pr.custs.add(x.makh);
+          if (x.mato || x.tentt) pr.groups.add(x.mato || x.tentt);
+          pr.loans++;
+          pr.debt += x.bal;
+
+          const gk = `${x.xa}|||${x.dgd}|||${x.mato || x.tentt || "TT"}`;
+          if (!byGroup.has(gk)) byGroup.set(gk, { xa: x.xa, dgd: x.dgd, mato: x.mato || "TT", tentt: x.tentt || "Vay trực tiếp", hdt: x.hdt, custs: new Set(), loans: 0, debt: 0 });
+          const gr = byGroup.get(gk);
+          if (x.makh) gr.custs.add(x.makh);
+          gr.loans++;
+          gr.debt += x.bal;
+        });
+
+        const pRows = Array.from(byPoint.values()).sort((a, b) => b.custs.size - a.custs.size || a.xa.localeCompare(b.xa, "vi"));
+        const gRows = Array.from(byGroup.values()).sort((a, b) => b.custs.size - a.custs.size || a.xa.localeCompare(b.xa, "vi"));
+
+        box.innerHTML = `
+          <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex items-center justify-between text-xs">
+              <h4 class="font-extrabold">📊 Tổng hợp KH / Món vay chưa có Người uỷ quyền theo Xã → Điểm GD — ${escapeHtml(unitLbl)}</h4>
+              <span class="font-bold">${pRows.length} Điểm GD</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-emerald-50 text-emerald-950 font-extrabold">
+                    <th class="px-2 py-2 border border-emerald-200 text-center w-9">STT</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Xã / Phường</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Điểm Giao dịch</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-center">Số Tổ</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-right text-rose-700">Số KH chưa TTUQ</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-right">Số món vay</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-right">Dư nợ chưa TTUQ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${pRows.length === 0
+                    ? `<tr><td colspan="7" class="p-4 text-center text-slate-400">Không có món vay nào thiếu Người uỷ quyền trong bộ lọc này.</td></tr>`
+                    : pRows.map((p, i) => `
+                      <tr class="hover:bg-emerald-50/40">
+                        <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 font-bold">${escapeHtml(p.xa)}</td>
+                        <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(p.dgd)}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-center">${p.groups.size}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-rose-700">${p.custs.size.toLocaleString("vi-VN")}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">${p.loans.toLocaleString("vi-VN")}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-semibold">${fmtMoney(p.debt)}</td>
+                      </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white/95 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-amber-600 text-white flex items-center justify-between text-xs">
+              <h4 class="font-extrabold">👥 Chi tiết theo Tổ TK&amp;VV (sắp xếp theo số KH thiếu TTUQ giảm dần)</h4>
+              <span class="font-bold">${gRows.length} Tổ</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-amber-50 text-amber-950 font-extrabold">
+                    <th class="px-2 py-1.5 border border-amber-200 text-center w-9">STT</th>
+                    <th class="px-2 py-1.5 border border-amber-200 text-left">Xã / Điểm GD</th>
+                    <th class="px-2 py-1.5 border border-amber-200 text-left">Tổ trưởng (Mã tổ)</th>
+                    <th class="px-2 py-1.5 border border-amber-200 text-left">Hội đoàn thể</th>
+                    <th class="px-2 py-1.5 border border-amber-200 text-right text-rose-700">KH chưa TTUQ</th>
+                    <th class="px-2 py-1.5 border border-amber-200 text-right">Số món vay</th>
+                    <th class="px-2 py-1.5 border border-amber-200 text-right">Dư nợ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${gRows.map((g, i) => `
+                    <tr class="hover:bg-amber-50/40">
+                      <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
+                      <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold">${escapeHtml(g.xa)}</div><div class="text-[10px] text-slate-500">${escapeHtml(g.dgd)}</div></td>
+                      <td class="px-2 py-1.5 border border-slate-200 font-bold text-emerald-950">${escapeHtml(g.tentt)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(g.mato)})</span></td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-slate-600">${escapeHtml(g.hdt)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-rose-700">${g.custs.size.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">${g.loans.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-right">${fmtMoney(g.debt)}</td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // Chế độ xem: Sao kê chi tiết từng món vay chưa có Người uỷ quyền
+      const uniqCusts = new Set(filtered.map(x => x.makh).filter(Boolean)).size;
+      const totDebt = filtered.reduce((s, x) => s + x.bal, 0);
+      const shown = filtered.slice(0, reportTtuqState.detailLimit);
+
+      box.innerHTML = `
+        <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <h4 class="font-extrabold">📋 Sao kê chi tiết Món vay chưa có Người uỷ quyền — ${escapeHtml(unitLbl)}</h4>
+              <div class="text-[10.5px] text-emerald-100">Tìm thấy <strong>${uniqCusts.toLocaleString("vi-VN")} khách hàng</strong> · <strong>${filtered.length.toLocaleString("vi-VN")} món vay</strong> · Tổng dư nợ: <strong>${fmtMoney(totDebt)}</strong></div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-white/15 font-bold">Đang hiện ${shown.length}/${filtered.length}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="bg-emerald-50 text-emerald-950 font-extrabold">
+                  <th class="px-2 py-2 border border-emerald-200 text-center w-9">STT</th>
+                  <th class="px-2 py-2 border border-emerald-200 text-left">Khách hàng / CCCD / SĐT</th>
+                  <th class="px-2 py-2 border border-emerald-200 text-left">Xã / Điểm GD / Tổ TK&amp;VV</th>
+                  <th class="px-2 py-2 border border-emerald-200 text-left">Mã món vay / Chương trình</th>
+                  <th class="px-2 py-2 border border-emerald-200 text-right">Dư nợ</th>
+                  <th class="px-2 py-2 border border-emerald-200 text-center">Ngày vay / Đến hạn</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${shown.length === 0
+                  ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">Không có món vay nào chưa có Người uỷ quyền khớp bộ lọc hiện tại.</td></tr>`
+                  : shown.map((x, i) => `
+                    <tr onclick="openCustomerDetail('loan', ${x.idx})" class="hover:bg-amber-50/60 cursor-pointer">
+                      <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
+                      <td class="px-2 py-1.5 border border-slate-200">
+                        <div class="font-extrabold text-emerald-950">${escapeHtml(x.tenkh)} <span class="font-mono font-normal text-[10px] text-slate-500">(${escapeHtml(x.makh)})</span></div>
+                        <div class="text-[10px] text-slate-600">${x.cccd ? `CCCD: <span class="font-mono">${escapeHtml(x.cccd)}</span>` : ""}${x.sdt ? ` · 📞 ${escapeHtml(x.sdt)}` : ""}</div>
+                      </td>
+                      <td class="px-2 py-1.5 border border-slate-200">
+                        <div class="font-bold text-slate-800">${escapeHtml(x.xa)} · <span class="font-normal text-slate-600">${escapeHtml(x.dgd)}</span></div>
+                        <div class="text-[10px] text-sky-800 font-semibold">${x.tentt ? `Tổ: ${escapeHtml(x.tentt)} (${escapeHtml(x.mato)})` : "Vay trực tiếp"}</div>
+                      </td>
+                      <td class="px-2 py-1.5 border border-slate-200">
+                        <div class="font-mono font-bold text-slate-800">${escapeHtml(x.soku)}</div>
+                        <div class="text-[10px] text-emerald-800 font-semibold">${escapeHtml(x.prog)}</div>
+                      </td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold ${x.duNoQH > 0 ? 'text-rose-700' : 'text-emerald-900'}">${fmtMoney(x.bal)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-center text-[10.5px]">
+                        <div>${escapeHtml(x.ngayVay)}</div>
+                        <div class="text-slate-500">${escapeHtml(x.ngayDenHan)}</div>
+                      </td>
+                    </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+          ${filtered.length > shown.length ? `
+            <div class="p-3 text-center border-t border-slate-200 bg-slate-50">
+              <button type="button" onclick="reportTtuqState.detailLimit += 200; renderReportTtuq();" class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
+                ⬇️ Xem thêm (${filtered.length - shown.length} món vay còn lại)
+              </button>
+            </div>` : ""}
+        </div>`;
+    }
+
+    function printReportTtuqBranchSummary() {
+      const { rows, totals, latestDateStr } = getTtuqBranchRows();
+      const todayStr = new Date().toLocaleDateString("vi-VN");
+      const html = `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
+          <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>CHI NHÁNH TỈNH ĐIỆN BIÊN</div>
+          <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+        </div>
+        <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO KẾT QUẢ RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h2>
+        <div style="text-align:right;font-style:italic;margin-bottom:6px;font-size:10.5pt">ĐVT: Khách hàng, %, triệu đồng · Ngày lập: ${todayStr}</div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
+            <thead>
+              <tr style="background:#eef2f6;text-align:center">
+                <th rowspan="2" style="border:1px solid #333;padding:5px">TT</th>
+                <th rowspan="2" style="border:1px solid #333;padding:5px">Đơn vị</th>
+                <th style="border:1px solid #333;padding:4px">Số liệu ngày:<br>10/11/2026</th>
+                <th colspan="3" style="border:1px solid #333;padding:4px">Số liệu ngày: 30/11/2026</th>
+                <th colspan="3" style="border:1px solid #333;padding:4px">Số liệu ngày: ${escapeHtml(latestDateStr)}</th>
+              </tr>
+              <tr style="background:#f8fafc;text-align:center">
+                <th style="border:1px solid #333;padding:4px">Số KH chưa có TTUQ</th>
+                <th style="border:1px solid #333;padding:4px">Số KH còn phải bổ sung TTUQ</th>
+                <th style="border:1px solid #333;padding:4px">Số KH đã đăng ký bổ sung TTUQ</th>
+                <th style="border:1px solid #333;padding:4px">Tỷ lệ hoàn thành</th>
+                <th style="border:1px solid #333;padding:4px">Số KH còn phải bổ sung TTUQ</th>
+                <th style="border:1px solid #333;padding:4px">Số KH đã đăng ký bổ sung TTUQ</th>
+                <th style="border:1px solid #333;padding:4px">Tỷ lệ hoàn thành</th>
+              </tr>
+              <tr style="text-align:center;font-style:italic;font-size:9.5pt">
+                <td style="border:1px solid #333;padding:2px">1</td>
+                <td style="border:1px solid #333;padding:2px">2</td>
+                <td style="border:1px solid #333;padding:2px">3</td>
+                <td style="border:1px solid #333;padding:2px">4</td>
+                <td style="border:1px solid #333;padding:2px">5=3-4</td>
+                <td style="border:1px solid #333;padding:2px">6=5/3</td>
+                <td style="border:1px solid #333;padding:2px">7</td>
+                <td style="border:1px solid #333;padding:2px">8=3-7</td>
+                <td style="border:1px solid #333;padding:2px">9=8/3</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `<tr>
+                <td style="border:1px solid #333;padding:4px;text-align:center">${r.stt}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.name)}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.base1011.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.prev3011.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.done3011.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.pct3011.toFixed(1)}%</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.curMissing.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.doneCur.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right"><b>${r.pctCur.toFixed(1)}%</b></td>
+              </tr>`).join("")}
+              <tr style="font-weight:bold;background:#f0fdf4">
+                <td colspan="2" style="border:1px solid #333;padding:5px;text-align:center">Tổng cộng</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.base1011.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.prev3011.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.done3011.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.pct3011.toFixed(1)}%</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.curMissing.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.doneCur.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.pctCur.toFixed(1)}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <table style="width:100%;margin-top:22px;text-align:center"><tr>
+          <td style="width:50%"><b>PHÒNG KẾ HOẠCH - NGHIỆP VỤ TÍN DỤNG</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+          <td style="width:50%"><b>GIÁM ĐỐC CHI NHÁNH</b><br><i>(Ký tên, đóng dấu)</i></td>
+        </tr></table>`;
+      openReportPrintOverlay("Báo cáo Tổng hợp rà soát cập nhật bổ sung TT Người uỷ quyền", html);
+    }
+
+    function printReportTtuqDetail() {
+      const list = getFilteredTtuqLoans();
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const snapDate = (appData && appData.meta && appData.meta.snapshotDate) || new Date().toLocaleDateString("vi-VN");
+      const uniqCusts = new Set(list.map(x => x.makh).filter(Boolean)).size;
+      const totDebt = list.reduce((s, x) => s + x.bal, 0);
+      const printList = list.slice(0, 600);
+      const html = `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
+          <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
+          <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+        </div>
+        <h2 style="text-align:center;margin:12px 0 4px;font-size:13pt;font-weight:bold">SAO KÊ CHI TIẾT MÓN VAY CHƯA CÓ THÔNG TIN NGƯỜI UỶ QUYỀN</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">Ngày số liệu: ${escapeHtml(snapDate)} · Tổng: ${uniqCusts.toLocaleString("vi-VN")} KH · ${list.length.toLocaleString("vi-VN")} món vay · Dư nợ: ${fmtMoney(totDebt)}${list.length > printList.length ? ` (đang in ${printList.length} dòng đầu — dùng nút Xuất Excel để lấy đủ 100%)` : ""}</div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:9.8pt">
+            <thead><tr style="background:#eef2f6">
+              <th style="border:1px solid #333;padding:4px">STT</th>
+              <th style="border:1px solid #333;padding:4px">Xã / Điểm GD</th>
+              <th style="border:1px solid #333;padding:4px">Tổ trưởng (Mã tổ)</th>
+              <th style="border:1px solid #333;padding:4px">Mã KH / Họ tên KH</th>
+              <th style="border:1px solid #333;padding:4px">CCCD / SĐT</th>
+              <th style="border:1px solid #333;padding:4px">Mã món vay / CT</th>
+              <th style="border:1px solid #333;padding:4px">Dư nợ</th>
+              <th style="border:1px solid #333;padding:4px">Ngày vay / Đến hạn</th>
+            </tr></thead>
+            <tbody>
+              ${printList.length === 0
+                ? `<tr><td colspan="8" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic">Không có dữ liệu</td></tr>`
+                : printList.map((x, i) => `<tr>
+                    <td style="border:1px solid #333;padding:3px;text-align:center">${i + 1}</td>
+                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.xa)}<br><span style="font-size:8.5pt;color:#555">${escapeHtml(x.dgd)}</span></td>
+                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.tentt || "Trực tiếp")} (${escapeHtml(x.mato || "TT")})</td>
+                    <td style="border:1px solid #333;padding:3px"><b>${escapeHtml(x.tenkh)}</b><br><span style="font-size:8.5pt">${escapeHtml(x.makh)}</span></td>
+                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.cccd)}<br>${escapeHtml(x.sdt)}</td>
+                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.soku)}<br><span style="font-size:8.5pt">${escapeHtml(x.prog)}</span></td>
+                    <td style="border:1px solid #333;padding:3px;text-align:right"><b>${fmtMoney(x.bal)}</b></td>
+                    <td style="border:1px solid #333;padding:3px;text-align:center">${escapeHtml(x.ngayVay)}<br>${escapeHtml(x.ngayDenHan)}</td>
+                  </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <table style="width:100%;margin-top:20px;text-align:center"><tr>
+          <td style="width:33%"><b>NGƯỜI LẬP BIỂU</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+          <td style="width:33%"><b>TRƯỞNG PHÒNG KHNV</b><br><i>(Ký, ghi rõ họ tên)</i></td>
+          <td style="width:33%"><b>GIÁM ĐỐC PGD</b><br><i>(Ký tên, đóng dấu)</i></td>
+        </tr></table>`;
+      openReportPrintOverlay(`Sao kê chi tiết món vay chưa có Người uỷ quyền — ${unitLbl}`, html);
+    }
+
+    function exportReportTtuqCsv() {
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      let csv = "\uFEFF";
+      let filename = "Sao_ke_chua_co_nguoi_uy_quyen.csv";
+      if (reportTtuqState.viewMode === "branch") {
+        const { rows, totals, latestDateStr } = getTtuqBranchRows();
+        filename = `Tong_hop_TTUQ_Toan_CN_${latestDateStr.replace(/\//g, "")}.csv`;
+        csv += ["TT", "Mã đơn vị", "Đơn vị", "SL 10/11/2026: Chưa có TTUQ", "SL 30/11/2026: Còn phải BS", "SL 30/11/2026: Đã ĐK BS", "Tỷ lệ HT 30/11 (%)", `SL ${latestDateStr}: Còn phải BS`, `SL ${latestDateStr}: Đã ĐK BS`, `Tỷ lệ HT ${latestDateStr} (%)`].map(esc).join(",") + "\r\n";
+        rows.forEach(r => {
+          csv += [r.stt, r.unitCode, r.name, r.base1011, r.prev3011, r.done3011, r.pct3011.toFixed(1) + "%", r.curMissing, r.doneCur, r.pctCur.toFixed(1) + "%"].map(esc).join(",") + "\r\n";
+        });
+        csv += ["", "", "Tổng cộng", totals.base1011, totals.prev3011, totals.done3011, totals.pct3011.toFixed(1) + "%", totals.curMissing, totals.doneCur, totals.pctCur.toFixed(1) + "%"].map(esc).join(",") + "\r\n";
+      } else {
+        const list = getFilteredTtuqLoans();
+        const uCode = activeUnitCode || "006310";
+        filename = `Sao_ke_chi_tiet_chua_TTUQ_${uCode}.csv`;
+        csv += ["STT", "Xã", "Điểm GD", "Mã tổ", "Tổ trưởng", "Hội đoàn thể", "Mã KH", "Tên khách hàng", "CCCD", "SĐT", "Mã món vay", "Chương trình", "Dư nợ", "Ngày vay", "Ngày đến hạn"].map(esc).join(",") + "\r\n";
+        list.forEach((x, i) => {
+          csv += [i + 1, x.xa, x.dgd, x.mato, x.tentt, x.hdt, x.makh, x.tenkh, x.cccd, x.sdt, x.soku, x.prog, x.bal, x.ngayVay, x.ngayDenHan].map(esc).join(",") + "\r\n";
+        });
+      }
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`📥 Đã xuất file Excel/CSV: ${filename}`);
     }
 
     // ==================== NHẮN TIN NHÓM PGD · LIÊN PGD · CHAT RIÊNG (GIAO DIỆN ZALO FULL TÍNH NĂNG) ====================
@@ -8665,6 +9372,36 @@ function doGet(e) {
     return outputJsonOrJsonp({ status: "ok", summaries: summaries }, cb);
   }
 
+  if (p.api === "report_ttuq_all_units") {
+    var sTtuq = verifySessionToken(p.tk);
+    if (!sTtuq) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var idxTtuq = getUnitsIndexObj();
+    var propsTtuq = PropertiesService.getScriptProperties();
+    var branchTtuq = getBranchUnitsList();
+    var uMapTtuq = {};
+    branchTtuq.forEach(function(b) { uMapTtuq[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
+    Object.keys(idxTtuq).forEach(function(k) { if (!uMapTtuq[k]) uMapTtuq[k] = (idxTtuq[k] && idxTtuq[k].unitName) || ("PGD " + k); });
+    var ttuqList = [];
+    Object.keys(uMapTtuq).sort().forEach(function(uc) {
+      var info = idxTtuq[uc] || {};
+      var metaObj = null;
+      try { metaObj = JSON.parse(propsTtuq.getProperty("HTNV_SNAPSHOT_META_" + uc) || "null"); } catch (eM) {}
+      var src = (metaObj && metaObj.ttuqMissingCust !== undefined) ? metaObj : info;
+      ttuqList.push({
+        unitCode: uc,
+        unitName: uMapTtuq[uc],
+        snapshotDate: (src && src.snapshotDate) || (info && info.snapshotDate) || "",
+        syncedAt: (src && src.syncedAt) || (info && info.syncedAt) || "",
+        hasLiveTtuq: src && src.ttuqMissingCust !== undefined && src.ttuqMissingCust !== null,
+        totalCust: Number((src && src.ttuqTotalCust) || 0),
+        missingCust: Number((src && src.ttuqMissingCust) || 0),
+        missingLoans: Number((src && src.ttuqMissingLoans) || 0),
+        missingDebt: Number((src && src.ttuqMissingDebt) || 0)
+      });
+    });
+    return outputJsonOrJsonp({ status: "ok", units: ttuqList }, cb);
+  }
+
   // =========================================================================
   // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
@@ -8988,7 +9725,11 @@ function doPost(e) {
           unitName: meta.unitName || ("PGD " + uCode),
           snapshotDate: meta.snapshotDate || "",
           syncedAt: meta.syncedAt || meta.uploadedAt,
-          loanCount: meta.loanCount || 0
+          loanCount: meta.loanCount || 0,
+          ttuqTotalCust: meta.ttuqTotalCust !== undefined ? Number(meta.ttuqTotalCust) : undefined,
+          ttuqMissingCust: meta.ttuqMissingCust !== undefined ? Number(meta.ttuqMissingCust) : undefined,
+          ttuqMissingLoans: meta.ttuqMissingLoans !== undefined ? Number(meta.ttuqMissingLoans) : undefined,
+          ttuqMissingDebt: meta.ttuqMissingDebt !== undefined ? Number(meta.ttuqMissingDebt) : undefined
         };
         props.setProperty("HTNV_UNITS_INDEX", JSON.stringify(unitsIdx));
 
