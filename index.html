@@ -378,7 +378,6 @@
           <button onclick="switchTab('lookup')" data-tab="lookup" class="desktop-tab tab-pill-active px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🔍 Tra cứu KH &amp; Món vay</button>
           <button onclick="switchTab('summary')" data-tab="summary" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📊 Tổng hợp Dư nợ</button>
           <button onclick="switchTab('overdue')" data-tab="overdue" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">⚠️ Quá hạn &amp; Đến hạn</button>
-          <button onclick="switchTab('plan')" data-tab="plan" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🎯 Kế hoạch thực hiện</button>
           <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Báo cáo, Giao việc</button>
           <button onclick="switchTab('chat')" data-tab="chat" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-sky-100 hover:bg-white/15 cursor-pointer transition">💬 Tin nhắn <span id="navChatOnlineDot" class="inline-block w-2 h-2 rounded-full bg-emerald-400 ml-0.5 align-middle"></span></button>
           <button onclick="switchTab('tools')" data-tab="tools" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-100 hover:bg-white/15 cursor-pointer transition">🧰 Tiện ích Hồ sơ &amp; TK</button>
@@ -522,85 +521,7 @@
         <div id="overdueListContainer" class="space-y-2"></div>
       </section>
 
-      <!-- ==================== TAB 4: KẾ HOẠCH THỰC HIỆN ==================== -->
-      <section id="tabPlan" class="tab-panel hidden space-y-3">
-        <!-- Tiêu đề biểu mẫu chuẩn PDF -->
-        <div class="bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
-          <div class="p-3.5 border-b border-emerald-100 text-center relative">
-            <h2 class="text-sm sm:text-base font-extrabold text-emerald-950 uppercase tracking-wide">TỔNG HỢP SỐ LIỆU KẾ HOẠCH TÍN DỤNG</h2>
-            <p id="planMetaSub" class="text-[11px] sm:text-xs text-slate-600 mt-0.5 font-medium">Dữ liệu đồng bộ từ HTNV Desktop • Đơn vị tính: triệu đồng</p>
-            <span id="planGroupsBadge" class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold"></span>
-          </div>
-
-          <!-- 1. Kế hoạch - thực hiện tín dụng về cho vay -->
-          <div class="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between gap-2 bg-emerald-50/40 border-b border-emerald-100">
-            <h3 class="text-xs font-extrabold text-emerald-950">1. Kế hoạch - thực hiện tín dụng về cho vay</h3>
-            <span class="text-[10.5px] text-slate-500 font-semibold">Vuốt ngang để xem đủ 26 cột · ĐVT: triệu đồng</span>
-          </div>
-          <div class="overflow-x-auto scroll-thin">
-            <table class="w-full text-[11px] text-left border-collapse">
-              <thead class="bg-emerald-50/90 text-emerald-950 text-[10px] border-b border-emerald-200">
-                <tr class="divide-x divide-emerald-200/70">
-                  <th rowspan="2" class="sticky left-0 z-20 bg-emerald-50 px-2 py-2 text-center font-extrabold border-b border-emerald-200 min-w-[34px]">STT</th>
-                  <th rowspan="2" class="sticky left-[34px] z-20 bg-emerald-50 px-2.5 py-2 font-extrabold border-b border-emerald-200 min-w-[105px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">Tên chương trình</th>
-                  <th colspan="6" class="px-2 py-1.5 text-center font-extrabold bg-emerald-100/70 border-b border-emerald-200">Kế hoạch - thực hiện</th>
-                  <th colspan="3" class="px-2 py-1.5 text-center font-extrabold bg-sky-50/80 border-b border-emerald-200">Kế hoạch A</th>
-                  <th colspan="3" class="px-2 py-1.5 text-center font-extrabold bg-indigo-50/70 border-b border-emerald-200">Kế hoạch B</th>
-                  <th colspan="4" class="px-2 py-1.5 text-center font-extrabold bg-amber-50/80 border-b border-emerald-200">Phân tích nợ</th>
-                  <th colspan="4" class="px-2 py-1.5 text-center font-extrabold bg-teal-50/80 border-b border-emerald-200">Doanh số phát sinh</th>
-                  <th colspan="2" class="px-2 py-1.5 text-center font-extrabold bg-slate-100/80 border-b border-emerald-200">Số hộ vay</th>
-                  <th colspan="2" class="px-2 py-1.5 text-center font-extrabold bg-rose-50/70 border-b border-emerald-200">Lãi tồn</th>
-                </tr>
-                <tr class="divide-x divide-emerald-200/70">
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Kế hoạch</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Thực hiện</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Chênh lệch</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">So với đầu tháng</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">So với đầu năm</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Tỷ lệ hoàn thành (%)</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Kế hoạch</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Thực hiện</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Tỷ lệ (%)</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Kế hoạch</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Thực hiện</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Tỷ lệ (%)</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Trong hạn</th>
-                  <th class="px-2 py-1.5 text-right font-bold text-rose-700 whitespace-nowrap">Quá hạn</th>
-                  <th class="px-2 py-1.5 text-right font-bold text-amber-700 whitespace-nowrap">Khoanh</th>
-                  <th class="px-2 py-1.5 text-right font-bold text-rose-700 whitespace-nowrap">Tỷ lệ NQH</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">CV năm</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">TN năm</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">CV tháng</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">TN tháng</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Hiện tại</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Phát sinh năm</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Hiện tại</th>
-                  <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Số đầu năm</th>
-                </tr>
-              </thead>
-              <tbody id="planProgramsBody" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 2. Chỉ tiêu khác + 3. Kết quả đánh giá tổ TK&VV -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <div id="planOthersCard" class="hidden lg:col-span-9 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
-            <div class="px-3.5 py-2.5 border-b border-emerald-100 flex items-center justify-between gap-2 bg-emerald-50/40">
-              <h3 class="text-xs font-extrabold text-emerald-950">2. Kế hoạch - thực hiện các chỉ tiêu khác</h3>
-              <span class="text-[10.5px] text-slate-500 font-semibold">ĐVT: triệu đồng</span>
-            </div>
-            <div id="planOthersGrid" class="overflow-x-auto scroll-thin"></div>
-          </div>
-
-          <div id="planRatingCard" class="hidden lg:col-span-3 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
-            <div class="px-3.5 py-2.5 border-b border-emerald-100 bg-emerald-50/40">
-              <h3 class="text-xs font-extrabold text-emerald-950">3. Kết quả đánh giá tổ TK&amp;VV</h3>
-            </div>
-            <div id="planRatingNote" class="p-3.5 text-xs text-slate-800 leading-relaxed font-medium"></div>
-          </div>
-        </div>
-      </section>
+      <!-- (TAB 4 KẾ HOẠCH THỰC HIỆN đã được đưa vào mục Báo cáo -> Biểu số 2 cho gọn thanh Menu) -->
 
       <!-- ==================== TAB 5: QUẢN TRỊ TÀI KHOẢN (ADMIN) ==================== -->
       <section id="tabAdmin" class="tab-panel hidden space-y-3">
@@ -959,7 +880,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-100">
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="switchTasksSubTab('giao_viec')" data-task-sub="giao_viec" class="task-sub-btn px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">🎯 Giao việc &amp; Tiến độ</button>
-              <button type="button" onclick="switchTasksSubTab('bao_cao_4336')" data-task-sub="bao_cao_4336" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 Báo cáo (4336)</button>
+              <button type="button" onclick="switchTasksSubTab('bao_cao_4336')" data-task-sub="bao_cao_4336" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 Báo cáo (Biểu 1, 2…)</button>
               <button type="button" onclick="switchTasksSubTab('chung_tu')" data-task-sub="chung_tu" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📦 Giao nhận Chứng từ</button>
               <button type="button" onclick="switchTasksSubTab('bao_cao')" data-task-sub="bao_cao" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Làm &amp; Xem Báo cáo</button>
             </div>
@@ -987,8 +908,24 @@
         <!-- Tasks / Handover / Reports List -->
         <div id="tasksListContainer" class="space-y-2.5"></div>
 
-        <!-- ==================== MỤC BÁO CÁO CHUYÊN ĐỀ (1. BÁO CÁO KIỆN TOÀN & SÁP NHẬP TỔ TK&VV - VB 4336) ==================== -->
-        <div id="report4336Panel" class="hidden space-y-3">
+        <!-- ==================== MỤC BÁO CÁO TỔNG HỢP (BIỂU 1, BIỂU 2, ...) ==================== -->
+        <div id="reportsHubPanel" class="hidden space-y-3">
+          <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-emerald-950">📑 DANH MỤC BIỂU BÁO CÁO:</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="switchReportCatalog('bieu_1_4336')" data-report-item="bieu_1_4336"
+                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold cursor-pointer transition shadow-xs">
+                📑 Biểu 1: Kiện toàn &amp; Sáp nhập Tổ TK&amp;VV (VB 4336)
+              </button>
+              <button type="button" onclick="switchReportCatalog('bieu_2_kehoach')" data-report-item="bieu_2_kehoach"
+                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 text-xs font-bold cursor-pointer transition">
+                🎯 Biểu 2: Kế hoạch thực hiện
+              </button>
+            </div>
+          </div>
+
+          <!-- BIỂU 1: BÁO CÁO KIỆN TOÀN & SÁP NHẬP TỔ TK&VV - VB 4336 -->
+          <div id="report4336Panel" class="space-y-3">
           <div class="bg-white/95 rounded-2xl border border-sky-200 shadow-sm p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1066,6 +1003,87 @@
           </div>
 
           <div id="report4336Body" class="space-y-3"></div>
+          </div>
+
+          <!-- BIỂU 2: BÁO CÁO KẾ HOẠCH THỰC HIỆN -->
+          <div id="reportPlanPanel" class="hidden space-y-3">
+            <div class="bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
+              <div class="p-3.5 border-b border-emerald-100 text-center relative">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10.5px] font-extrabold mb-1">🎯 MỤC BÁO CÁO · BIỂU SỐ 2</div>
+                <h2 class="text-sm sm:text-base font-extrabold text-emerald-950 uppercase tracking-wide">TỔNG HỢP SỐ LIỆU KẾ HOẠCH TÍN DỤNG</h2>
+                <p id="planMetaSub" class="text-[11px] sm:text-xs text-slate-600 mt-0.5 font-medium">Dữ liệu đồng bộ từ HTNV Desktop • Đơn vị tính: triệu đồng</p>
+                <span id="planGroupsBadge" class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold"></span>
+              </div>
+
+              <!-- 1. Kế hoạch - thực hiện tín dụng về cho vay -->
+              <div class="px-3.5 pt-2.5 pb-1.5 flex items-center justify-between gap-2 bg-emerald-50/40 border-b border-emerald-100">
+                <h3 class="text-xs font-extrabold text-emerald-950">1. Kế hoạch - thực hiện tín dụng về cho vay</h3>
+                <span class="text-[10.5px] text-slate-500 font-semibold">Vuốt ngang để xem đủ 26 cột · ĐVT: triệu đồng</span>
+              </div>
+              <div class="overflow-x-auto scroll-thin">
+                <table class="w-full text-[11px] text-left border-collapse">
+                  <thead class="bg-emerald-50/90 text-emerald-950 text-[10px] border-b border-emerald-200">
+                    <tr class="divide-x divide-emerald-200/70">
+                      <th rowspan="2" class="sticky left-0 z-20 bg-emerald-50 px-2 py-2 text-center font-extrabold border-b border-emerald-200 min-w-[34px]">STT</th>
+                      <th rowspan="2" class="sticky left-[34px] z-20 bg-emerald-50 px-2.5 py-2 font-extrabold border-b border-emerald-200 min-w-[105px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">Tên chương trình</th>
+                      <th colspan="6" class="px-2 py-1.5 text-center font-extrabold bg-emerald-100/70 border-b border-emerald-200">Kế hoạch - thực hiện</th>
+                      <th colspan="3" class="px-2 py-1.5 text-center font-extrabold bg-sky-50/80 border-b border-emerald-200">Kế hoạch A</th>
+                      <th colspan="3" class="px-2 py-1.5 text-center font-extrabold bg-indigo-50/70 border-b border-emerald-200">Kế hoạch B</th>
+                      <th colspan="4" class="px-2 py-1.5 text-center font-extrabold bg-amber-50/80 border-b border-emerald-200">Phân tích nợ</th>
+                      <th colspan="4" class="px-2 py-1.5 text-center font-extrabold bg-teal-50/80 border-b border-emerald-200">Doanh số phát sinh</th>
+                      <th colspan="2" class="px-2 py-1.5 text-center font-extrabold bg-slate-100/80 border-b border-emerald-200">Số hộ vay</th>
+                      <th colspan="2" class="px-2 py-1.5 text-center font-extrabold bg-rose-50/70 border-b border-emerald-200">Lãi tồn</th>
+                    </tr>
+                    <tr class="divide-x divide-emerald-200/70">
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Kế hoạch</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Thực hiện</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Chênh lệch</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">So với đầu tháng</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">So với đầu năm</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Tỷ lệ hoàn thành (%)</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Kế hoạch</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Thực hiện</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Tỷ lệ (%)</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Kế hoạch</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Thực hiện</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Tỷ lệ (%)</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Trong hạn</th>
+                      <th class="px-2 py-1.5 text-right font-bold text-rose-700 whitespace-nowrap">Quá hạn</th>
+                      <th class="px-2 py-1.5 text-right font-bold text-amber-700 whitespace-nowrap">Khoanh</th>
+                      <th class="px-2 py-1.5 text-right font-bold text-rose-700 whitespace-nowrap">Tỷ lệ NQH</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">CV năm</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">TN năm</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">CV tháng</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">TN tháng</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Hiện tại</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Phát sinh năm</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Hiện tại</th>
+                      <th class="px-2 py-1.5 text-right font-bold whitespace-nowrap">Số đầu năm</th>
+                    </tr>
+                  </thead>
+                  <tbody id="planProgramsBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2. Chỉ tiêu khác + 3. Kết quả đánh giá tổ TK&VV -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div id="planOthersCard" class="hidden lg:col-span-9 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
+                <div class="px-3.5 py-2.5 border-b border-emerald-100 flex items-center justify-between gap-2 bg-emerald-50/40">
+                  <h3 class="text-xs font-extrabold text-emerald-950">2. Kế hoạch - thực hiện các chỉ tiêu khác</h3>
+                  <span class="text-[10.5px] text-slate-500 font-semibold">ĐVT: triệu đồng</span>
+                </div>
+                <div id="planOthersGrid" class="overflow-x-auto scroll-thin"></div>
+              </div>
+
+              <div id="planRatingCard" class="hidden lg:col-span-3 bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
+                <div class="px-3.5 py-2.5 border-b border-emerald-100 bg-emerald-50/40">
+                  <h3 class="text-xs font-extrabold text-emerald-950">3. Kết quả đánh giá tổ TK&amp;VV</h3>
+                </div>
+                <div id="planRatingNote" class="p-3.5 text-xs text-slate-800 leading-relaxed font-medium"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1208,25 +1226,28 @@
 
     </main>
 
-    <!-- MOBILE BOTTOM NAVIGATION BAR -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-emerald-200 shadow-lg flex items-center justify-around py-1.5 px-1">
-      <button onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer mobile-nav-active">
-        <span class="text-base leading-none">🔍</span><span>Tra cứu</span>
+    <!-- MOBILE BOTTOM NAVIGATION BAR (Đủ tất cả mục, vuốt ngang mượt trên màn nhỏ) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-emerald-200 shadow-lg flex items-center justify-start sm:justify-around gap-0.5 overflow-x-auto py-1.5 px-1.5 app-safe-bottom" style="-webkit-overflow-scrolling:touch;scrollbar-width:none;">
+      <button onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex-shrink-0 min-w-[54px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer mobile-nav-active">
+        <span class="text-base leading-none">🔍</span><span class="whitespace-nowrap">Tra cứu</span>
       </button>
-      <button onclick="switchTab('summary')" data-tab="summary" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">📊</span><span>Dư nợ</span>
+      <button onclick="switchTab('summary')" data-tab="summary" class="mobile-tab flex-shrink-0 min-w-[54px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">📊</span><span class="whitespace-nowrap">Dư nợ</span>
       </button>
-      <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">⚠️</span><span>Quá hạn</span>
+      <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">⚠️</span><span class="whitespace-nowrap">Quá hạn</span>
       </button>
-      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">📋</span><span>Báo cáo</span>
+      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">📋</span><span class="whitespace-nowrap">Báo cáo</span>
       </button>
-      <button onclick="switchTab('chat')" data-tab="chat" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">💬</span><span>Tin nhắn</span>
+      <button onclick="switchTab('chat')" data-tab="chat" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">💬</span><span class="whitespace-nowrap">Tin nhắn</span>
       </button>
-      <button id="navMobileAdmin" onclick="switchTab('admin')" data-tab="admin" class="mobile-tab hidden flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">⚙️</span><span>Quản trị</span>
+      <button onclick="switchTab('tools')" data-tab="tools" class="mobile-tab flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">🧰</span><span class="whitespace-nowrap">Tiện ích</span>
+      </button>
+      <button id="navMobileAdmin" onclick="switchTab('admin')" data-tab="admin" class="mobile-tab hidden flex-shrink-0 min-w-[56px] flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">⚙️</span><span class="whitespace-nowrap">Quản trị</span>
       </button>
     </nav>
   </div>
@@ -2271,8 +2292,9 @@
       renderPlanTab();
       try {
         if (typeof buildReport4336GroupsFromLoans === "function") {
+          const rHub = document.getElementById("reportsHubPanel");
           const rPanel = document.getElementById("report4336Panel");
-          if (rPanel && !rPanel.classList.contains("hidden")) {
+          if (rHub && !rHub.classList.contains("hidden") && rPanel && !rPanel.classList.contains("hidden")) {
             loadReport4336Data(true);
           } else if (typeof report4336State !== "undefined") {
             report4336State.groups = buildReport4336GroupsFromLoans();
@@ -4041,14 +4063,22 @@
     }
 
     // ==================== NAVIGATION ====================
+    let activeReportCatalog = "bieu_1_4336";
+
     function switchTab(tab) {
+      if (tab === "plan") {
+        switchTab("tasks");
+        switchTasksSubTab("bao_cao_4336");
+        switchReportCatalog("bieu_2_kehoach");
+        return;
+      }
       if (tab === "admin" && !isRootAdminUser()) {
         showToast("🔒 Chỉ tài khoản admin mới được truy cập mục Quản trị tài khoản.");
         tab = "lookup";
       }
       currentTab = tab;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", plan: "tabPlan", tasks: "tabTasks", chat: "tabChat", tools: "tabTools", admin: "tabAdmin" };
+      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", tasks: "tabTasks", chat: "tabChat", tools: "tabTools", admin: "tabAdmin" };
       const target = document.getElementById(panelMap[tab]);
       if (target) target.classList.remove("hidden");
 
@@ -4061,6 +4091,29 @@
         initChatTab();
       } else {
         stopChatAutoPoll();
+      }
+    }
+
+    function switchReportCatalog(reportKey) {
+      activeReportCatalog = reportKey || "bieu_1_4336";
+      document.querySelectorAll(".report-catalog-btn").forEach(btn => {
+        const active = btn.dataset.reportItem === activeReportCatalog;
+        btn.classList.toggle("bg-sky-700", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("font-extrabold", active);
+        btn.classList.toggle("shadow-xs", active);
+        btn.classList.toggle("bg-slate-100", !active);
+        btn.classList.toggle("text-slate-700", !active);
+        btn.classList.toggle("font-bold", !active);
+      });
+      const p1 = document.getElementById("report4336Panel");
+      const p2 = document.getElementById("reportPlanPanel");
+      if (p1) p1.classList.toggle("hidden", activeReportCatalog !== "bieu_1_4336");
+      if (p2) p2.classList.toggle("hidden", activeReportCatalog !== "bieu_2_kehoach");
+      if (activeReportCatalog === "bieu_1_4336") {
+        loadReport4336Data();
+      } else if (activeReportCatalog === "bieu_2_kehoach") {
+        renderPlanTab();
       }
     }
 
@@ -4117,15 +4170,15 @@
         btn.classList.toggle("text-slate-700", !active);
         btn.classList.toggle("font-bold", !active);
       });
-      const isR4336 = sub === "bao_cao_4336";
+      const isReportsHub = sub === "bao_cao_4336";
       const listEl = document.getElementById("tasksListContainer");
       const filterBar = document.getElementById("tasksStandardFilterBar");
-      const rPanel = document.getElementById("report4336Panel");
-      if (listEl) listEl.classList.toggle("hidden", isR4336);
-      if (filterBar) filterBar.classList.toggle("hidden", isR4336);
-      if (rPanel) rPanel.classList.toggle("hidden", !isR4336);
-      if (isR4336) {
-        loadReport4336Data();
+      const hubEl = document.getElementById("reportsHubPanel");
+      if (listEl) listEl.classList.toggle("hidden", isReportsHub);
+      if (filterBar) filterBar.classList.toggle("hidden", isReportsHub);
+      if (hubEl) hubEl.classList.toggle("hidden", !isReportsHub);
+      if (isReportsHub) {
+        switchReportCatalog(activeReportCatalog || "bieu_1_4336");
       } else {
         renderTasksList();
       }
