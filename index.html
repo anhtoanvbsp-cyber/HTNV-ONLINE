@@ -995,7 +995,7 @@
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-extrabold mb-1">📑 MỤC BÁO CÁO · VB 4336</div>
                 <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">1. Báo cáo Kiện toàn và Sáp nhập Tổ TK&amp;VV (theo VB 4336)</h3>
                 <p class="text-[11px] text-slate-600 mt-0.5">
-                  Liệt kê Tổ TK&amp;VV theo <strong>Xã → Điểm Giao dịch</strong> · Mục I: <strong>Nhặt Tổ Sáp nhập</strong> · Mục II: <strong>Tự ghi nhận Đã kiện toàn khi Kế toán tích nhận HS</strong> (<strong>10A, 10B, 10C, 10D, 11/TD, 01BG-02BG</strong>) · Mục thiếu <span class="text-rose-700 font-extrabold">báo đỏ</span>.
+                  Liệt kê Tổ TK&amp;VV theo <strong>Xã → Điểm Giao dịch</strong> · Mục I: <strong>Tổ đã Sáp nhập</strong> (đủ 6 mẫu) &amp; <strong>lọc lưu ý đóng mã tổ cũ đã sáp nhập</strong> · Mục II: <strong>Tích Tổ Kiện toàn</strong> (<strong>chỉ nhận 2 mẫu: 10A và 11/TD</strong>) · Mục thiếu <span class="text-rose-700 font-extrabold">báo đỏ</span>.
                 </p>
                 <div id="r4336AreaScopeBadge" class="hidden mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-extrabold"></div>
               </div>
@@ -1014,15 +1014,15 @@
                 <div id="r4336KpiTotal" class="text-lg font-extrabold text-slate-900">0</div>
               </button>
               <button type="button" onclick="setReport4336FilterMode('sap_nhap')" class="text-left rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 p-2.5 cursor-pointer transition">
-                <div class="text-[10px] font-bold text-sky-800 uppercase">🔄 Đã sáp nhập</div>
+                <div class="text-[10px] font-bold text-sky-800 uppercase">🔄 Đã sáp nhập (Mục I)</div>
                 <div id="r4336KpiMerged" class="text-lg font-extrabold text-sky-950">0</div>
               </button>
-              <button type="button" onclick="setReport4336FilterMode('chua_sap_nhap')" class="text-left rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 p-2.5 cursor-pointer transition">
-                <div class="text-[10px] font-bold text-amber-800 uppercase">⚪ Chưa sáp nhập</div>
-                <div id="r4336KpiNotMerged" class="text-lg font-extrabold text-amber-950">0</div>
+              <button type="button" onclick="setReport4336FilterMode('old_merged_close')" class="text-left rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 p-2.5 cursor-pointer transition">
+                <div class="text-[10px] font-bold text-amber-900 uppercase">⚠️ Đóng mã tổ cũ SN</div>
+                <div id="r4336KpiOldClose" class="text-lg font-extrabold text-amber-950">0</div>
               </button>
               <button type="button" onclick="setReport4336FilterMode('kien_toan')" class="text-left rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 p-2.5 cursor-pointer transition">
-                <div class="text-[10px] font-bold text-indigo-800 uppercase">🏛️ Đã kiện toàn</div>
+                <div class="text-[10px] font-bold text-indigo-800 uppercase">🏛️ Kiện toàn (10A, 11/TD)</div>
                 <div id="r4336KpiConsolidated" class="text-lg font-extrabold text-indigo-950">0</div>
               </button>
               <button type="button" onclick="setReport4336FilterMode('da_nhan_du')" class="text-left rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 p-2.5 cursor-pointer transition">
@@ -1051,10 +1051,11 @@
                   <option value="">-- Tất cả Điểm GD --</option>
                 </select>
                 <select id="r4336FilterMode" onchange="renderReport4336()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
-                  <option value="all">Tất cả Tổ TK&amp;VV</option>
-                  <option value="sap_nhap">🔄 Tổ đã sáp nhập</option>
-                  <option value="chua_sap_nhap">⚪ Tổ chưa sáp nhập</option>
-                  <option value="kien_toan">🏛️ Tổ đã kiện toàn</option>
+                  <option value="all">Tất cả Tổ TK&amp;VV (đang hoạt động)</option>
+                  <option value="sap_nhap">🔄 Tổ đã sáp nhập (Mục I)</option>
+                  <option value="old_merged_close">⚠️ Mã tổ cũ đã sáp nhập (Lưu ý đóng tổ)</option>
+                  <option value="kien_toan">🏛️ Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</option>
+                  <option value="chua_sap_nhap">⚪ Tổ chưa sáp nhập / chưa kiện toàn</option>
                   <option value="da_nhan_du">✅ Đã nhận đủ hồ sơ (KT/SN)</option>
                   <option value="thieu_ho_so">🔴 Chưa nhận / Còn thiếu hồ sơ</option>
                 </select>
@@ -4833,6 +4834,93 @@
       };
     }
 
+    const R4336_KIENTOA_DOC_KEY_SET = new Set(["10A", "11TD"]);
+
+    function isRealOldGroupMergerRow(m) {
+      if (!m) return false;
+      if (m.isFullMerger === true) return true;
+      const noteLow = String(m.note || "").toLowerCase();
+      if (noteLow.includes("sáp nhập toàn bộ")) return true;
+      const soSn = Number(m.soSn) || 0;
+      if (m.soCuHienTai !== undefined && m.soCuHienTai !== null && Number(m.soCuHienTai) <= 3 && soSn >= 5) return true;
+      const remMatch = noteLow.match(/tổ cũ còn\s*(\d+)\s*tv/i);
+      if (remMatch && Number(remMatch[1]) <= 3 && soSn >= 5) return true;
+      return false;
+    }
+
+    function getOldMergedGroupInfo(gcode, groupObj) {
+      if (getSeededMergerInfoByNewCode(gcode, groupObj)) return null;
+      const list = getActiveUnitMergerSubreport();
+      if (!list || list.length === 0) return null;
+      const cleanKey = normalizeGroupCodeKey(gcode);
+      if (!cleanKey) return null;
+      const matches = list.filter(m =>
+        normalizeGroupCodeKey(m.oldCode) === cleanKey && isRealOldGroupMergerRow(m)
+      );
+      if (matches.length === 0) return null;
+      const toText = matches.map(m => `${m.newLeader} (${m.newCode})`).join("; ");
+      const totalMoved = matches.reduce((s, m) => s + (Number(m.soSn) || 0), 0);
+      return {
+        matches,
+        toText,
+        totalMoved,
+        note: matches.map(m => m.note).filter(Boolean).join("; ")
+      };
+    }
+
+    function getOldMergedGroupsToCloseList(fXa, qNorm) {
+      const list = getActiveUnitMergerSubreport();
+      if (!list || list.length === 0) return [];
+      const newKeySet = new Set(list.map(m => normalizeGroupCodeKey(m.newCode)).filter(Boolean));
+      const liveMap = new Map();
+      (report4336State.allGroups || []).forEach(g => {
+        const k = normalizeGroupCodeKey(g.code);
+        if (k) liveMap.set(k, g);
+      });
+      const byOld = new Map();
+      list.forEach(m => {
+        if (!isRealOldGroupMergerRow(m)) return;
+        const oldKey = normalizeGroupCodeKey(m.oldCode);
+        if (!oldKey || newKeySet.has(oldKey)) return;
+        const liveG = liveMap.get(oldKey) || null;
+        if (!byOld.has(oldKey)) {
+          const parts = String(m.diaBan || "").split(" - ").map(s => s.trim()).filter(Boolean);
+          const xaName = liveG ? liveG.xa : String(m.tenXa || (parts.length >= 2 ? parts[parts.length - 1] : (parts[0] || ""))).trim();
+          const dgdName = liveG ? liveG.dgd : String(m.tenThon || (parts.length >= 2 ? parts[0] : xaName)).trim();
+          byOld.set(oldKey, {
+            oldCode: String(m.oldCode || "").trim(),
+            oldLeader: String(m.oldLeader || "").trim(),
+            diaBan: String(m.diaBan || "").trim(),
+            xa: xaName,
+            dgd: dgdName,
+            hdt: String(m.hdt || "").trim(),
+            targets: [],
+            soSn: 0,
+            notes: [],
+            liveMemberCount: liveG ? (Number(liveG.memberCount) || 0) : 0,
+            liveTotalBal: liveG ? (Number(liveG.totalBal) || 0) : 0,
+            stillInLoans: !!(liveG && (liveG.memberCount > 0 || liveG.totalBal > 0))
+          });
+        }
+        const entry = byOld.get(oldKey);
+        entry.targets.push(`${m.newLeader} (${m.newCode})`);
+        entry.soSn += (Number(m.soSn) || 0);
+        if (m.note) entry.notes.push(m.note);
+      });
+      return Array.from(byOld.values()).filter(item => {
+        if (fXa && !normVn(`${item.xa} ${item.diaBan}`).includes(normVn(fXa))) return false;
+        if (qNorm && !normVn(`${item.oldCode} ${item.oldLeader} ${item.xa} ${item.dgd} ${item.diaBan} ${item.targets.join(" ")} ${item.notes.join(" ")}`).includes(qNorm)) return false;
+        return true;
+      }).sort((a, b) => (b.stillInLoans ? 1 : 0) - (a.stillInLoans ? 1 : 0) || a.xa.localeCompare(b.xa, "vi") || a.oldLeader.localeCompare(b.oldLeader, "vi"));
+    }
+
+    function getRequiredDocKeysForRecord(rec) {
+      if (rec && rec.status === "kien_toan") {
+        return R4336_DOC_KEYS.filter(dk => R4336_KIENTOA_DOC_KEY_SET.has(dk.key));
+      }
+      return R4336_DOC_KEYS;
+    }
+
     let report4336State = {
       loadedUnit: "",
       viewMode: "checklist", // checklist | summary | mergers
@@ -4970,12 +5058,13 @@
         }
       }
       const seeded = getSeededMergerInfoByNewCode(gcode, grp);
+      const oldMerged = getOldMergedGroupInfo(gcode, grp);
       if (r && typeof r === "object") {
         const d = r.docs || {};
         const acct = !!r.acctReceived;
         const st = (r.status === "sap_nhap" || (seeded && !r.unmergedManual))
           ? "sap_nhap"
-          : (acct ? "kien_toan" : "chua_thuc_hien");
+          : ((r.status === "kien_toan" || acct) ? "kien_toan" : "chua_thuc_hien");
         return {
           status: st,
           acctReceived: acct,
@@ -4992,8 +5081,10 @@
           soTvSapNhap: Number(r.soTvSapNhap) || (seeded ? seeded.soSn : 0),
           tongTvToMoi: Number(r.tongTvToMoi) || (seeded ? seeded.tongMoi : 0),
           mergeTo: r.mergeTo || "",
-          note: r.note || (seeded ? seeded.note : ""),
+          note: r.note || (seeded ? seeded.note : (oldMerged ? `Đã SN sang: ${oldMerged.toText} — Lưu ý đóng tổ cũ` : "")),
           isSeededNewMerger: !!seeded,
+          isOldMergedToClose: !!oldMerged && st !== "sap_nhap",
+          oldMergedInfo: oldMerged || null,
           updatedBy: r.updatedBy || "",
           updatedAt: r.updatedAt || ""
         };
@@ -5010,6 +5101,8 @@
           mergeTo: "",
           note: seeded.note,
           isSeededNewMerger: true,
+          isOldMergedToClose: false,
+          oldMergedInfo: null,
           updatedBy: "",
           updatedAt: ""
         };
@@ -5023,22 +5116,25 @@
         soTvSapNhap: 0,
         tongTvToMoi: 0,
         mergeTo: "",
-        note: "",
+        note: oldMerged ? `Đã SN sang: ${oldMerged.toText} — Lưu ý đóng tổ cũ` : "",
         isSeededNewMerger: false,
+        isOldMergedToClose: !!oldMerged,
+        oldMergedInfo: oldMerged || null,
         updatedBy: "",
         updatedAt: ""
       };
     }
 
     function getReport4336DocStats(rec) {
+      const reqKeys = getRequiredDocKeysForRecord(rec);
       const missing = [];
       let checked = 0;
-      R4336_DOC_KEYS.forEach(dk => {
+      reqKeys.forEach(dk => {
         if (rec.docs[dk.key]) checked++;
         else missing.push(dk.label);
       });
       const isFull = rec.acctReceived && missing.length === 0;
-      return { checked, total: R4336_DOC_KEYS.length, missing, isFull };
+      return { checked, total: reqKeys.length, missing, isFull, requiredKeys: reqKeys };
     }
 
     function populateReport4336Filters() {
@@ -5245,7 +5341,9 @@
     async function persistReport4336Record(gcode, rec, saveMode) {
       const mode = saveMode || "acct";
       const curUser = (sessionState && sessionState.user) || {};
-      rec.status = (rec.status === "sap_nhap") ? "sap_nhap" : (rec.acctReceived ? "kien_toan" : "chua_thuc_hien");
+      rec.status = (rec.status === "sap_nhap")
+        ? "sap_nhap"
+        : ((rec.status === "kien_toan" || (rec.acctReceived && mode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
       rec.updatedBy = curUser.fullname || curUser.username || "Cán bộ";
       rec.updatedAt = new Date().toLocaleString("vi-VN");
       report4336State.records[gcode] = rec;
@@ -5408,16 +5506,42 @@
       modal.classList.remove("flex");
     }
 
+    function toggleReport4336KienToan(gcode) {
+      const rec = getReport4336Record(gcode);
+      if (rec.status === "sap_nhap") {
+        showToast("ℹ️ Tổ này đã thuộc Mục I (Tổ đã sáp nhập).");
+        return;
+      }
+      if (rec.isOldMergedToClose) {
+        showToast("⚠️ Đây là mã Tổ cũ đã sáp nhập — cần kiểm tra đóng mã tổ cũ, không tích Kiện toàn.");
+        return;
+      }
+      const nextKt = rec.status !== "kien_toan";
+      rec.status = nextKt ? "kien_toan" : "chua_thuc_hien";
+      if (nextKt) {
+        rec.acctReceived = !!(rec.docs["10A"] || rec.docs["11TD"]);
+      }
+      persistReport4336Record(gcode, rec, "kien_toan");
+      showToast(nextKt
+        ? `🏛️ Đã tích Tổ ${gcode} là Tổ Kiện toàn (chỉ yêu cầu 2 mẫu: 10A và 11/TD)!`
+        : `↩️ Đã bỏ tích Tổ Kiện toàn cho Tổ ${gcode}.`);
+    }
+
     function toggleReport4336Doc(gcode, docKey) {
       if (!canAccountantCheck4336()) {
         showToast("🔒 Chỉ Trưởng bộ phận Kế toán mới được tích xác nhận hoặc thay đổi hồ sơ đã nhận.");
         return;
       }
       const rec = getReport4336Record(gcode);
+      if (rec.status === "kien_toan" && !R4336_KIENTOA_DOC_KEY_SET.has(docKey)) {
+        showToast("ℹ️ Tổ Kiện toàn chỉ nhận 2 mẫu hồ sơ: 10A và 11/TD.");
+        return;
+      }
       rec.docs[docKey] = !rec.docs[docKey];
-      const anyChecked = R4336_DOC_KEYS.some(dk => rec.docs[dk.key]);
+      const reqKeys = getRequiredDocKeysForRecord(rec);
+      const anyChecked = reqKeys.some(dk => rec.docs[dk.key]);
       rec.acctReceived = anyChecked;
-      if (rec.status !== "sap_nhap") {
+      if (rec.status !== "sap_nhap" && rec.status !== "kien_toan") {
         rec.status = anyChecked ? "kien_toan" : "chua_thuc_hien";
       }
       persistReport4336Record(gcode, rec, "acct");
@@ -5429,10 +5553,12 @@
         return;
       }
       const rec = getReport4336Record(gcode);
-      const nextVal = !rec.acctReceived;
+      const reqKeys = getRequiredDocKeysForRecord(rec);
+      const allReqChecked = reqKeys.every(dk => !!rec.docs[dk.key]);
+      const nextVal = !(rec.acctReceived && allReqChecked);
       rec.acctReceived = nextVal;
-      R4336_DOC_KEYS.forEach(dk => { rec.docs[dk.key] = nextVal; });
-      if (rec.status !== "sap_nhap") {
+      reqKeys.forEach(dk => { rec.docs[dk.key] = nextVal; });
+      if (rec.status !== "sap_nhap" && rec.status !== "kien_toan") {
         rec.status = nextVal ? "kien_toan" : "chua_thuc_hien";
       }
       persistReport4336Record(gcode, rec, "acct");
@@ -5456,13 +5582,18 @@
       return groups.filter(g => {
         if (fXa && g.xa !== fXa) return false;
         if (fDgd && g.dgd !== fDgd) return false;
-        const rec = getReport4336Record(g.code);
+        const rec = getReport4336Record(g.code, g);
         const st = getReport4336DocStats(rec);
-        if (fMode === "sap_nhap" && rec.status !== "sap_nhap") return false;
-        if (fMode === "chua_sap_nhap" && rec.status === "sap_nhap") return false;
-        if (fMode === "kien_toan" && rec.status !== "kien_toan") return false;
-        if (fMode === "da_nhan_du" && !st.isFull) return false;
-        if (fMode === "thieu_ho_so" && st.isFull) return false;
+        if (fMode === "old_merged_close") {
+          if (!rec.isOldMergedToClose) return false;
+        } else {
+          if (rec.isOldMergedToClose) return false;
+          if (fMode === "sap_nhap" && rec.status !== "sap_nhap") return false;
+          if (fMode === "chua_sap_nhap" && (rec.status === "sap_nhap" || rec.status === "kien_toan")) return false;
+          if (fMode === "kien_toan" && rec.status !== "kien_toan") return false;
+          if (fMode === "da_nhan_du" && !st.isFull) return false;
+          if (fMode === "thieu_ho_so" && st.isFull) return false;
+        }
         if (q) {
           const hay = normVn(`${g.code} ${g.leader} ${g.xa} ${g.dgd} ${g.hdt} ${rec.note} ${rec.mergeToLeader}`);
           if (!hay.includes(q)) return false;
@@ -5471,20 +5602,69 @@
       });
     }
 
+    function renderOldMergedCloseWarningPanel(fXa, qNorm) {
+      const oldList = getOldMergedGroupsToCloseList(fXa, qNorm);
+      const stillOpenCnt = oldList.filter(x => x.stillInLoans).length;
+      if (oldList.length === 0) {
+        return `<div class="bg-amber-50/80 rounded-2xl border border-amber-300 p-4 text-center text-xs text-amber-900">Không có mã Tổ cũ đã sáp nhập nào cần lưu ý đóng trong bộ lọc hiện tại.</div>`;
+      }
+      return `
+        <div class="bg-white/95 rounded-2xl border-2 border-amber-400 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-amber-600 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs sm:text-sm font-extrabold">⚠️ LƯU Ý ĐÓNG CÁC MÃ TỔ CŨ ĐÃ SÁP NHẬP (${oldList.length} mã tổ cũ)</h4>
+              <div class="text-[10.5px] text-amber-100">Các mã tổ cũ dưới đây đã sáp nhập sang Tổ mới ở Mục I — ${stillOpenCnt > 0 ? `<strong class="underline">${stillOpenCnt} mã tổ cũ VẪN CÒN DƯ NỢ/TV</strong> cần xử lý tất toán &amp; đóng mã tổ ngay!` : `đã chuyển hết dư nợ, đề nghị rà soát đóng mã tổ trên Intellect.`}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">${stillOpenCnt} còn dư nợ · ${oldList.length - stillOpenCnt} đã hết TV</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="bg-amber-50 text-amber-950 font-extrabold">
+                  <th class="px-2 py-1.5 border border-amber-200 text-center w-8">STT</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Xã / Địa bàn</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Mã Tổ cũ đã sáp nhập</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Đã sáp nhập sang Tổ mới (Mục I)</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Tình trạng &amp; Lưu ý đóng tổ</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${oldList.map((o, i) => `
+                  <tr class="${o.stillInLoans ? 'bg-rose-50/70' : 'hover:bg-amber-50/40'}">
+                    <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
+                    <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(o.xa || o.diaBan)}</div><div class="text-[10px] text-slate-500">${escapeHtml(o.dgd || "")}</div></td>
+                    <td class="px-2 py-1.5 border border-slate-200 font-extrabold text-amber-950">${escapeHtml(o.oldLeader)} <span class="font-mono text-rose-700">(${escapeHtml(o.oldCode)})</span></td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-sky-900 font-bold">➜ ${escapeHtml(o.targets.join("; "))} <span class="text-[10px] font-normal text-slate-500">(${o.soSn} TV)</span></td>
+                    <td class="px-2 py-1.5 border border-slate-200">
+                      ${o.stillInLoans
+                        ? `<span class="inline-block px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">🔴 CÒN ${o.liveMemberCount} TV · Dư nợ ${fmtMoney(o.liveTotalBal)} — LƯU Ý ĐÓNG TỔ NGAY</span>`
+                        : `<span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">⚠️ Đã chuyển hết TV — Kiểm tra đóng mã tổ cũ trên hệ thống</span>`}
+                      ${o.notes.length ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(o.notes.join("; "))}</div>` : ""}
+                    </td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
     function renderReport4336() {
       const allGroups = report4336State.groups || [];
-      let mergedCnt = 0, notMergedCnt = 0, consolidatedCnt = 0, fullDocsCnt = 0, missingDocsCnt = 0;
+      let activeTotalCnt = 0, mergedCnt = 0, consolidatedCnt = 0, fullDocsCnt = 0, missingDocsCnt = 0;
       allGroups.forEach(g => {
-        const rec = getReport4336Record(g.code);
+        const rec = getReport4336Record(g.code, g);
+        if (rec.isOldMergedToClose) return;
+        activeTotalCnt++;
         const st = getReport4336DocStats(rec);
-        if (rec.status === "sap_nhap") mergedCnt++; else notMergedCnt++;
+        if (rec.status === "sap_nhap") mergedCnt++;
         if (rec.status === "kien_toan") consolidatedCnt++;
         if (st.isFull) fullDocsCnt++; else missingDocsCnt++;
       });
+      const oldCloseAll = getOldMergedGroupsToCloseList("", "");
       const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setT("r4336KpiTotal", allGroups.length);
+      setT("r4336KpiTotal", activeTotalCnt);
       setT("r4336KpiMerged", mergedCnt);
-      setT("r4336KpiNotMerged", notMergedCnt);
+      setT("r4336KpiOldClose", oldCloseAll.length);
       setT("r4336KpiConsolidated", consolidatedCnt);
       setT("r4336KpiFullDocs", fullDocsCnt);
       setT("r4336KpiMissingDocs", missingDocsCnt);
@@ -5492,6 +5672,9 @@
 
       const box = document.getElementById("report4336Body");
       if (!box) return;
+      const fMode = document.getElementById("r4336FilterMode")?.value || "all";
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
       const filtered = getFilteredReport4336Groups();
 
       if (allGroups.length === 0) {
@@ -5506,6 +5689,11 @@
 
       if (report4336State.viewMode === "mergers") {
         renderReport4336MergersSubreport(box);
+        return;
+      }
+
+      if (fMode === "old_merged_close") {
+        box.innerHTML = renderOldMergedCloseWarningPanel(fXa, qNorm);
         return;
       }
 
@@ -5524,11 +5712,23 @@
 
       const canCheck = canAccountantCheck4336();
       let html = "";
+      const oldStillOpen = getOldMergedGroupsToCloseList(fXa, qNorm).filter(x => x.stillInLoans);
+      if (oldStillOpen.length > 0 && (fMode === "all" || fMode === "sap_nhap")) {
+        html += `
+          <div class="rounded-2xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+            <div>
+              <strong>⚠️ Lưu ý đóng mã tổ cũ đã sáp nhập:</strong> Phát hiện <strong>${oldStillOpen.length} mã tổ cũ</strong> đã sáp nhập nhưng vẫn còn dư nợ/TV trên dữ liệu (đã tự động lọc khỏi danh sách thiếu hồ sơ):
+              <span class="font-mono font-bold text-rose-700">${oldStillOpen.map(o => `${o.oldLeader} (${o.oldCode})`).join(", ")}</span>
+            </div>
+            <button type="button" onclick="setReport4336FilterMode('old_merged_close')" class="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] cursor-pointer">🔍 Xem danh sách cần đóng</button>
+          </div>`;
+      }
+
       byXa.forEach((byDgd, xaName) => {
         let xaTotal = 0, xaMerged = 0, xaCons = 0, xaFull = 0;
         byDgd.forEach(list => list.forEach(g => {
           xaTotal++;
-          const rec = getReport4336Record(g.code);
+          const rec = getReport4336Record(g.code, g);
           if (rec.status === "sap_nhap") xaMerged++;
           if (rec.status === "kien_toan") xaCons++;
           if (getReport4336DocStats(rec).isFull) xaFull++;
@@ -5558,16 +5758,17 @@
               <div class="space-y-2">`;
 
           list.forEach(g => {
-            const rec = getReport4336Record(g.code);
+            const rec = getReport4336Record(g.code, g);
             const st = getReport4336DocStats(rec);
-            const cardBorder = st.isFull ? "border-emerald-300 bg-emerald-50/20" : "border-rose-300 bg-rose-50/25";
+            const isKt = rec.status === "kien_toan";
+            const cardBorder = st.isFull ? "border-emerald-300 bg-emerald-50/20" : (isKt ? "border-indigo-300 bg-indigo-50/20" : "border-rose-300 bg-rose-50/25");
             const statusBadge = rec.status === "sap_nhap"
               ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold">🔄 Mục I: Tổ đã sáp nhập${rec.isSeededNewMerger ? " (Tổ mới nhận SN)" : (rec.mergeToLeader ? " ➜ " + escapeHtml(rec.mergeToLeader) : "")}</span>`
-              : (rec.status === "kien_toan"
-                ? `<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">🏛️ Mục II: Đã kiện toàn (KT đã nhận HS)</span>`
+              : (isKt
+                ? `<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">🏛️ Mục II: Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</span>`
                 : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">⚪ Chưa KT / Chưa SN</span>`);
 
-            const docPills = R4336_DOC_KEYS.map(dk => {
+            const docPills = st.requiredKeys.map(dk => {
               const checked = !!rec.docs[dk.key];
               const cls = checked
                 ? "bg-emerald-600 border-emerald-700 text-white"
@@ -5575,6 +5776,13 @@
               return `<button type="button" onclick="toggleReport4336Doc('${escapeHtml(g.code)}','${dk.key}')"
                 class="px-2 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer transition ${cls}">${checked ? "✓" : "✕"} ${dk.label}</button>`;
             }).join("");
+
+            const ktToggleBtn = rec.status !== "sap_nhap"
+              ? `<button type="button" onclick="toggleReport4336KienToan('${escapeHtml(g.code)}')"
+                  class="px-2 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer transition ${isKt ? 'bg-indigo-600 border-indigo-700 text-white' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-900'}">
+                  ${isKt ? '☑ Tổ Kiện toàn' : '☐ Tổ Kiện toàn'}
+                </button>`
+              : "";
 
             html += `
                 <div class="rounded-xl border ${cardBorder} p-2.5 space-y-2 text-xs">
@@ -5585,8 +5793,8 @@
                         <span class="font-extrabold text-slate-900">${escapeHtml(g.leader)}</span>
                         ${statusBadge}
                         ${st.isFull
-                          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold">✅ KT đã nhận đủ (6/6)</span>`
-                          : `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">🔴 Thiếu ${st.missing.length} mẫu: ${st.missing.join(", ")}</span>`}
+                          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold">✅ KT đã nhận đủ (${st.checked}/${st.total})</span>`
+                          : `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">🔴 Thiếu ${st.missing.length}/${st.total} mẫu: ${st.missing.join(", ")}</span>`}
                       </div>
                       <div class="text-[10.5px] text-slate-500">
                         ${g.hdt ? `Hội: <strong>${escapeHtml(g.hdt)}</strong> · ` : ""}${g.memberCount} tổ viên · Dư nợ: <strong>${fmtMoney(g.totalBal)}</strong>
@@ -5595,6 +5803,7 @@
                       </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
+                      ${ktToggleBtn}
                       <button type="button" onclick="openReport4336MergePicker('${escapeHtml(g.code)}')"
                         class="px-2 py-1 rounded-lg ${rec.status === 'sap_nhap' ? 'bg-sky-600 text-white' : 'bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900'} text-[11px] font-bold cursor-pointer">
                         🔄 ${rec.status === 'sap_nhap' ? 'Sửa sáp nhập' : 'Nhặt sáp nhập'}
@@ -5604,11 +5813,12 @@
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
                     <button type="button" onclick="toggleReport4336AcctAll('${escapeHtml(g.code)}')"
-                      class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer transition ${rec.acctReceived ? 'bg-emerald-700 border-emerald-800 text-white' : 'bg-amber-50 border-amber-400 text-amber-900 hover:bg-amber-100'}">
-                      ${rec.acctReceived ? "✅ Kế toán đã nhận HS" : "☐ Kế toán nhận đủ 6 mẫu"}
+                      class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer transition ${st.isFull ? 'bg-emerald-700 border-emerald-800 text-white' : 'bg-amber-50 border-amber-400 text-amber-900 hover:bg-amber-100'}">
+                      ${st.isFull ? `✅ Kế toán đã nhận đủ (${st.total}/${st.total})` : (isKt ? "☐ Kế toán nhận đủ 2 mẫu (10A, 11/TD)" : "☐ Kế toán nhận đủ 6 mẫu")}
                     </button>
                     <span class="text-[10.5px] font-bold text-slate-500">${canCheck ? "Tích nhận:" : "Kế toán nhận:"}</span>
                     ${docPills}
+                    ${isKt ? `<span class="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">Tổ Kiện toàn chỉ nhận 10A &amp; 11/TD</span>` : ""}
                   </div>
                   ${rec.updatedAt ? `<div class="text-[10px] text-slate-400">Cập nhật: ${escapeHtml(rec.updatedAt)} · ${escapeHtml(rec.updatedBy)}</div>` : ""}
                 </div>`;
@@ -5624,14 +5834,17 @@
     }
 
     function renderReport4336SummaryView(box, groups) {
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
+      const activeGroups = groups.filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
       const byPoint = new Map();
-      groups.forEach(g => {
+      activeGroups.forEach(g => {
         const key = `${g.xa}|||${g.dgd}`;
         if (!byPoint.has(key)) {
           byPoint.set(key, { xa: g.xa, dgd: g.dgd, total: 0, merged: 0, notMerged: 0, consolidated: 0, full: 0, missing: 0 });
         }
         const row = byPoint.get(key);
-        const rec = getReport4336Record(g.code);
+        const rec = getReport4336Record(g.code, g);
         const st = getReport4336DocStats(rec);
         row.total++;
         if (rec.status === "sap_nhap") row.merged++; else row.notMerged++;
@@ -5639,14 +5852,20 @@
         if (st.isFull) row.full++; else row.missing++;
       });
 
-      const mergedList = groups.filter(g => getReport4336Record(g.code).status === "sap_nhap");
-      const consList = groups.filter(g => getReport4336Record(g.code).status === "kien_toan");
-      const missingList = groups.filter(g => !getReport4336DocStats(getReport4336Record(g.code)).isFull);
+      const mergedList = activeGroups.filter(g => getReport4336Record(g.code, g).status === "sap_nhap");
+      const consList = activeGroups.filter(g => getReport4336Record(g.code, g).status === "kien_toan");
+      const missingList = activeGroups.filter(g => !getReport4336DocStats(getReport4336Record(g.code, g)).isFull);
 
-      const renderDocCells = (rec) => R4336_DOC_KEYS.map(dk => {
-        const ok = !!rec.docs[dk.key];
-        return `<td class="px-1.5 py-1.5 text-center font-extrabold border border-slate-200 ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? "✓" : "Thiếu"}</td>`;
-      }).join("");
+      const renderDocCells = (rec) => {
+        const isKt = rec.status === "kien_toan";
+        return R4336_DOC_KEYS.map(dk => {
+          if (isKt && !R4336_KIENTOA_DOC_KEY_SET.has(dk.key)) {
+            return `<td class="px-1.5 py-1.5 text-center font-semibold border border-slate-200 bg-slate-50 text-slate-400">—</td>`;
+          }
+          const ok = !!rec.docs[dk.key];
+          return `<td class="px-1.5 py-1.5 text-center font-extrabold border border-slate-200 ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${ok ? "✓" : "Thiếu"}</td>`;
+        }).join("");
+      };
 
       const renderGroupTable = (title, badgeCls, list, isMergedTable) => `
         <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
@@ -5660,7 +5879,7 @@
                 <tr class="bg-slate-50 text-slate-700 font-bold">
                   <th class="px-2 py-1.5 border border-slate-200 text-center w-8">STT</th>
                   <th class="px-2 py-1.5 border border-slate-200 text-left">Xã / Điểm GD</th>
-                  <th class="px-2 py-1.5 border border-slate-200 text-left">${isMergedTable ? "Tổ cũ bị sáp nhập ➜ Tổ mới" : "Mã tổ &amp; Tổ trưởng"}</th>
+                  <th class="px-2 py-1.5 border border-slate-200 text-left">${isMergedTable ? "Tổ mới nhận sáp nhập (từ Tổ cũ)" : "Mã tổ &amp; Tổ trưởng"}</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">KT nhận</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10A</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10B</th>
@@ -5674,10 +5893,10 @@
                 ${list.length === 0
                   ? `<tr><td colspan="10" class="p-4 text-center text-slate-400">Chưa có tổ nào trong nhóm này.</td></tr>`
                   : list.map((g, i) => {
-                      const rec = getReport4336Record(g.code);
+                      const rec = getReport4336Record(g.code, g);
                       const mergeInfo = isMergedTable && rec.mergeToLeader
                         ? `<div class="text-[10px] text-sky-800 font-bold">${rec.isSeededNewMerger ? "🔄 Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} TV / Tổng ${rec.tongTvToMoi} TV</div>`
-                        : "";
+                        : (rec.status === "kien_toan" ? `<div class="text-[10px] text-indigo-700 font-bold">🏛️ Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</div>` : "");
                       return `<tr>
                         <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
                         <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(g.xa)}</div><div class="text-[10px] text-slate-500">${escapeHtml(g.dgd)}</div></td>
@@ -5727,30 +5946,40 @@
             </table>
           </div>
         </div>
-        ${renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336)", "bg-sky-50 text-sky-950", mergedList, true)}
-        ${renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (Tự ghi nhận khi Kế toán tích đã nhận HS)", "bg-indigo-50 text-indigo-950", consList, false)}
+        ${renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336 — Đủ 6 mẫu)", "bg-sky-50 text-sky-950", mergedList, true)}
+        ${renderOldMergedCloseWarningPanel(fXa, qNorm)}
+        ${renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (Chỉ nhận 2 mẫu: 10A và 11/TD)", "bg-indigo-50 text-indigo-950", consList, false)}
         ${renderGroupTable("III. Danh sách Tổ TK&VV Chưa nhận / Còn thiếu hồ sơ (Báo đỏ)", "bg-rose-50 text-rose-900", missingList, false)}
       `;
     }
 
     function printReport4336() {
-      const groups = getFilteredReport4336Groups();
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
+      const groups = getFilteredReport4336Groups().filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const todayStr = new Date().toLocaleDateString("vi-VN");
-      const mergedList = groups.filter(g => getReport4336Record(g.code).status === "sap_nhap");
-      const consList = groups.filter(g => getReport4336Record(g.code).status === "kien_toan");
-      const missingList = groups.filter(g => !getReport4336DocStats(getReport4336Record(g.code)).isFull);
+      const mergedList = groups.filter(g => getReport4336Record(g.code, g).status === "sap_nhap");
+      const consList = groups.filter(g => getReport4336Record(g.code, g).status === "kien_toan");
+      const missingList = groups.filter(g => !getReport4336DocStats(getReport4336Record(g.code, g)).isFull);
+      const oldCloseList = getOldMergedGroupsToCloseList(fXa, qNorm);
 
       const mkRows = (list, isMerged) => list.length === 0
         ? `<tr><td colspan="11" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Không có tổ nào</td></tr>`
         : list.map((g, i) => {
-            const rec = getReport4336Record(g.code);
-            const cDoc = (k) => rec.docs[k]
-              ? `<td style="border:1px solid #333;padding:4px;text-align:center;color:#065f46;font-weight:bold;background:#ecfdf5">✓</td>`
-              : `<td style="border:1px solid #333;padding:4px;text-align:center;color:#b91c1c;font-weight:bold;background:#fee2e2">Thiếu</td>`;
+            const rec = getReport4336Record(g.code, g);
+            const isKt = rec.status === "kien_toan";
+            const cDoc = (k) => {
+              if (isKt && !R4336_KIENTOA_DOC_KEY_SET.has(k)) {
+                return `<td style="border:1px solid #333;padding:4px;text-align:center;color:#94a3b8;background:#f8fafc">—</td>`;
+              }
+              return rec.docs[k]
+                ? `<td style="border:1px solid #333;padding:4px;text-align:center;color:#065f46;font-weight:bold;background:#ecfdf5">✓</td>`
+                : `<td style="border:1px solid #333;padding:4px;text-align:center;color:#b91c1c;font-weight:bold;background:#fee2e2">Thiếu</td>`;
+            };
             const extra = isMerged && rec.mergeToLeader
               ? `<br><span style="font-size:9.5pt;color:#0369a1">${rec.isSeededNewMerger ? "Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} / Tổng ${rec.tongTvToMoi} TV</span>`
-              : "";
+              : (isKt ? `<br><span style="font-size:9pt;color:#4338ca">Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</span>` : "");
             return `<tr>
               <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
               <td style="border:1px solid #333;padding:4px">${escapeHtml(g.xa)}</td>
@@ -5760,6 +5989,16 @@
               ${cDoc("10A")}${cDoc("10B")}${cDoc("10C")}${cDoc("10D")}${cDoc("11TD")}${cDoc("01BG_02BG")}
             </tr>`;
           }).join("");
+
+      const oldCloseRowsHtml = oldCloseList.length === 0
+        ? `<tr><td colspan="5" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Không có mã tổ cũ đã sáp nhập cần lưu ý đóng</td></tr>`
+        : oldCloseList.map((o, i) => `<tr>
+            <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
+            <td style="border:1px solid #333;padding:4px">${escapeHtml(o.xa || o.diaBan)}</td>
+            <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(o.oldLeader)}</b> (${escapeHtml(o.oldCode)})</td>
+            <td style="border:1px solid #333;padding:4px">➜ ${escapeHtml(o.targets.join("; "))} (${o.soSn} TV)</td>
+            <td style="border:1px solid #333;padding:4px;font-weight:bold;${o.stillInLoans ? 'color:#b91c1c;background:#fee2e2' : 'color:#92400e;background:#fffbeb'}">${o.stillInLoans ? `Còn ${o.liveMemberCount} TV (${fmtMoney(o.liveTotalBal)}) — Cần xử lý &amp; đóng mã tổ cũ` : 'Đã chuyển hết TV — Rà soát đóng mã tổ cũ trên hệ thống'}</td>
+          </tr>`).join("");
 
       const tblHead = `<thead><tr style="background:#eef2f6">
         <th style="border:1px solid #333;padding:4px">STT</th>
@@ -5781,12 +6020,24 @@
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
         <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO TÌNH HÌNH KIỆN TOÀN, SÁP NHẬP TỔ TK&amp;VV VÀ GIAO NHẬN HỒ SƠ THEO VB 4336</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:10px">Ngày lập: ${todayStr} · Tổng: ${groups.length} Tổ TK&amp;VV (Đã sáp nhập: ${mergedList.length} · Đã kiện toàn: ${consList.length} · Thiếu hồ sơ: ${missingList.length})</div>
+        <div style="text-align:center;font-style:italic;margin-bottom:10px">Ngày lập: ${todayStr} · Tổng: ${groups.length} Tổ hoạt động (Đã sáp nhập: ${mergedList.length} · Lưu ý đóng mã tổ cũ: ${oldCloseList.length} · Tổ Kiện toàn: ${consList.length} · Thiếu hồ sơ: ${missingList.length})</div>
 
-        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">I. DANH SÁCH TỔ TRƯỞNG ĐÃ SÁP NHẬP (${mergedList.length} tổ)</h3>
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">I. DANH SÁCH TỔ TRƯỞNG ĐÃ SÁP NHẬP (${mergedList.length} tổ — Đủ 6 mẫu: 10A, 10B, 10C, 10D, 11/TD, 01-02BG)</h3>
         <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(mergedList, true)}</tbody></table></div>
 
-        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">II. DANH SÁCH TỔ TRƯỞNG ĐÃ KIỆN TOÀN — KẾ TOÁN ĐÃ NHẬN HỒ SƠ (${consList.length} tổ)</h3>
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold;color:#92400e">LƯU Ý ĐÓNG CÁC MÃ TỔ CŨ ĐÃ SÁP NHẬP (${oldCloseList.length} mã tổ cũ)</h3>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">
+          <thead><tr style="background:#fef3c7">
+            <th style="border:1px solid #333;padding:4px">STT</th>
+            <th style="border:1px solid #333;padding:4px">Xã/Phường</th>
+            <th style="border:1px solid #333;padding:4px">Mã Tổ cũ đã sáp nhập</th>
+            <th style="border:1px solid #333;padding:4px">Đã sáp nhập sang Tổ mới</th>
+            <th style="border:1px solid #333;padding:4px">Lưu ý tình trạng đóng tổ cũ</th>
+          </tr></thead>
+          <tbody>${oldCloseRowsHtml}</tbody>
+        </table></div>
+
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">II. DANH SÁCH TỔ TRƯỞNG ĐÃ KIỆN TOÀN — CHỈ NHẬN MẪU 10A &amp; 11/TD (${consList.length} tổ)</h3>
         <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(consList, false)}</tbody></table></div>
 
         <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">III. DANH SÁCH TỔ TK&amp;VV CHƯA NHẬN / CÒN THIẾU HỒ SƠ (${missingList.length} tổ)</h3>
@@ -8289,7 +8540,9 @@ function doGet(e) {
       }
 
       var rawStatus = String(p.st || prev.status || "chua_thuc_hien").trim();
-      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
+      var finalStatus = (rawStatus === "sap_nhap")
+        ? "sap_nhap"
+        : ((rawStatus === "kien_toan" || (acctBool && saveMode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
       mapR[gcode] = {
         status: finalStatus,
         acctReceived: acctBool,
@@ -8332,7 +8585,10 @@ function doGet(e) {
         if (r.status === "sap_nhap") mergedCnt++;
         if (r.status === "kien_toan") consCnt++;
         var d = r.docs || {};
-        if (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]) fullCnt++;
+        var isFullRec = (r.status === "kien_toan")
+          ? (r.acctReceived && d["10A"] && d["11TD"])
+          : (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]);
+        if (isFullRec) fullCnt++;
       });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
       var uniqueNewMap = {};

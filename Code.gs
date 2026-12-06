@@ -1428,7 +1428,9 @@ function doGet(e) {
       }
 
       var rawStatus = String(p.st || prev.status || "chua_thuc_hien").trim();
-      var finalStatus = (rawStatus === "sap_nhap") ? "sap_nhap" : (acctBool ? "kien_toan" : "chua_thuc_hien");
+      var finalStatus = (rawStatus === "sap_nhap")
+        ? "sap_nhap"
+        : ((rawStatus === "kien_toan" || (acctBool && saveMode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
       mapR[gcode] = {
         status: finalStatus,
         acctReceived: acctBool,
@@ -1471,7 +1473,10 @@ function doGet(e) {
         if (r.status === "sap_nhap") mergedCnt++;
         if (r.status === "kien_toan") consCnt++;
         var d = r.docs || {};
-        if (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]) fullCnt++;
+        var isFullRec = (r.status === "kien_toan")
+          ? (r.acctReceived && d["10A"] && d["11TD"])
+          : (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]);
+        if (isFullRec) fullCnt++;
       });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
       var uniqueNewMap = {};
