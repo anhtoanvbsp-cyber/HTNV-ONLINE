@@ -937,7 +937,7 @@
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10.5px] font-extrabold mb-1">📑 MỤC BÁO CÁO · VB 4336</div>
                 <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">1. Báo cáo Kiện toàn và Sáp nhập Tổ TK&amp;VV (theo VB 4336)</h3>
                 <p class="text-[11px] text-slate-600 mt-0.5">
-                  Liệt kê Tổ TK&amp;VV theo <strong>Xã → Điểm Giao dịch</strong> · Mục I: <strong>Tổ đã Sáp nhập</strong> (đủ 6 mẫu) &amp; <strong>lọc lưu ý đóng mã tổ cũ đã sáp nhập</strong> · Mục II: <strong>Tích Tổ Kiện toàn</strong> (<strong>chỉ nhận 2 mẫu: 10A và 11/TD</strong>) · Mục thiếu <span class="text-rose-700 font-extrabold">báo đỏ</span>.
+                  Liệt kê Tổ TK&amp;VV theo <strong>Xã → Điểm Giao dịch</strong> · Mục I: <strong>Tổ đã Sáp nhập</strong> (đủ 7 mẫu; Sáp nhập ko 10B: 6 mẫu) &amp; <strong>lọc lưu ý đóng mã tổ cũ đã sáp nhập</strong> · Mục II: <strong>Tích Tổ Kiện toàn</strong> (<strong>chỉ nhận 2 mẫu: 10A và 11/TD</strong>) · Mục thiếu <span class="text-rose-700 font-extrabold">báo đỏ</span>.
                 </p>
                 <div id="r4336AreaScopeBadge" class="hidden mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-extrabold"></div>
               </div>
@@ -996,7 +996,7 @@
                   <select id="r4336FilterMode" onchange="renderReport4336()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
                     <option value="all">Tất cả Tổ TK&amp;VV (đang hoạt động)</option>
                     <option value="sap_nhap">🔄 Tổ đã sáp nhập (Mục I)</option>
-                    <option value="sap_nhap_no10b">📋 Sáp nhập ko 10B (không đổi Tổ trưởng · 5 mẫu)</option>
+                    <option value="sap_nhap_no10b">📋 Sáp nhập ko 10B (không đổi Tổ trưởng · 6 mẫu)</option>
                     <option value="old_merged_close">⚠️ Mã tổ cũ đã sáp nhập (Lưu ý đóng tổ)</option>
                     <option value="kien_toan">🏛️ Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</option>
                     <option value="chua_sap_nhap">⚪ Tổ chưa sáp nhập / chưa kiện toàn</option>
@@ -5036,7 +5036,8 @@
     const R4336_DOC_KEYS = [
       { key: "10A", label: "10A" },
       { key: "10B", label: "10B" },
-      { key: "10C", label: "10C" },
+      { key: "10C_KN", label: "10C kết nạp" },
+      { key: "10C_CR", label: "10C cho ra" },
       { key: "10D", label: "10D" },
       { key: "11TD", label: "11/TD" },
       { key: "01BG_02BG", label: "01BG-02BG" }
@@ -5155,7 +5156,7 @@
     }
 
     const R4336_KIENTOA_DOC_KEY_SET = new Set(["10A", "11TD"]);
-    const R4336_NO10B_DOC_KEY_SET = new Set(["10A", "10C", "10D", "11TD", "01BG_02BG"]);
+    const R4336_NO10B_DOC_KEY_SET = new Set(["10A", "10C_KN", "10C_CR", "10D", "11TD", "01BG_02BG"]);
 
     function isRealOldGroupMergerRow(m) {
       if (!m) return false;
@@ -5413,6 +5414,8 @@
         const st = (r.status === "sap_nhap" || (seeded && !r.unmergedManual))
           ? "sap_nhap"
           : ((r.status === "kien_toan" || acct) ? "kien_toan" : "chua_thuc_hien");
+        const has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
+        const has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
         return {
           status: st,
           no10B: st === "sap_nhap" && !!r.no10B,
@@ -5420,7 +5423,9 @@
           docs: {
             "10A": !!d["10A"],
             "10B": !!d["10B"],
-            "10C": !!d["10C"],
+            "10C_KN": has10CKn,
+            "10C_CR": has10CCr,
+            "10C": !!(has10CKn && has10CCr),
             "10D": !!d["10D"],
             "11TD": !!d["11TD"],
             "01BG_02BG": !!d["01BG_02BG"]
@@ -5443,7 +5448,7 @@
           status: "sap_nhap",
           no10B: false,
           acctReceived: false,
-          docs: { "10A": false, "10B": false, "10C": false, "10D": false, "11TD": false, "01BG_02BG": false },
+          docs: { "10A": false, "10B": false, "10C_KN": false, "10C_CR": false, "10C": false, "10D": false, "11TD": false, "01BG_02BG": false },
           mergeToCode: "",
           mergeToLeader: seeded.fromText,
           soTvSapNhap: seeded.soSn,
@@ -5461,7 +5466,7 @@
         status: "chua_thuc_hien",
         no10B: false,
         acctReceived: false,
-        docs: { "10A": false, "10B": false, "10C": false, "10D": false, "11TD": false, "01BG_02BG": false },
+        docs: { "10A": false, "10B": false, "10C_KN": false, "10C_CR": false, "10C": false, "10D": false, "11TD": false, "01BG_02BG": false },
         mergeToCode: "",
         mergeToLeader: "",
         soTvSapNhap: 0,
@@ -5659,7 +5664,7 @@
                 <th style="border:1px solid #333;padding:5px;text-align:left">Phòng Giao dịch</th>
                 <th style="border:1px solid #333;padding:5px">Số tổ đã sáp nhập</th>
                 <th style="border:1px solid #333;padding:5px">Số tổ đã kiện toàn (KT nhận)</th>
-                <th style="border:1px solid #333;padding:5px">Đủ 6/6 mẫu hồ sơ 4336</th>
+                <th style="border:1px solid #333;padding:5px">Đủ mẫu hồ sơ 4336</th>
               </tr></thead>
               <tbody>
                 ${rows.map((r, i) => `<tr>
@@ -5911,8 +5916,8 @@
       rec.acctReceived = reqKeys.some(dk => !!rec.docs[dk.key]);
       persistReport4336Record(gcode, rec, "no10b");
       showToast(rec.no10B
-        ? `✅ Đã tích [Sáp nhập ko 10B] cho Tổ ${gcode} — chỉ yêu cầu 5 mẫu: 10A, 10C, 10D, 11/TD, 01BG-02BG!`
-        : `↩️ Đã bỏ tích [Sáp nhập ko 10B] cho Tổ ${gcode} (yêu cầu đủ 6 mẫu gồm cả 10B).`);
+        ? `✅ Đã tích [Sáp nhập ko 10B] cho Tổ ${gcode} — chỉ yêu cầu 6 mẫu: 10A, 10C kết nạp, 10C cho ra, 10D, 11/TD, 01BG-02BG!`
+        : `↩️ Đã bỏ tích [Sáp nhập ko 10B] cho Tổ ${gcode} (yêu cầu đủ 7 mẫu gồm cả 10B).`);
     }
 
     function toggleReport4336Doc(gcode, docKey) {
@@ -5934,6 +5939,7 @@
         return;
       }
       rec.docs[docKey] = !rec.docs[docKey];
+      rec.docs["10C"] = !!(rec.docs["10C_KN"] && rec.docs["10C_CR"]);
       const reqKeys = getRequiredDocKeysForRecord(rec);
       const anyChecked = reqKeys.some(dk => rec.docs[dk.key]);
       rec.acctReceived = anyChecked;
@@ -5958,6 +5964,7 @@
       const nextVal = !(rec.acctReceived && allReqChecked);
       rec.acctReceived = nextVal;
       reqKeys.forEach(dk => { rec.docs[dk.key] = nextVal; });
+      rec.docs["10C"] = !!(rec.docs["10C_KN"] && rec.docs["10C_CR"]);
       if (rec.status !== "sap_nhap" && rec.status !== "kien_toan") {
         rec.status = nextVal ? "kien_toan" : "chua_thuc_hien";
       }
@@ -6197,7 +6204,7 @@
             const isNo10B = rec.status === "sap_nhap" && !!rec.no10B;
             const cardBorder = st.isFull ? "border-emerald-300 bg-emerald-50/20" : (isNo10B ? "border-sky-300 bg-sky-50/25" : (isKt ? "border-indigo-300 bg-indigo-50/20" : "border-rose-300 bg-rose-50/25"));
             const statusBadge = rec.status === "sap_nhap"
-              ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold">🔄 Mục I: Tổ đã sáp nhập${isNo10B ? " · Sáp nhập ko 10B (5 mẫu)" : (rec.isSeededNewMerger ? " (Tổ mới nhận SN)" : (rec.mergeToLeader ? " ➜ " + escapeHtml(rec.mergeToLeader) : ""))}</span>`
+              ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold">🔄 Mục I: Tổ đã sáp nhập${isNo10B ? " · Sáp nhập ko 10B (6 mẫu)" : (rec.isSeededNewMerger ? " (Tổ mới nhận SN)" : (rec.mergeToLeader ? " ➜ " + escapeHtml(rec.mergeToLeader) : ""))}</span>`
               : (isKt
                 ? `<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-[10px] font-extrabold">🏛️ Mục II: Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</span>`
                 : `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">⚪ Chưa KT / Chưa SN</span>`);
@@ -6253,7 +6260,7 @@
                   <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
                     <button type="button" onclick="toggleReport4336AcctAll('${escapeHtml(g.code)}')"
                       class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold transition ${canCheckGroup ? 'cursor-pointer' : 'opacity-75 cursor-not-allowed'} ${st.isFull ? 'bg-emerald-700 border-emerald-800 text-white' : 'bg-amber-50 border-amber-400 text-amber-900 hover:bg-amber-100'}">
-                      ${st.isFull ? `✅ Kế toán đã nhận đủ (${st.total}/${st.total})` : (isKt ? "☐ Kế toán nhận đủ 2 mẫu (10A, 11/TD)" : (isNo10B ? "☐ Kế toán nhận đủ 5 mẫu (ko 10B)" : "☐ Kế toán nhận đủ 6 mẫu"))}
+                      ${st.isFull ? `✅ Kế toán đã nhận đủ (${st.total}/${st.total})` : (isKt ? "☐ Kế toán nhận đủ 2 mẫu (10A, 11/TD)" : (isNo10B ? "☐ Kế toán nhận đủ 6 mẫu (ko 10B)" : "☐ Kế toán nhận đủ 7 mẫu"))}
                     </button>
                     <span class="text-[10.5px] font-bold text-slate-500">${canCheckGroup ? "Tích nhận:" : "Kế toán nhận:"}</span>
                     ${docPills}
@@ -6324,7 +6331,8 @@
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">KT nhận</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10A</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10B</th>
-                  <th class="px-1.5 py-1.5 border border-slate-200 text-center">10C</th>
+                  <th class="px-1.5 py-1.5 border border-slate-200 text-center">10C kết nạp</th>
+                  <th class="px-1.5 py-1.5 border border-slate-200 text-center">10C cho ra</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10D</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">11/TD</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">01-02BG</th>
@@ -6332,13 +6340,13 @@
               </thead>
               <tbody>
                 ${list.length === 0
-                  ? `<tr><td colspan="10" class="p-4 text-center text-slate-400">Chưa có tổ nào trong nhóm này.</td></tr>`
+                  ? `<tr><td colspan="11" class="p-4 text-center text-slate-400">Chưa có tổ nào trong nhóm này.</td></tr>`
                   : list.map((g, i) => {
                       const rec = getReport4336Record(g.code, g);
-                      const no10bTag = (rec.status === "sap_nhap" && rec.no10B) ? ` · <span class="text-sky-700">Sáp nhập ko 10B (5 mẫu)</span>` : "";
+                      const no10bTag = (rec.status === "sap_nhap" && rec.no10B) ? ` · <span class="text-sky-700">Sáp nhập ko 10B (6 mẫu)</span>` : "";
                       const mergeInfo = isMergedTable && rec.mergeToLeader
                         ? `<div class="text-[10px] text-sky-800 font-bold">${rec.isSeededNewMerger ? "🔄 Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} TV / Tổng ${rec.tongTvToMoi} TV${no10bTag}</div>`
-                        : (rec.status === "kien_toan" ? `<div class="text-[10px] text-indigo-700 font-bold">🏛️ Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</div>` : (rec.status === "sap_nhap" && rec.no10B ? `<div class="text-[10px] text-sky-700 font-bold">📋 Sáp nhập ko 10B (không đổi Tổ trưởng · 5 mẫu)</div>` : ""));
+                        : (rec.status === "kien_toan" ? `<div class="text-[10px] text-indigo-700 font-bold">🏛️ Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</div>` : (rec.status === "sap_nhap" && rec.no10B ? `<div class="text-[10px] text-sky-700 font-bold">📋 Sáp nhập ko 10B (không đổi Tổ trưởng · 6 mẫu)</div>` : ""));
                       return `<tr>
                         <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
                         <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(g.xa)}</div><div class="text-[10px] text-slate-500">${escapeHtml(g.dgd)}</div></td>
@@ -6388,7 +6396,7 @@
             </table>
           </div>
         </div>
-        ${renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336 — Đủ 6 mẫu)", "bg-sky-50 text-sky-950", mergedList, true)}
+        ${renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336 — Đủ 7 mẫu; ko 10B: 6 mẫu)", "bg-sky-50 text-sky-950", mergedList, true)}
         ${renderOldMergedCloseWarningPanel(fXa, qNorm)}
         ${renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (Chỉ nhận 2 mẫu: 10A và 11/TD)", "bg-indigo-50 text-indigo-950", consList, false)}
         ${renderGroupTable("III. Danh sách Tổ TK&VV Chưa nhận / Còn thiếu hồ sơ (Báo đỏ)", "bg-rose-50 text-rose-900", missingList, false)}
@@ -6407,7 +6415,7 @@
       const oldCloseList = getOldMergedGroupsToCloseList(fXa, qNorm);
 
       const mkRows = (list, isMerged) => list.length === 0
-        ? `<tr><td colspan="11" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Không có tổ nào</td></tr>`
+        ? `<tr><td colspan="12" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Không có tổ nào</td></tr>`
         : list.map((g, i) => {
             const rec = getReport4336Record(g.code, g);
             const isKt = rec.status === "kien_toan";
@@ -6421,15 +6429,15 @@
                 : `<td style="border:1px solid #333;padding:4px;text-align:center;color:#b91c1c;font-weight:bold;background:#fee2e2">Thiếu</td>`;
             };
             const extra = isMerged && rec.mergeToLeader
-              ? `<br><span style="font-size:9.5pt;color:#0369a1">${rec.isSeededNewMerger ? "Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} / Tổng ${rec.tongTvToMoi} TV${isNo10B ? " · Sáp nhập ko 10B (5 mẫu)" : ""}</span>`
-              : (isKt ? `<br><span style="font-size:9pt;color:#4338ca">Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</span>` : (isNo10B ? `<br><span style="font-size:9pt;color:#0369a1">Sáp nhập ko 10B (không đổi Tổ trưởng · 5 mẫu)</span>` : ""));
+              ? `<br><span style="font-size:9.5pt;color:#0369a1">${rec.isSeededNewMerger ? "Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} / Tổng ${rec.tongTvToMoi} TV${isNo10B ? " · Sáp nhập ko 10B (6 mẫu)" : ""}</span>`
+              : (isKt ? `<br><span style="font-size:9pt;color:#4338ca">Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</span>` : (isNo10B ? `<br><span style="font-size:9pt;color:#0369a1">Sáp nhập ko 10B (không đổi Tổ trưởng · 6 mẫu)</span>` : ""));
             return `<tr>
               <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
               <td style="border:1px solid #333;padding:4px">${escapeHtml(g.xa)}</td>
               <td style="border:1px solid #333;padding:4px">${escapeHtml(g.dgd)}</td>
               <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(g.leader)}</b> (${escapeHtml(g.code)})${extra}</td>
               <td style="border:1px solid #333;padding:4px;text-align:center;font-weight:bold;${rec.acctReceived ? 'color:#065f46;background:#ecfdf5' : 'color:#b91c1c;background:#fee2e2'}">${rec.acctReceived ? 'Đã nhận' : 'Chưa'}</td>
-              ${cDoc("10A")}${cDoc("10B")}${cDoc("10C")}${cDoc("10D")}${cDoc("11TD")}${cDoc("01BG_02BG")}
+              ${cDoc("10A")}${cDoc("10B")}${cDoc("10C_KN")}${cDoc("10C_CR")}${cDoc("10D")}${cDoc("11TD")}${cDoc("01BG_02BG")}
             </tr>`;
           }).join("");
 
@@ -6451,7 +6459,8 @@
         <th style="border:1px solid #333;padding:4px">KT nhận</th>
         <th style="border:1px solid #333;padding:4px">10A</th>
         <th style="border:1px solid #333;padding:4px">10B</th>
-        <th style="border:1px solid #333;padding:4px">10C</th>
+        <th style="border:1px solid #333;padding:4px">10C kết nạp</th>
+        <th style="border:1px solid #333;padding:4px">10C cho ra</th>
         <th style="border:1px solid #333;padding:4px">10D</th>
         <th style="border:1px solid #333;padding:4px">11/TD</th>
         <th style="border:1px solid #333;padding:4px">01-02BG</th>
@@ -6465,7 +6474,7 @@
         <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO TÌNH HÌNH KIỆN TOÀN, SÁP NHẬP TỔ TK&amp;VV VÀ GIAO NHẬN HỒ SƠ THEO VB 4336</h2>
         <div style="text-align:center;font-style:italic;margin-bottom:10px">Ngày lập: ${todayStr} · Tổng: ${groups.length} Tổ hoạt động (Đã sáp nhập: ${mergedList.length} · Lưu ý đóng mã tổ cũ: ${oldCloseList.length} · Tổ Kiện toàn: ${consList.length} · Thiếu hồ sơ: ${missingList.length})</div>
 
-        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">I. DANH SÁCH TỔ TRƯỞNG ĐÃ SÁP NHẬP (${mergedList.length} tổ — Đủ 6 mẫu: 10A, 10B, 10C, 10D, 11/TD, 01-02BG)</h3>
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">I. DANH SÁCH TỔ TRƯỞNG ĐÃ SÁP NHẬP (${mergedList.length} tổ — Đủ 7 mẫu: 10A, 10B, 10C kết nạp, 10C cho ra, 10D, 11/TD, 01-02BG; ko 10B: 6 mẫu)</h3>
         <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(mergedList, true)}</tbody></table></div>
 
         <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold;color:#92400e">LƯU Ý ĐÓNG CÁC MÃ TỔ CŨ ĐÃ SÁP NHẬP (${oldCloseList.length} mã tổ cũ)</h3>
@@ -9663,10 +9672,14 @@ function doGet(e) {
       }
 
       var acctBool = prev.acctReceived === true;
+      var prevHas10CKn = (prevDocs["10C_KN"] !== undefined) ? !!prevDocs["10C_KN"] : !!prevDocs["10C"];
+      var prevHas10CCr = (prevDocs["10C_CR"] !== undefined) ? !!prevDocs["10C_CR"] : !!prevDocs["10C"];
       var nextDocs = {
         "10A": !!prevDocs["10A"],
         "10B": !!prevDocs["10B"],
-        "10C": !!prevDocs["10C"],
+        "10C_KN": prevHas10CKn,
+        "10C_CR": prevHas10CCr,
+        "10C": !!(prevHas10CKn && prevHas10CCr),
         "10D": !!prevDocs["10D"],
         "11TD": !!prevDocs["11TD"],
         "01BG_02BG": !!prevDocs["01BG_02BG"]
@@ -9675,10 +9688,14 @@ function doGet(e) {
         var docsObj = {};
         try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
         acctBool = String(p.acct || "0") === "1";
+        var in10CKn = (docsObj["10C_KN"] !== undefined) ? !!docsObj["10C_KN"] : !!docsObj["10C"];
+        var in10CCr = (docsObj["10C_CR"] !== undefined) ? !!docsObj["10C_CR"] : !!docsObj["10C"];
         nextDocs = {
           "10A": !!docsObj["10A"],
           "10B": !!docsObj["10B"],
-          "10C": !!docsObj["10C"],
+          "10C_KN": in10CKn,
+          "10C_CR": in10CCr,
+          "10C": !!(in10CKn && in10CCr),
           "10D": !!docsObj["10D"],
           "11TD": !!docsObj["11TD"],
           "01BG_02BG": !!docsObj["01BG_02BG"]
@@ -9737,9 +9754,13 @@ function doGet(e) {
         if (r.status === "sap_nhap") mergedCnt++;
         if (r.status === "kien_toan") consCnt++;
         var d = r.docs || {};
+        var has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
+        var has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
         var isFullRec = (r.status === "kien_toan")
           ? (r.acctReceived && d["10A"] && d["11TD"])
-          : (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]);
+          : ((r.status === "sap_nhap" && r.no10B)
+            ? (r.acctReceived && d["10A"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"])
+            : (r.acctReceived && d["10A"] && d["10B"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"]));
         if (isFullRec) fullCnt++;
       });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
