@@ -1500,6 +1500,36 @@ function doGet(e) {
     return outputJsonOrJsonp({ status: "ok", summaries: summaries }, cb);
   }
 
+  if (p.api === "report_ttuq_all_units") {
+    var sTtuq = verifySessionToken(p.tk);
+    if (!sTtuq) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var idxTtuq = getUnitsIndexObj();
+    var propsTtuq = PropertiesService.getScriptProperties();
+    var branchTtuq = getBranchUnitsList();
+    var uMapTtuq = {};
+    branchTtuq.forEach(function(b) { uMapTtuq[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
+    Object.keys(idxTtuq).forEach(function(k) { if (!uMapTtuq[k]) uMapTtuq[k] = (idxTtuq[k] && idxTtuq[k].unitName) || ("PGD " + k); });
+    var ttuqList = [];
+    Object.keys(uMapTtuq).sort().forEach(function(uc) {
+      var info = idxTtuq[uc] || {};
+      var metaObj = null;
+      try { metaObj = JSON.parse(propsTtuq.getProperty("HTNV_SNAPSHOT_META_" + uc) || "null"); } catch (eM) {}
+      var src = (metaObj && metaObj.ttuqMissingCust !== undefined) ? metaObj : info;
+      ttuqList.push({
+        unitCode: uc,
+        unitName: uMapTtuq[uc],
+        snapshotDate: (src && src.snapshotDate) || (info && info.snapshotDate) || "",
+        syncedAt: (src && src.syncedAt) || (info && info.syncedAt) || "",
+        hasLiveTtuq: src && src.ttuqMissingCust !== undefined && src.ttuqMissingCust !== null,
+        totalCust: Number((src && src.ttuqTotalCust) || 0),
+        missingCust: Number((src && src.ttuqMissingCust) || 0),
+        missingLoans: Number((src && src.ttuqMissingLoans) || 0),
+        missingDebt: Number((src && src.ttuqMissingDebt) || 0)
+      });
+    });
+    return outputJsonOrJsonp({ status: "ok", units: ttuqList }, cb);
+  }
+
   // =========================================================================
   // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
@@ -1823,7 +1853,11 @@ function doPost(e) {
           unitName: meta.unitName || ("PGD " + uCode),
           snapshotDate: meta.snapshotDate || "",
           syncedAt: meta.syncedAt || meta.uploadedAt,
-          loanCount: meta.loanCount || 0
+          loanCount: meta.loanCount || 0,
+          ttuqTotalCust: meta.ttuqTotalCust !== undefined ? Number(meta.ttuqTotalCust) : undefined,
+          ttuqMissingCust: meta.ttuqMissingCust !== undefined ? Number(meta.ttuqMissingCust) : undefined,
+          ttuqMissingLoans: meta.ttuqMissingLoans !== undefined ? Number(meta.ttuqMissingLoans) : undefined,
+          ttuqMissingDebt: meta.ttuqMissingDebt !== undefined ? Number(meta.ttuqMissingDebt) : undefined
         };
         props.setProperty("HTNV_UNITS_INDEX", JSON.stringify(unitsIdx));
 
