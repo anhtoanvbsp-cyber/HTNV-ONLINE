@@ -2241,6 +2241,11 @@
           }
           if (metaRes && metaRes.user) {
             sessionState.user = metaRes.user;
+            if (typeof tasksState !== "undefined" && tasksState) {
+              const livePos = metaRes.user.position === "can_bo" ? "tin_dung" : (metaRes.user.position === "truong_bp" ? "truong_td" : metaRes.user.position);
+              if (livePos) tasksState.myPosition = livePos;
+              tasksState.myAssignedArea = String(metaRes.user.assignedArea || "").trim();
+            }
           }
           const serverLockedUnit = (sessionState.user && sessionState.user.unitCode && sessionState.user.unitCode !== "*")
             ? sessionState.user.unitCode
@@ -3861,7 +3866,7 @@
       const txt = String(rawArea || "").trim();
       if (!txt) return false;
       const norm = normVn(txt);
-      if (norm === "toan quyen pgd" || norm === "toan pgd" || norm === "tat ca" || norm === "*") return true;
+      if (norm.includes("toan quyen") || norm === "toan pgd" || norm === "tat ca" || norm === "*") return true;
       const hierarchy = getAdmAreaHierarchyForUnit(unitCode || activeUnitCode || "006310");
       if (hierarchy.length === 0) return false;
       const selectedSet = new Set(txt.split(/[,;|]/).map(s => normVn(s.trim())).filter(Boolean));
@@ -5694,48 +5699,106 @@
       }
     }
 
+    const report4336SaveSeq = {};
+    const report4336SaveTimers = {};
+    let report4336WarnedLegacy10C = false;
+
     async function persistReport4336Record(gcode, rec, saveMode) {
       const mode = saveMode || "acct";
       const curUser = (sessionState && sessionState.user) || {};
       rec.status = (rec.status === "sap_nhap")
         ? "sap_nhap"
         : ((rec.status === "kien_toan" || (rec.acctReceived && mode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
+      if (rec.docs) {
+        rec.docs = {
+          ...rec.docs,
+          "10C_KN": !!rec.docs["10C_KN"],
+          "10C_CR": !!rec.docs["10C_CR"],
+          "10C": !!(rec.docs["10C_KN"] && rec.docs["10C_CR"])
+        };
+      }
       rec.updatedBy = curUser.fullname || curUser.username || "Cán bộ";
       rec.updatedAt = new Date().toLocaleString("vi-VN");
-      report4336State.records[gcode] = rec;
+      report4336State.records[gcode] = { ...rec, docs: { ...(rec.docs || {}) } };
       try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(report4336State.records)); } catch (e) {}
       renderReport4336();
 
-      try {
-        const grpMeta = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
-        const res = await jsonpCall(getApiUrl(), {
-          api: "report4336_save",
-          tk: sessionState.token,
-          unit: activeUnitCode || "006310",
-          mode,
-          gcode,
-          xa: grpMeta ? (grpMeta.xa || "") : "",
-          dgd: grpMeta ? (grpMeta.dgd || "") : "",
-          st: rec.status,
-          no10B: rec.no10B ? "1" : "0",
-          acct: rec.acctReceived ? "1" : "0",
-          docs: JSON.stringify(rec.docs),
-          mergeToCode: rec.mergeToCode || "",
-          mergeToLeader: rec.mergeToLeader || "",
-          soTvSapNhap: rec.soTvSapNhap || 0,
-          tongTvToMoi: rec.tongTvToMoi || 0,
-          mergeTo: rec.mergeTo || "",
-          note: rec.note || ""
-        }, 12000);
-        if (res && res.status === "ok" && res.record) {
-          report4336State.records[gcode] = res.record;
-          try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(report4336State.records)); } catch (e) {}
-        } else if (res && res.status === "error") {
-          showToast(res.message || "Không lưu được thay đổi.");
-          loadReport4336Data(true);
+      const seq = (report4336SaveSeq[gcode] = (report4336SaveSeq[gcode] || 0) + 1);
+      if (report4336SaveTimers[gcode]) {
+        clearTimeout(report4336SaveTimers[gcode]);
+        delete report4336SaveTimers[gcode];
+      }
+
+      const flushSave = async () => {
+        if (seq !== report4336SaveSeq[gcode]) return;
+        const latestRec = report4336State.records[gcode] || rec;
+        const latestDocs = { ...(latestRec.docs || {}) };
+        try {
+          const grpMeta = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
+          const res = await jsonpCall(getApiUrl(), {
+            api: "report4336_save",
+            tk: sessionState.token,
+            unit: activeUnitCode || "006310",
+            mode,
+            gcode,
+            xa: grpMeta ? (grpMeta.xa || "") : "",
+            dgd: grpMeta ? (grpMeta.dgd || "") : "",
+            st: latestRec.status,
+            no10B: latestRec.no10B ? "1" : "0",
+            acct: latestRec.acctReceived ? "1" : "0",
+            docs: JSON.stringify(latestDocs),
+            mergeToCode: latestRec.mergeToCode || "",
+            mergeToLeader: latestRec.mergeToLeader || "",
+            soTvSapNhap: latestRec.soTvSapNhap || 0,
+            tongTvToMoi: latestRec.tongTvToMoi || 0,
+            mergeTo: latestRec.mergeTo || "",
+            note: latestRec.note || ""
+          }, 12000);
+          // Bỏ qua phản hồi cũ nếu người dùng đã tích thêm ô mới trong lúc chờ máy chủ trả về
+          if (seq !== report4336SaveSeq[gcode]) return;
+          if (res && res.status === "ok" && res.record) {
+            const srvDocs = (res.record && res.record.docs) || {};
+            const serverSupportsSplit10C = Object.prototype.hasOwnProperty.call(srvDocs, "10C_KN") && Object.prototype.hasOwnProperty.call(srvDocs, "10C_CR");
+            if (serverSupportsSplit10C) {
+              report4336State.records[gcode] = res.record;
+            } else {
+              report4336State.records[gcode] = {
+                ...res.record,
+                docs: {
+                  ...srvDocs,
+                  "10C_KN": !!latestDocs["10C_KN"],
+                  "10C_CR": !!latestDocs["10C_CR"],
+                  "10C": !!(latestDocs["10C_KN"] && latestDocs["10C_CR"])
+                }
+              };
+              if (!report4336WarnedLegacy10C) {
+                report4336WarnedLegacy10C = true;
+                showToast("⚠️ Apps Script chưa cập nhật Code.gs mới (tách 10C kết nạp / 10C cho ra). Đã giữ nguyên tích trên máy — hãy dán Code.gs mới và Triển khai phiên bản mới!");
+              }
+            }
+            try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(report4336State.records)); } catch (e) {}
+            renderReport4336();
+          } else if (res && res.status === "error") {
+            const errMsg = String(res.message || "Không lưu được thay đổi.");
+            const isStaleGas = /Trưởng bộ phận Kế toán mới được tích/i.test(errMsg) && canAccountantCheck4336(grpMeta);
+            showToast(isStaleGas
+              ? "⚠️ Google Apps Script đang chạy bản Code.gs cũ (chưa cập nhật quyền CB Kế toán). Hãy dán Code.gs mới nhất vào Apps Script → Triển khai → Quản lý các bản triển khai → Phiên bản mới!"
+              : errMsg);
+            loadReport4336Data(true);
+          }
+        } catch (err) {
+          if (seq !== report4336SaveSeq[gcode]) return;
+          showToast("⚠️ Đã lưu tạm trên máy (Deploy lại Code.gs mới để đồng bộ đa máy).");
         }
-      } catch (err) {
-        showToast("⚠️ Đã lưu tạm trên máy (Deploy lại Code.gs mới để đồng bộ đa máy).");
+      };
+
+      if (mode === "acct") {
+        report4336SaveTimers[gcode] = setTimeout(() => {
+          delete report4336SaveTimers[gcode];
+          flushSave();
+        }, 260);
+      } else {
+        await flushSave();
       }
     }
 
@@ -5929,7 +5992,7 @@
           : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích xác nhận hồ sơ đã nhận.");
         return;
       }
-      const rec = getReport4336Record(gcode);
+      const rec = getReport4336Record(gcode, grp);
       if (rec.status === "kien_toan" && !R4336_KIENTOA_DOC_KEY_SET.has(docKey)) {
         showToast("ℹ️ Tổ Kiện toàn chỉ nhận 2 mẫu hồ sơ: 10A và 11/TD.");
         return;
@@ -5958,7 +6021,7 @@
           : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích xác nhận hồ sơ đã nhận.");
         return;
       }
-      const rec = getReport4336Record(gcode);
+      const rec = getReport4336Record(gcode, grp);
       const reqKeys = getRequiredDocKeysForRecord(rec);
       const allReqChecked = reqKeys.every(dk => !!rec.docs[dk.key]);
       const nextVal = !(rec.acctReceived && allReqChecked);
@@ -9653,7 +9716,7 @@ function doGet(e) {
             return normAreaCheck(str).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
           };
           var normMyArea = normAreaCheck(myAreaR);
-          var isFullPgdArea = !normMyArea || normMyArea === "toan quyen pgd" || normMyArea === "toan pgd" || normMyArea === "tat ca" || normMyArea === "*";
+          var isFullPgdArea = !normMyArea || normMyArea.indexOf("toan quyen") >= 0 || normMyArea === "toan pgd" || normMyArea === "tat ca" || normMyArea === "*";
           var reqXa = String(p.xa || "").trim();
           var reqDgd = String(p.dgd || "").trim();
           if (!isFullPgdArea && (reqXa || reqDgd)) {

@@ -153,7 +153,7 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung" || p === "thu_quy") return p;
   if (p === "truong_bp") return "truong_td";
   if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
@@ -743,6 +743,51 @@ function doGet(e) {
       totalChunks: totalChunks,
       data: slice
     }, cb);
+  }
+
+  if (p.api === "unit_areas") {
+    var sArea = verifySessionToken(p.tk);
+    if (!isRootAdminSession(sArea)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được lấy danh sách địa bàn PGD." }, cb);
+    }
+    var targetUnitA = sanitizeUnitCode(p.unit || "") || HTNV_DEFAULT_UNIT_CODE;
+    var cacheKeyA = "HTNV_UNIT_AREAS_" + targetUnitA;
+    try {
+      var cachedA = CacheService.getScriptCache().get(cacheKeyA);
+      if (cachedA) {
+        return outputJsonOrJsonp({ status: "ok", unitCode: targetUnitA, areas: JSON.parse(cachedA) }, cb);
+      }
+    } catch (eCache) {}
+    var areasOut = [];
+    var snapTxtA = readSnapshotTextForUnit(targetUnitA);
+    if (snapTxtA) {
+      try {
+        var snapObjA = JSON.parse(snapTxtA);
+        var loansA = (snapObjA && Array.isArray(snapObjA.loans)) ? snapObjA.loans : [];
+        var byXaA = {};
+        for (var ai = 0; ai < loansA.length; ai++) {
+          var lr = loansA[ai];
+          var xaName = String((lr && lr[4]) || "").trim();
+          var dgdName = String((lr && lr[5]) || "").trim();
+          if (!xaName && !dgdName) continue;
+          var keyXa = xaName || dgdName;
+          if (!byXaA[keyXa]) byXaA[keyXa] = {};
+          if (dgdName && dgdName !== keyXa) byXaA[keyXa][dgdName] = true;
+        }
+        var xaKeys = Object.keys(byXaA).sort(function(a, b) { return a.localeCompare(b, "vi"); });
+        for (var xk = 0; xk < xaKeys.length; xk++) {
+          var k = xaKeys[xk];
+          areasOut.push({
+            xa: k,
+            dgds: Object.keys(byXaA[k]).sort(function(a, b) { return a.localeCompare(b, "vi"); })
+          });
+        }
+        try {
+          CacheService.getScriptCache().put(cacheKeyA, JSON.stringify(areasOut), 600);
+        } catch (ePut) {}
+      } catch (eA) {}
+    }
+    return outputJsonOrJsonp({ status: "ok", unitCode: targetUnitA, areas: areasOut }, cb);
   }
 
   if (p.api === "users_list") {
@@ -1400,27 +1445,63 @@ function doGet(e) {
       var prevDocs = prev.docs || {};
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
 
-      if (saveMode === "acct" && myPosR !== "truong_kt") {
-        return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng bộ phận Kế toán mới được tích xác nhận hoặc thay đổi hồ sơ đã nhận." }, cb);
+      if (saveMode === "acct" || saveMode === "no10b") {
+        var allowNo10bAdmin = saveMode === "no10b" && isRootAdminSession(sR);
+        if (!allowNo10bAdmin && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
+          return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận." }, cb);
+        }
+        if (!allowNo10bAdmin && myPosR === "ke_toan") {
+          var myAreaR = String(sR.assignedArea || "").trim();
+          var normAreaCheck = function(str) {
+            return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
+          };
+          var stripAreaPfx = function(str) {
+            return normAreaCheck(str).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
+          };
+          var normMyArea = normAreaCheck(myAreaR);
+          var isFullPgdArea = !normMyArea || normMyArea.indexOf("toan quyen") >= 0 || normMyArea === "toan pgd" || normMyArea === "tat ca" || normMyArea === "*";
+          var reqXa = String(p.xa || "").trim();
+          var reqDgd = String(p.dgd || "").trim();
+          if (!isFullPgdArea && (reqXa || reqDgd)) {
+            var areaTokens = myAreaR.split(/[,;|]/).map(stripAreaPfx).filter(function(x) { return !!x; });
+            var xaClean = stripAreaPfx(reqXa);
+            var dgdClean = stripAreaPfx(reqDgd);
+            var groupHay = (xaClean + " " + dgdClean).trim();
+            var allowedArea = areaTokens.some(function(t) {
+              return (groupHay && groupHay.indexOf(t) >= 0) || (xaClean && t.indexOf(xaClean) >= 0) || (dgdClean && t.indexOf(dgdClean) >= 0);
+            });
+            if (!allowedArea) {
+              return outputJsonOrJsonp({ status: "error", message: "🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (" + myAreaR + ")." }, cb);
+            }
+          }
+        }
       }
 
       var acctBool = prev.acctReceived === true;
+      var prevHas10CKn = (prevDocs["10C_KN"] !== undefined) ? !!prevDocs["10C_KN"] : !!prevDocs["10C"];
+      var prevHas10CCr = (prevDocs["10C_CR"] !== undefined) ? !!prevDocs["10C_CR"] : !!prevDocs["10C"];
       var nextDocs = {
         "10A": !!prevDocs["10A"],
         "10B": !!prevDocs["10B"],
-        "10C": !!prevDocs["10C"],
+        "10C_KN": prevHas10CKn,
+        "10C_CR": prevHas10CCr,
+        "10C": !!(prevHas10CKn && prevHas10CCr),
         "10D": !!prevDocs["10D"],
         "11TD": !!prevDocs["11TD"],
         "01BG_02BG": !!prevDocs["01BG_02BG"]
       };
-      if (saveMode === "acct") {
+      if (saveMode === "acct" || saveMode === "no10b") {
         var docsObj = {};
         try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
         acctBool = String(p.acct || "0") === "1";
+        var in10CKn = (docsObj["10C_KN"] !== undefined) ? !!docsObj["10C_KN"] : !!docsObj["10C"];
+        var in10CCr = (docsObj["10C_CR"] !== undefined) ? !!docsObj["10C_CR"] : !!docsObj["10C"];
         nextDocs = {
           "10A": !!docsObj["10A"],
           "10B": !!docsObj["10B"],
-          "10C": !!docsObj["10C"],
+          "10C_KN": in10CKn,
+          "10C_CR": in10CCr,
+          "10C": !!(in10CKn && in10CCr),
           "10D": !!docsObj["10D"],
           "11TD": !!docsObj["11TD"],
           "01BG_02BG": !!docsObj["01BG_02BG"]
@@ -1431,8 +1512,14 @@ function doGet(e) {
       var finalStatus = (rawStatus === "sap_nhap")
         ? "sap_nhap"
         : ((rawStatus === "kien_toan" || (acctBool && saveMode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
+      var no10bVal = (p.no10B !== undefined)
+        ? (String(p.no10B) === "1" || String(p.no10B).toLowerCase() === "true")
+        : !!prev.no10B;
+      if (finalStatus !== "sap_nhap") no10bVal = false;
+      if (no10bVal) nextDocs["10B"] = false;
       mapR[gcode] = {
         status: finalStatus,
+        no10B: no10bVal,
         acctReceived: acctBool,
         docs: nextDocs,
         mergeToCode: p.mergeToCode !== undefined ? String(p.mergeToCode || "").trim() : String(prev.mergeToCode || ""),
@@ -1473,9 +1560,13 @@ function doGet(e) {
         if (r.status === "sap_nhap") mergedCnt++;
         if (r.status === "kien_toan") consCnt++;
         var d = r.docs || {};
+        var has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
+        var has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
         var isFullRec = (r.status === "kien_toan")
           ? (r.acctReceived && d["10A"] && d["11TD"])
-          : (r.acctReceived && d["10A"] && d["10B"] && d["10C"] && d["10D"] && d["11TD"] && d["01BG_02BG"]);
+          : ((r.status === "sap_nhap" && r.no10B)
+            ? (r.acctReceived && d["10A"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"])
+            : (r.acctReceived && d["10A"] && d["10B"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"]));
         if (isFullRec) fullCnt++;
       });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
