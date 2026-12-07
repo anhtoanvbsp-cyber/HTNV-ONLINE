@@ -1445,12 +1445,15 @@ function doGet(e) {
       var prevDocs = prev.docs || {};
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
 
-      if (saveMode === "acct" || saveMode === "no10b") {
-        var allowNo10bAdmin = saveMode === "no10b" && isRootAdminSession(sR);
-        if (!allowNo10bAdmin && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
-          return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận." }, cb);
+      if (saveMode === "acct" || saveMode === "no10b" || saveMode === "note") {
+        var allowAdminOverride = (saveMode === "no10b" || saveMode === "note") && isRootAdminSession(sR);
+        if (!allowAdminOverride && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
+          var denyMsg = saveMode === "note"
+            ? "🔒 Chỉ cán bộ chấm (Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã) mới được ghi chú nhận thêm."
+            : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận.";
+          return outputJsonOrJsonp({ status: "error", message: denyMsg }, cb);
         }
-        if (!allowNo10bAdmin && myPosR === "ke_toan") {
+        if (!allowAdminOverride && myPosR === "ke_toan") {
           var myAreaR = String(sR.assignedArea || "").trim();
           var normAreaCheck = function(str) {
             return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
@@ -1517,6 +1520,20 @@ function doGet(e) {
         : !!prev.no10B;
       if (finalStatus !== "sap_nhap") no10bVal = false;
       if (no10bVal) nextDocs["10B"] = false;
+      var nextExtraNote = (saveMode === "note")
+        ? String(p.extraNote !== undefined ? p.extraNote : "").trim()
+        : String(prev.extraNote || "");
+      var nextExtraNoteBy = String(prev.extraNoteBy || "");
+      var nextExtraNoteAt = String(prev.extraNoteAt || "");
+      if (saveMode === "note") {
+        if (nextExtraNote) {
+          nextExtraNoteBy = sR.fullname || sR.username;
+          nextExtraNoteAt = nowR;
+        } else {
+          nextExtraNoteBy = "";
+          nextExtraNoteAt = "";
+        }
+      }
       mapR[gcode] = {
         status: finalStatus,
         no10B: no10bVal,
@@ -1528,6 +1545,9 @@ function doGet(e) {
         tongTvToMoi: p.tongTvToMoi !== undefined ? (parseInt(p.tongTvToMoi || "0", 10) || 0) : (Number(prev.tongTvToMoi) || 0),
         mergeTo: p.mergeTo !== undefined ? String(p.mergeTo || "").trim() : String(prev.mergeTo || ""),
         note: p.note !== undefined ? String(p.note || "").trim() : String(prev.note || ""),
+        extraNote: nextExtraNote,
+        extraNoteBy: nextExtraNoteBy,
+        extraNoteAt: nextExtraNoteAt,
         updatedBy: sR.fullname || sR.username,
         updatedAt: nowR
       };

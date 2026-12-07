@@ -1495,6 +1495,52 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL GHI CHÚ NHẬN THÊM HỒ SƠ (VB 4336) ==================== -->
+  <div id="r4336NoteModal" class="fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeReport4336NoteModal()">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-amber-300">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <div class="min-w-0 pr-2">
+          <h3 class="font-extrabold text-sm">📝 Ghi chú nhận thêm hồ sơ (VB 4336)</h3>
+          <p id="r4336NoteModalSub" class="text-[11px] text-emerald-50 truncate"></p>
+        </div>
+        <button type="button" onclick="closeReport4336NoteModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <input type="hidden" id="r4336NoteGcode" value="" />
+        <!-- Khung hiển thị ghi chú của cán bộ chấm (Mọi cán bộ đều xem được khi bấm vào) -->
+        <div id="r4336NoteDisplayBox" class="rounded-xl border border-amber-300 bg-amber-50/70 p-3 space-y-1.5"></div>
+        <!-- Thông tin sáp nhập tự động (nếu có) -->
+        <div id="r4336NoteSystemBox" class="hidden rounded-xl border border-sky-200 bg-sky-50/60 px-3 py-2 text-[11px] text-sky-900"></div>
+
+        <!-- Khu vực nhập / sửa ghi chú (chỉ hiện với Cán bộ chấm: Trưởng BP Kế toán / CB Kế toán phụ trách / Admin) -->
+        <form id="r4336NoteEditorWrap" onsubmit="saveReport4336NoteModal(event)" class="hidden space-y-2.5 pt-2 border-t border-slate-200">
+          <label for="r4336NoteInput" class="block font-extrabold text-emerald-950">✍️ Nhập / Cập nhật ghi chú nhận thêm của cán bộ chấm:</label>
+          <textarea id="r4336NoteInput" rows="4" placeholder="VD: Đã nhận thêm Biên bản bàn giao dấu, danh sách bổ sung 02 tổ viên, giấy ủy quyền nhận thay, hẹn bổ sung bản gốc kỳ GD tới..."
+            class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs leading-relaxed text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10.5px] font-bold text-slate-500">Chèn nhanh:</span>
+            <button type="button" onclick="appendQuickReport4336Note('Đã nhận thêm hồ sơ bổ sung')" class="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10.5px] font-bold cursor-pointer">+ Nhận thêm HS bổ sung</button>
+            <button type="button" onclick="appendQuickReport4336Note('Đã nhận thêm Biên bản bàn giao')" class="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10.5px] font-bold cursor-pointer">+ BB bàn giao</button>
+            <button type="button" onclick="appendQuickReport4336Note('Còn thiếu chữ ký/dấu, hẹn bổ sung kỳ GD tới')" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[10.5px] font-bold cursor-pointer">+ Hẹn bổ sung kỳ tới</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <button type="button" id="r4336NoteClearBtn" onclick="clearReport4336NoteModal()" class="hidden px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold cursor-pointer">🗑️ Xóa ghi chú</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button type="button" onclick="closeReport4336NoteModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Đóng</button>
+              <button type="submit" class="px-4 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">💾 Lưu ghi chú</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Thanh chỉ đọc cho cán bộ khác -->
+        <div id="r4336NoteReadonlyWrap" class="hidden pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-slate-600">👁️ Ghi chú nhận thêm do cán bộ chấm (Kế toán) cập nhật.</span>
+          <button type="button" onclick="closeReport4336NoteModal()" class="px-4 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL XEM & IN BÁO CÁO TOÀN MÀN HÌNH (CÓ NÚT THOÁT CHO ĐIỆN THOẠI) ==================== -->
   <div id="reportPrintOverlayModal" class="fixed inset-0 z-[70] bg-slate-900/80 hidden flex-col">
     <div class="no-print-bar mobile-safe-report-bar poster-header-bg text-white px-3 flex items-center justify-between gap-2 flex-shrink-0 shadow-md">
@@ -5441,6 +5487,9 @@
           tongTvToMoi: Number(r.tongTvToMoi) || (seeded ? seeded.tongMoi : 0),
           mergeTo: r.mergeTo || "",
           note: r.note || (seeded ? seeded.note : (oldMerged ? `Đã SN sang: ${oldMerged.toText} — Lưu ý đóng tổ cũ` : "")),
+          extraNote: String(r.extraNote || "").trim(),
+          extraNoteBy: String(r.extraNoteBy || "").trim(),
+          extraNoteAt: String(r.extraNoteAt || "").trim(),
           isSeededNewMerger: !!seeded,
           isOldMergedToClose: !!oldMerged && st !== "sap_nhap",
           oldMergedInfo: oldMerged || null,
@@ -5460,6 +5509,9 @@
           tongTvToMoi: seeded.tongMoi,
           mergeTo: "",
           note: seeded.note,
+          extraNote: "",
+          extraNoteBy: "",
+          extraNoteAt: "",
           isSeededNewMerger: true,
           isOldMergedToClose: false,
           oldMergedInfo: null,
@@ -5478,6 +5530,9 @@
         tongTvToMoi: 0,
         mergeTo: "",
         note: oldMerged ? `Đã SN sang: ${oldMerged.toText} — Lưu ý đóng tổ cũ` : "",
+        extraNote: "",
+        extraNoteBy: "",
+        extraNoteAt: "",
         isSeededNewMerger: false,
         isOldMergedToClose: !!oldMerged,
         oldMergedInfo: oldMerged || null,
@@ -5752,29 +5807,35 @@
             soTvSapNhap: latestRec.soTvSapNhap || 0,
             tongTvToMoi: latestRec.tongTvToMoi || 0,
             mergeTo: latestRec.mergeTo || "",
-            note: latestRec.note || ""
+            note: latestRec.note || "",
+            extraNote: latestRec.extraNote || ""
           }, 12000);
           // Bỏ qua phản hồi cũ nếu người dùng đã tích thêm ô mới trong lúc chờ máy chủ trả về
           if (seq !== report4336SaveSeq[gcode]) return;
           if (res && res.status === "ok" && res.record) {
             const srvDocs = (res.record && res.record.docs) || {};
             const serverSupportsSplit10C = Object.prototype.hasOwnProperty.call(srvDocs, "10C_KN") && Object.prototype.hasOwnProperty.call(srvDocs, "10C_CR");
-            if (serverSupportsSplit10C) {
-              report4336State.records[gcode] = res.record;
-            } else {
-              report4336State.records[gcode] = {
-                ...res.record,
-                docs: {
-                  ...srvDocs,
-                  "10C_KN": !!latestDocs["10C_KN"],
-                  "10C_CR": !!latestDocs["10C_CR"],
-                  "10C": !!(latestDocs["10C_KN"] && latestDocs["10C_CR"])
-                }
-              };
-              if (!report4336WarnedLegacy10C) {
-                report4336WarnedLegacy10C = true;
-                showToast("⚠️ Apps Script chưa cập nhật Code.gs mới (tách 10C kết nạp / 10C cho ra). Đã giữ nguyên tích trên máy — hãy dán Code.gs mới và Triển khai phiên bản mới!");
-              }
+            const serverSupportsExtraNote = Object.prototype.hasOwnProperty.call(res.record, "extraNote");
+            let mergedRec = serverSupportsSplit10C
+              ? { ...res.record }
+              : {
+                  ...res.record,
+                  docs: {
+                    ...srvDocs,
+                    "10C_KN": !!latestDocs["10C_KN"],
+                    "10C_CR": !!latestDocs["10C_CR"],
+                    "10C": !!(latestDocs["10C_KN"] && latestDocs["10C_CR"])
+                  }
+                };
+            if (!serverSupportsExtraNote) {
+              mergedRec.extraNote = latestRec.extraNote || "";
+              mergedRec.extraNoteBy = latestRec.extraNoteBy || "";
+              mergedRec.extraNoteAt = latestRec.extraNoteAt || "";
+            }
+            report4336State.records[gcode] = mergedRec;
+            if (!serverSupportsSplit10C && !report4336WarnedLegacy10C) {
+              report4336WarnedLegacy10C = true;
+              showToast("⚠️ Apps Script chưa cập nhật Code.gs mới (tách 10C kết nạp / 10C cho ra). Đã giữ nguyên tích trên máy — hãy dán Code.gs mới và Triển khai phiên bản mới!");
             }
             try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(report4336State.records)); } catch (e) {}
             renderReport4336();
@@ -6035,11 +6096,117 @@
     }
 
     function editReport4336Note(gcode) {
-      const rec = getReport4336Record(gcode);
-      const val = window.prompt("Nhập ghi chú cho Tổ " + gcode + ":", rec.note || "");
-      if (val === null) return;
-      rec.note = val.trim();
+      openReport4336NoteModal(gcode);
+    }
+
+    function openReport4336NoteModal(gcode) {
+      const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
+      const rec = getReport4336Record(gcode, grp);
+      const canEdit = canAccountantCheck4336(grp) || isRootAdminUser();
+      const modal = document.getElementById("r4336NoteModal");
+      if (!modal) return;
+
+      document.getElementById("r4336NoteGcode").value = gcode;
+      const subEl = document.getElementById("r4336NoteModalSub");
+      if (subEl) {
+        subEl.textContent = grp
+          ? `Tổ ${grp.leader} (${grp.code}) · ${grp.xa} · ${grp.dgd}`
+          : `Mã Tổ TK&VV: ${gcode}`;
+      }
+
+      const displayBox = document.getElementById("r4336NoteDisplayBox");
+      if (displayBox) {
+        if (rec.extraNote) {
+          const byTxt = rec.extraNoteBy || rec.updatedBy || "Cán bộ chấm";
+          const atTxt = rec.extraNoteAt || rec.updatedAt || "";
+          displayBox.className = "rounded-xl border-2 border-amber-300 bg-amber-50/80 p-3 space-y-1.5";
+          displayBox.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-extrabold text-amber-950">
+              <span>📌 Ghi chú nhận thêm của cán bộ chấm</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px]">👤 ${escapeHtml(byTxt)}${atTxt ? " · 🕒 " + escapeHtml(atTxt) : ""}</span>
+            </div>
+            <div class="text-xs text-slate-900 font-semibold whitespace-pre-line leading-relaxed bg-white/90 rounded-lg border border-amber-200 p-2.5">${escapeHtml(rec.extraNote)}</div>`;
+        } else {
+          displayBox.className = "rounded-xl border border-slate-200 bg-slate-50 p-3 text-center text-slate-500 italic";
+          displayBox.innerHTML = `Chưa có ghi chú nhận thêm hồ sơ nào cho Tổ <strong>${escapeHtml(grp ? grp.leader : gcode)}</strong>.`;
+        }
+      }
+
+      const sysBox = document.getElementById("r4336NoteSystemBox");
+      if (sysBox) {
+        if (rec.note) {
+          sysBox.innerHTML = `<strong>ℹ️ Thông tin sáp nhập / theo dõi:</strong> ${escapeHtml(rec.note)}`;
+          sysBox.classList.remove("hidden");
+        } else {
+          sysBox.classList.add("hidden");
+        }
+      }
+
+      const editorWrap = document.getElementById("r4336NoteEditorWrap");
+      const readonlyWrap = document.getElementById("r4336NoteReadonlyWrap");
+      const inputEl = document.getElementById("r4336NoteInput");
+      const clearBtn = document.getElementById("r4336NoteClearBtn");
+      if (canEdit) {
+        if (editorWrap) editorWrap.classList.remove("hidden");
+        if (readonlyWrap) readonlyWrap.classList.add("hidden");
+        if (inputEl) inputEl.value = rec.extraNote || "";
+        if (clearBtn) clearBtn.classList.toggle("hidden", !rec.extraNote);
+      } else {
+        if (editorWrap) editorWrap.classList.add("hidden");
+        if (readonlyWrap) readonlyWrap.classList.remove("hidden");
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (canEdit && inputEl) {
+        setTimeout(() => inputEl.focus(), 60);
+      }
+    }
+
+    function closeReport4336NoteModal() {
+      const modal = document.getElementById("r4336NoteModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function appendQuickReport4336Note(txt) {
+      const inp = document.getElementById("r4336NoteInput");
+      if (!inp) return;
+      const cur = inp.value.trim();
+      inp.value = cur ? `${cur}\n- ${txt}` : `- ${txt}`;
+      inp.focus();
+    }
+
+    function saveReport4336NoteModal(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      const gcode = (document.getElementById("r4336NoteGcode")?.value || "").trim();
+      if (!gcode) return;
+      const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
+      if (!canAccountantCheck4336(grp) && !isRootAdminUser()) {
+        showToast("🔒 Chỉ cán bộ chấm (Kế toán phụ trách / Trưởng BP Kế toán) mới được cập nhật ghi chú nhận thêm.");
+        return;
+      }
+      const val = (document.getElementById("r4336NoteInput")?.value || "").trim();
+      const rec = getReport4336Record(gcode, grp);
+      const curUser = (sessionState && sessionState.user) || {};
+      rec.extraNote = val;
+      if (val) {
+        rec.extraNoteBy = curUser.fullname || curUser.username || "Cán bộ chấm";
+        rec.extraNoteAt = new Date().toLocaleString("vi-VN");
+      } else {
+        rec.extraNoteBy = "";
+        rec.extraNoteAt = "";
+      }
+      closeReport4336NoteModal();
       persistReport4336Record(gcode, rec, "note");
+      showToast(val ? `📝 Đã lưu ghi chú nhận thêm cho Tổ ${gcode}!` : `🗑️ Đã xóa ghi chú nhận thêm của Tổ ${gcode}.`);
+    }
+
+    function clearReport4336NoteModal() {
+      const inp = document.getElementById("r4336NoteInput");
+      if (inp) inp.value = "";
+      saveReport4336NoteModal(null);
     }
 
     function getFilteredReport4336Groups() {
@@ -6069,7 +6236,7 @@
           const mergedFromTxt = Array.isArray(rec.mergedFromList)
             ? rec.mergedFromList.map(m => `${m.oldCode || ""} ${m.oldLeader || ""}`).join(" ")
             : "";
-          const hay = normVn(`${g.code} ${g.leader} ${g.xa} ${g.dgd} ${g.hdt} ${rec.note} ${rec.mergeToCode || ""} ${rec.mergeToLeader || ""} ${mergedFromTxt}`);
+          const hay = normVn(`${g.code} ${g.leader} ${g.xa} ${g.dgd} ${g.hdt} ${rec.note} ${rec.extraNote || ""} ${rec.extraNoteBy || ""} ${rec.mergeToCode || ""} ${rec.mergeToLeader || ""} ${mergedFromTxt}`);
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -6313,11 +6480,20 @@
                         ${rec.status === "sap_nhap" && rec.soTvSapNhap ? ` · 🔄 SN: <strong>${rec.soTvSapNhap} TV</strong> (Tổ mới: <strong>${rec.tongTvToMoi} TV</strong>)` : ""}
                         ${rec.note ? ` · 📝 <span class="text-sky-800 font-semibold">${escapeHtml(rec.note)}</span>` : ""}
                       </div>
+                      ${rec.extraNote ? `
+                      <div onclick="openReport4336NoteModal('${escapeHtml(g.code)}')" title="Bấm để xem đầy đủ ghi chú nhận thêm của cán bộ chấm"
+                        class="mt-1 inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-semibold cursor-pointer transition">
+                        <span>📌 <strong>Ghi chú nhận thêm${rec.extraNoteBy ? " (" + escapeHtml(rec.extraNoteBy) + ")" : ""}:</strong> ${escapeHtml(rec.extraNote)}</span>
+                      </div>` : ""}
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                       ${ktToggleBtn}
                       ${no10bToggleBtn}
-                      <button type="button" onclick="editReport4336Note('${escapeHtml(g.code)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">📝 Ghi chú</button>
+                      <button type="button" onclick="openReport4336NoteModal('${escapeHtml(g.code)}')"
+                        title="${rec.extraNote ? 'Bấm để xem ghi chú nhận thêm của cán bộ chấm' : 'Ghi chú nhận thêm hồ sơ (VB 4336)'}"
+                        class="px-2 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer transition ${rec.extraNote ? 'bg-amber-100 hover:bg-amber-200 border-amber-400 text-amber-950 shadow-xs' : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700 font-bold'}">
+                        ${rec.extraNote ? '📝 Ghi chú (có)' : '📝 Ghi chú'}
+                      </button>
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
@@ -6413,7 +6589,7 @@
                       return `<tr>
                         <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
                         <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(g.xa)}</div><div class="text-[10px] text-slate-500">${escapeHtml(g.dgd)}</div></td>
-                        <td class="px-2 py-1.5 border border-slate-200"><div class="font-extrabold text-emerald-950">${escapeHtml(g.leader)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(g.code)})</span></div>${mergeInfo}${rec.note ? `<div class="text-[10px] text-slate-500">${escapeHtml(rec.note)}</div>` : ""}</td>
+                        <td class="px-2 py-1.5 border border-slate-200"><div class="font-extrabold text-emerald-950">${escapeHtml(g.leader)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(g.code)})</span></div>${mergeInfo}${rec.note ? `<div class="text-[10px] text-slate-500">${escapeHtml(rec.note)}</div>` : ""}${rec.extraNote ? `<div onclick="openReport4336NoteModal('${escapeHtml(g.code)}')" class="text-[10px] text-amber-900 font-bold cursor-pointer hover:underline">📌 Ghi chú nhận thêm${rec.extraNoteBy ? " (" + escapeHtml(rec.extraNoteBy) + ")" : ""}: ${escapeHtml(rec.extraNote)}</div>` : ""}</td>
                         <td class="px-1.5 py-1.5 border border-slate-200 text-center font-extrabold ${rec.acctReceived ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${rec.acctReceived ? "Đã nhận" : "Chưa"}</td>
                         ${renderDocCells(rec)}
                       </tr>`;
@@ -6494,11 +6670,14 @@
             const extra = isMerged && rec.mergeToLeader
               ? `<br><span style="font-size:9.5pt;color:#0369a1">${rec.isSeededNewMerger ? "Nhận SN từ: " + escapeHtml(rec.mergeToLeader) : "➜ Tổ mới: " + escapeHtml(rec.mergeToLeader) + " (" + escapeHtml(rec.mergeToCode) + ")"} · SN ${rec.soTvSapNhap} / Tổng ${rec.tongTvToMoi} TV${isNo10B ? " · Sáp nhập ko 10B (6 mẫu)" : ""}</span>`
               : (isKt ? `<br><span style="font-size:9pt;color:#4338ca">Tổ Kiện toàn (Chỉ nhận 10A &amp; 11/TD)</span>` : (isNo10B ? `<br><span style="font-size:9pt;color:#0369a1">Sáp nhập ko 10B (không đổi Tổ trưởng · 6 mẫu)</span>` : ""));
+            const extraNotePrint = rec.extraNote
+              ? `<br><span style="font-size:9pt;color:#92400e;font-weight:bold">📌 Ghi chú nhận thêm${rec.extraNoteBy ? " (" + escapeHtml(rec.extraNoteBy) + ")" : ""}: ${escapeHtml(rec.extraNote)}</span>`
+              : "";
             return `<tr>
               <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
               <td style="border:1px solid #333;padding:4px">${escapeHtml(g.xa)}</td>
               <td style="border:1px solid #333;padding:4px">${escapeHtml(g.dgd)}</td>
-              <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(g.leader)}</b> (${escapeHtml(g.code)})${extra}</td>
+              <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(g.leader)}</b> (${escapeHtml(g.code)})${extra}${extraNotePrint}</td>
               <td style="border:1px solid #333;padding:4px;text-align:center;font-weight:bold;${rec.acctReceived ? 'color:#065f46;background:#ecfdf5' : 'color:#b91c1c;background:#fee2e2'}">${rec.acctReceived ? 'Đã nhận' : 'Chưa'}</td>
               ${cDoc("10A")}${cDoc("10B")}${cDoc("10C_KN")}${cDoc("10C_CR")}${cDoc("10D")}${cDoc("11TD")}${cDoc("01BG_02BG")}
             </tr>`;
@@ -9702,12 +9881,15 @@ function doGet(e) {
       var prevDocs = prev.docs || {};
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
 
-      if (saveMode === "acct" || saveMode === "no10b") {
-        var allowNo10bAdmin = saveMode === "no10b" && isRootAdminSession(sR);
-        if (!allowNo10bAdmin && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
-          return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận." }, cb);
+      if (saveMode === "acct" || saveMode === "no10b" || saveMode === "note") {
+        var allowAdminOverride = (saveMode === "no10b" || saveMode === "note") && isRootAdminSession(sR);
+        if (!allowAdminOverride && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
+          var denyMsg = saveMode === "note"
+            ? "🔒 Chỉ cán bộ chấm (Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã) mới được ghi chú nhận thêm."
+            : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận.";
+          return outputJsonOrJsonp({ status: "error", message: denyMsg }, cb);
         }
-        if (!allowNo10bAdmin && myPosR === "ke_toan") {
+        if (!allowAdminOverride && myPosR === "ke_toan") {
           var myAreaR = String(sR.assignedArea || "").trim();
           var normAreaCheck = function(str) {
             return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
@@ -9774,6 +9956,20 @@ function doGet(e) {
         : !!prev.no10B;
       if (finalStatus !== "sap_nhap") no10bVal = false;
       if (no10bVal) nextDocs["10B"] = false;
+      var nextExtraNote = (saveMode === "note")
+        ? String(p.extraNote !== undefined ? p.extraNote : "").trim()
+        : String(prev.extraNote || "");
+      var nextExtraNoteBy = String(prev.extraNoteBy || "");
+      var nextExtraNoteAt = String(prev.extraNoteAt || "");
+      if (saveMode === "note") {
+        if (nextExtraNote) {
+          nextExtraNoteBy = sR.fullname || sR.username;
+          nextExtraNoteAt = nowR;
+        } else {
+          nextExtraNoteBy = "";
+          nextExtraNoteAt = "";
+        }
+      }
       mapR[gcode] = {
         status: finalStatus,
         no10B: no10bVal,
@@ -9785,6 +9981,9 @@ function doGet(e) {
         tongTvToMoi: p.tongTvToMoi !== undefined ? (parseInt(p.tongTvToMoi || "0", 10) || 0) : (Number(prev.tongTvToMoi) || 0),
         mergeTo: p.mergeTo !== undefined ? String(p.mergeTo || "").trim() : String(prev.mergeTo || ""),
         note: p.note !== undefined ? String(p.note || "").trim() : String(prev.note || ""),
+        extraNote: nextExtraNote,
+        extraNoteBy: nextExtraNoteBy,
+        extraNoteAt: nextExtraNoteAt,
         updatedBy: sR.fullname || sR.username,
         updatedAt: nowR
       };
