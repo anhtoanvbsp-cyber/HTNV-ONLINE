@@ -1428,6 +1428,7 @@ function doGet(e) {
       }
       return outputJsonOrJsonp({
         status: "ok",
+        serverVer: "20261207k",
         unitCode: rUnit,
         records: readReport4336Map(),
         mergers: Array.isArray(mergersList) ? mergersList : [],
@@ -1552,6 +1553,14 @@ function doGet(e) {
           nextExtraNoteAt = "";
         }
       }
+      var gNormSave = gcode.replace(/\D+/g, "").replace(/^0+/, "");
+      if (gNormSave) {
+        Object.keys(mapR).forEach(function(ek) {
+          if (ek !== gcode && String(ek || "").replace(/\D+/g, "").replace(/^0+/, "") === gNormSave) {
+            delete mapR[ek];
+          }
+        });
+      }
       mapR[gcode] = {
         status: finalStatus,
         no10B: no10bVal,
@@ -1572,6 +1581,7 @@ function doGet(e) {
       saveReport4336Map(mapR);
       return outputJsonOrJsonp({
         status: "ok",
+        serverVer: "20261207k",
         gcode: gcode,
         record: mapR[gcode],
         message: "✅ Đã lưu hồ sơ Tổ " + gcode

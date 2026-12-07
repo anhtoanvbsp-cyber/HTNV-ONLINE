@@ -945,7 +945,7 @@
                 <button type="button" onclick="openReport4336MergePicker('')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Nhặt Tổ Sáp nhập (4336)</button>
                 <button type="button" onclick="openReport4336ProvinceSummary()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🌐 Tổng hợp Toàn Chi nhánh</button>
                 <button type="button" onclick="printReport4336()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336</button>
-                <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ</button>
+                <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ <span class="text-[9.5px] opacity-70">v1207k</span></button>
               </div>
             </div>
 
@@ -5847,6 +5847,29 @@
               mergedRec.extraNoteBy = latestRec.extraNoteBy || "";
               mergedRec.extraNoteAt = latestRec.extraNoteAt || "";
             }
+            // Nếu đang bỏ tích Tổ Kiện toàn mà máy chủ Apps Script vẫn chạy Code.gs cũ ép về kien_toan -> tự động gửi lệnh xóa acct và giữ trạng thái chưa thực hiện
+            if (mode === "kien_toan" && latestRec.status === "chua_thuc_hien" && mergedRec.status === "kien_toan") {
+              mergedRec.status = "chua_thuc_hien";
+              mergedRec.acctReceived = false;
+              if (canAccountantCheck4336(grpMeta)) {
+                jsonpCall(getApiUrl(), {
+                  api: "report4336_save",
+                  tk: sessionState.token,
+                  unit: activeUnitCode || "006310",
+                  mode: "acct",
+                  gcode,
+                  xa: grpMeta ? (grpMeta.xa || "") : "",
+                  dgd: grpMeta ? (grpMeta.dgd || "") : "",
+                  st: "chua_thuc_hien",
+                  no10B: "0",
+                  acct: "0",
+                  docs: JSON.stringify(latestDocs),
+                  note: latestRec.note || "",
+                  extraNote: latestRec.extraNote || ""
+                }, 12000).catch(() => {});
+              }
+              showToast("⚠️ Apps Script vẫn đang chạy bản Code.gs cũ (đã tự khắc phục bỏ tích Kiện toàn). Hãy vào Quản lý các bản triển khai → ✏️ Chỉnh sửa → Phiên bản mới!");
+            }
             report4336State.records[gcode] = mergedRec;
             if (!serverSupportsSplit10C && !report4336WarnedLegacy10C) {
               report4336WarnedLegacy10C = true;
@@ -9880,6 +9903,7 @@ function doGet(e) {
       }
       return outputJsonOrJsonp({
         status: "ok",
+        serverVer: "20261207k",
         unitCode: rUnit,
         records: readReport4336Map(),
         mergers: Array.isArray(mergersList) ? mergersList : [],
@@ -10004,6 +10028,14 @@ function doGet(e) {
           nextExtraNoteAt = "";
         }
       }
+      var gNormSave = gcode.replace(/\D+/g, "").replace(/^0+/, "");
+      if (gNormSave) {
+        Object.keys(mapR).forEach(function(ek) {
+          if (ek !== gcode && String(ek || "").replace(/\D+/g, "").replace(/^0+/, "") === gNormSave) {
+            delete mapR[ek];
+          }
+        });
+      }
       mapR[gcode] = {
         status: finalStatus,
         no10B: no10bVal,
@@ -10024,6 +10056,7 @@ function doGet(e) {
       saveReport4336Map(mapR);
       return outputJsonOrJsonp({
         status: "ok",
+        serverVer: "20261207k",
         gcode: gcode,
         record: mapR[gcode],
         message: "✅ Đã lưu hồ sơ Tổ " + gcode
