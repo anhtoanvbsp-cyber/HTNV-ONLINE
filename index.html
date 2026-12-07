@@ -4371,11 +4371,30 @@
       subTab: "giao_viec",
       myUsername: "",
       myFullname: "",
-      myPosition: "tin_dung",
+      myPosition: "",
       myAssignedArea: "",
       staff: [],
       items: []
     };
+
+    function getCurrentUserPosition() {
+      const raw = (sessionState && sessionState.user && sessionState.user.position) || tasksState.myPosition || "";
+      if (raw === "can_bo") return "tin_dung";
+      if (raw === "truong_bp") return "truong_td";
+      return raw || (isRootAdminUser() ? "lanh_dao" : "tin_dung");
+    }
+
+    function getCurrentUserAssignedArea() {
+      return String(
+        (sessionState && sessionState.user && sessionState.user.assignedArea) ||
+        tasksState.myAssignedArea ||
+        ""
+      ).trim();
+    }
+
+    function stripAreaPrefixVn(str) {
+      return normVn(String(str || "").replace(/\s+/g, " ").trim()).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
+    }
 
     const TASK_POS_LABELS = {
       lanh_dao: "👑 Lãnh đạo",
@@ -4566,7 +4585,7 @@
         const canUpdateProgress = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
           (it.assignee === me || it.subAssignee === me || it.createdBy === me || myPos === "lanh_dao" || isDeptHead || isRootAdminUser());
         const canConfirmHandover = it.kind === "chung_tu" && it.status === "cho_nhan" &&
-          (it.assignee === me || myPos === "truong_kt" || myPos === "lanh_dao" || isRootAdminUser());
+          (it.assignee === me || myPos === "truong_kt" || myPos === "ke_toan" || myPos === "lanh_dao" || isRootAdminUser());
         const canApprove = (it.kind === "giao_viec" || it.kind === "bao_cao") && it.status !== "hoan_thanh" &&
           (myPos === "lanh_dao" || isDeptHead || isRootAdminUser() || it.createdBy === me);
         const canDelete = myPos === "lanh_dao" || isRootAdminUser() || it.createdBy === me;
@@ -5241,24 +5260,26 @@
     }
 
     function canAccountantCheck4336(groupObj) {
-      const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
+      const pos = getCurrentUserPosition();
       if (pos === "truong_kt") return true;
       if (pos !== "ke_toan") return false;
-      const rawArea = String(tasksState.myAssignedArea || (sessionState && sessionState.user && sessionState.user.assignedArea) || "").trim();
+      const rawArea = getCurrentUserAssignedArea();
       if (!rawArea || isFullUnitAssignedArea(rawArea, activeUnitCode || "006310")) return true;
       if (!groupObj) return true;
-      const tokens = rawArea.split(/[,;|]/).map(s => normVn(s.trim())).filter(Boolean);
+      const tokens = rawArea.split(/[,;|]/).map(stripAreaPrefixVn).filter(Boolean);
       if (tokens.length === 0) return true;
-      const hay = normVn(`${groupObj.xa || ""} ${groupObj.dgd || ""}`);
-      return tokens.some(t => hay.includes(t));
+      const xaClean = stripAreaPrefixVn(groupObj.xa || "");
+      const dgdClean = stripAreaPrefixVn(groupObj.dgd || "");
+      const hay = `${xaClean} ${dgdClean}`.trim();
+      return tokens.some(t => (hay && hay.includes(t)) || (xaClean && t.includes(xaClean)) || (dgdClean && t.includes(dgdClean)));
     }
 
     function getMyAssignedAreaList() {
-      const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
+      const pos = getCurrentUserPosition();
       if (isRootAdminUser() || pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt" || pos === "truong_bp" || pos === "ke_toan") return [];
-      const raw = tasksState.myAssignedArea || (sessionState && sessionState.user && sessionState.user.assignedArea) || "";
+      const raw = getCurrentUserAssignedArea();
       if (isFullUnitAssignedArea(raw, activeUnitCode || "006310")) return [];
-      return String(raw).split(/[,;|]/).map(s => normVn(s.trim())).filter(Boolean);
+      return String(raw).split(/[,;|]/).map(stripAreaPrefixVn).filter(Boolean);
     }
 
     function buildReport4336GroupsFromLoans() {
@@ -5341,16 +5362,18 @@
 
       const areaTokens = getMyAssignedAreaList();
       const areaBadge = document.getElementById("r4336AreaScopeBadge");
-      const myPos4336 = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
-      const myRawArea4336 = String(tasksState.myAssignedArea || (sessionState && sessionState.user && sessionState.user.assignedArea) || "").trim();
+      const myPos4336 = getCurrentUserPosition();
+      const myRawArea4336 = getCurrentUserAssignedArea();
       if (areaTokens.length > 0) {
         if (areaBadge) {
           areaBadge.textContent = "📍 Địa bàn tín dụng phụ trách: " + myRawArea4336;
           areaBadge.classList.remove("hidden");
         }
         return allSorted.filter(g => {
-          const hay = normVn(`${g.xa} ${g.dgd}`);
-          return areaTokens.some(t => hay.includes(t));
+          const xaClean = stripAreaPrefixVn(g.xa);
+          const dgdClean = stripAreaPrefixVn(g.dgd);
+          const hay = `${xaClean} ${dgdClean}`.trim();
+          return areaTokens.some(t => (hay && hay.includes(t)) || (xaClean && t.includes(xaClean)) || (dgdClean && t.includes(dgdClean)));
         });
       }
       if (areaBadge) {
@@ -5869,7 +5892,7 @@
     function toggleReport4336No10B(gcode) {
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
       if (!canAccountantCheck4336(grp) && !isRootAdminUser()) {
-        const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
+        const pos = getCurrentUserPosition();
         showToast(pos === "ke_toan"
           ? `🔒 Bạn chỉ được tích [Sáp nhập ko 10B] cho các xã/điểm GD được phân công theo dõi (${grp ? grp.xa : "ngoài địa bàn"}).`
           : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích [Sáp nhập ko 10B].");
@@ -5895,7 +5918,7 @@
     function toggleReport4336Doc(gcode, docKey) {
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
       if (!canAccountantCheck4336(grp)) {
-        const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
+        const pos = getCurrentUserPosition();
         showToast(pos === "ke_toan"
           ? `🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (${grp ? grp.xa : "ngoài địa bàn"}).`
           : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích xác nhận hồ sơ đã nhận.");
@@ -5923,7 +5946,7 @@
     function toggleReport4336AcctAll(gcode) {
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
       if (!canAccountantCheck4336(grp)) {
-        const pos = tasksState.myPosition || (sessionState && sessionState.user && sessionState.user.position) || "tin_dung";
+        const pos = getCurrentUserPosition();
         showToast(pos === "ke_toan"
           ? `🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (${grp ? grp.xa : "ngoài địa bàn"}).`
           : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích xác nhận hồ sơ đã nhận.");
@@ -8315,7 +8338,7 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung") return p;
+  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung" || p === "thu_quy") return p;
   if (p === "truong_bp") return "truong_td";
   if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
@@ -8905,6 +8928,51 @@ function doGet(e) {
       totalChunks: totalChunks,
       data: slice
     }, cb);
+  }
+
+  if (p.api === "unit_areas") {
+    var sArea = verifySessionToken(p.tk);
+    if (!isRootAdminSession(sArea)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được lấy danh sách địa bàn PGD." }, cb);
+    }
+    var targetUnitA = sanitizeUnitCode(p.unit || "") || HTNV_DEFAULT_UNIT_CODE;
+    var cacheKeyA = "HTNV_UNIT_AREAS_" + targetUnitA;
+    try {
+      var cachedA = CacheService.getScriptCache().get(cacheKeyA);
+      if (cachedA) {
+        return outputJsonOrJsonp({ status: "ok", unitCode: targetUnitA, areas: JSON.parse(cachedA) }, cb);
+      }
+    } catch (eCache) {}
+    var areasOut = [];
+    var snapTxtA = readSnapshotTextForUnit(targetUnitA);
+    if (snapTxtA) {
+      try {
+        var snapObjA = JSON.parse(snapTxtA);
+        var loansA = (snapObjA && Array.isArray(snapObjA.loans)) ? snapObjA.loans : [];
+        var byXaA = {};
+        for (var ai = 0; ai < loansA.length; ai++) {
+          var lr = loansA[ai];
+          var xaName = String((lr && lr[4]) || "").trim();
+          var dgdName = String((lr && lr[5]) || "").trim();
+          if (!xaName && !dgdName) continue;
+          var keyXa = xaName || dgdName;
+          if (!byXaA[keyXa]) byXaA[keyXa] = {};
+          if (dgdName && dgdName !== keyXa) byXaA[keyXa][dgdName] = true;
+        }
+        var xaKeys = Object.keys(byXaA).sort(function(a, b) { return a.localeCompare(b, "vi"); });
+        for (var xk = 0; xk < xaKeys.length; xk++) {
+          var k = xaKeys[xk];
+          areasOut.push({
+            xa: k,
+            dgds: Object.keys(byXaA[k]).sort(function(a, b) { return a.localeCompare(b, "vi"); })
+          });
+        }
+        try {
+          CacheService.getScriptCache().put(cacheKeyA, JSON.stringify(areasOut), 600);
+        } catch (ePut) {}
+      } catch (eA) {}
+    }
+    return outputJsonOrJsonp({ status: "ok", unitCode: targetUnitA, areas: areasOut }, cb);
   }
 
   if (p.api === "users_list") {
@@ -9562,8 +9630,36 @@ function doGet(e) {
       var prevDocs = prev.docs || {};
       var nowR = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
 
-      if (saveMode === "acct" && myPosR !== "truong_kt") {
-        return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng bộ phận Kế toán mới được tích xác nhận hoặc thay đổi hồ sơ đã nhận." }, cb);
+      if (saveMode === "acct" || saveMode === "no10b") {
+        var allowNo10bAdmin = saveMode === "no10b" && isRootAdminSession(sR);
+        if (!allowNo10bAdmin && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
+          return outputJsonOrJsonp({ status: "error", message: "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận." }, cb);
+        }
+        if (!allowNo10bAdmin && myPosR === "ke_toan") {
+          var myAreaR = String(sR.assignedArea || "").trim();
+          var normAreaCheck = function(str) {
+            return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
+          };
+          var stripAreaPfx = function(str) {
+            return normAreaCheck(str).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
+          };
+          var normMyArea = normAreaCheck(myAreaR);
+          var isFullPgdArea = !normMyArea || normMyArea === "toan quyen pgd" || normMyArea === "toan pgd" || normMyArea === "tat ca" || normMyArea === "*";
+          var reqXa = String(p.xa || "").trim();
+          var reqDgd = String(p.dgd || "").trim();
+          if (!isFullPgdArea && (reqXa || reqDgd)) {
+            var areaTokens = myAreaR.split(/[,;|]/).map(stripAreaPfx).filter(function(x) { return !!x; });
+            var xaClean = stripAreaPfx(reqXa);
+            var dgdClean = stripAreaPfx(reqDgd);
+            var groupHay = (xaClean + " " + dgdClean).trim();
+            var allowedArea = areaTokens.some(function(t) {
+              return (groupHay && groupHay.indexOf(t) >= 0) || (xaClean && t.indexOf(xaClean) >= 0) || (dgdClean && t.indexOf(dgdClean) >= 0);
+            });
+            if (!allowedArea) {
+              return outputJsonOrJsonp({ status: "error", message: "🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (" + myAreaR + ")." }, cb);
+            }
+          }
+        }
       }
 
       var acctBool = prev.acctReceived === true;
@@ -9575,7 +9671,7 @@ function doGet(e) {
         "11TD": !!prevDocs["11TD"],
         "01BG_02BG": !!prevDocs["01BG_02BG"]
       };
-      if (saveMode === "acct") {
+      if (saveMode === "acct" || saveMode === "no10b") {
         var docsObj = {};
         try { docsObj = JSON.parse(String(p.docs || "{}")) || {}; } catch (eD) { docsObj = {}; }
         acctBool = String(p.acct || "0") === "1";
@@ -9593,8 +9689,14 @@ function doGet(e) {
       var finalStatus = (rawStatus === "sap_nhap")
         ? "sap_nhap"
         : ((rawStatus === "kien_toan" || (acctBool && saveMode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
+      var no10bVal = (p.no10B !== undefined)
+        ? (String(p.no10B) === "1" || String(p.no10B).toLowerCase() === "true")
+        : !!prev.no10B;
+      if (finalStatus !== "sap_nhap") no10bVal = false;
+      if (no10bVal) nextDocs["10B"] = false;
       mapR[gcode] = {
         status: finalStatus,
+        no10B: no10bVal,
         acctReceived: acctBool,
         docs: nextDocs,
         mergeToCode: p.mergeToCode !== undefined ? String(p.mergeToCode || "").trim() : String(prev.mergeToCode || ""),
@@ -10088,7 +10190,6 @@ function doPost(e) {
     return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
   }
 }
-
   </script>
 
   <script>
