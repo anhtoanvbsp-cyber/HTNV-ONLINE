@@ -1514,7 +1514,25 @@ function doGet(e) {
       var rawStatus = String(p.st || prev.status || "chua_thuc_hien").trim();
       var finalStatus = (rawStatus === "sap_nhap")
         ? "sap_nhap"
-        : ((rawStatus === "kien_toan" || (acctBool && saveMode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
+        : ((rawStatus === "kien_toan") ? "kien_toan" : "chua_thuc_hien");
+      if (saveMode === "kien_toan" && finalStatus === "kien_toan") {
+        var mCheckArr = readDriveJsonHelper("htnv_report4336_mergers_" + rUnit + ".json", []);
+        var gNormChk = gcode.replace(/\D+/g, "").replace(/^0+/, "");
+        var isAlreadyMerged = Array.isArray(mCheckArr) && mCheckArr.some(function(mr) {
+          var nc = String((mr && mr.newCode) || "").replace(/\D+/g, "").replace(/^0+/, "");
+          return nc && gNormChk && nc === gNormChk;
+        });
+        if (isAlreadyMerged) {
+          return outputJsonOrJsonp({ status: "error", message: "ℹ️ Tổ " + gcode + " thuộc danh sách Tổ đã sáp nhập (Mục I), không chuyển sang bảng Tổ Kiện toàn." }, cb);
+        }
+      }
+      if (saveMode === "kien_toan") {
+        if (finalStatus === "kien_toan") {
+          acctBool = !!(nextDocs["10A"] || nextDocs["11TD"]);
+        } else {
+          acctBool = !!(nextDocs["10A"] || nextDocs["10B"] || nextDocs["10C_KN"] || nextDocs["10C_CR"] || nextDocs["10D"] || nextDocs["11TD"] || nextDocs["01BG_02BG"]);
+        }
+      }
       var no10bVal = (p.no10B !== undefined)
         ? (String(p.no10B) === "1" || String(p.no10B).toLowerCase() === "true")
         : !!prev.no10B;
@@ -1573,30 +1591,32 @@ function doGet(e) {
     Object.keys(unitMap).sort().forEach(function(uc) {
       var recMap = readDriveJsonHelper("htnv_report4336_" + uc + ".json", {});
       var mArr = readDriveJsonHelper("htnv_report4336_mergers_" + uc + ".json", []);
-      var keys = Object.keys(recMap || {});
-      var mergedCnt = 0, consCnt = 0, fullCnt = 0;
-      keys.forEach(function(gk) {
-        var r = recMap[gk] || {};
-        if (r.status === "sap_nhap") mergedCnt++;
-        if (r.status === "kien_toan") consCnt++;
-        var d = r.docs || {};
-        var has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
-        var has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
-        var isFullRec = (r.status === "kien_toan")
-          ? (r.acctReceived && d["10A"] && d["11TD"])
-          : ((r.status === "sap_nhap" && r.no10B)
-            ? (r.acctReceived && d["10A"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"])
-            : (r.acctReceived && d["10A"] && d["10B"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"]));
-        if (isFullRec) fullCnt++;
-      });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
       var uniqueNewMap = {};
       if (Array.isArray(mArr)) {
         mArr.forEach(function(mr) {
-          var nc = String((mr && mr.newCode) || "").trim().replace(/^0+/, "");
+          var nc = String((mr && mr.newCode) || "").trim().replace(/\D+/g, "").replace(/^0+/, "");
           if (nc) uniqueNewMap[nc] = true;
         });
       }
+      var keys = Object.keys(recMap || {});
+      var mergedCnt = 0, consCnt = 0, fullCnt = 0;
+      keys.forEach(function(gk) {
+        var r = recMap[gk] || {};
+        var cleanGk = String(gk || "").trim().replace(/\D+/g, "").replace(/^0+/, "");
+        var isMergedRec = (r.status === "sap_nhap") || (!!cleanGk && !!uniqueNewMap[cleanGk]);
+        if (isMergedRec) mergedCnt++;
+        else if (r.status === "kien_toan") consCnt++;
+        var d = r.docs || {};
+        var has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
+        var has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
+        var isFullRec = (!isMergedRec && r.status === "kien_toan")
+          ? (r.acctReceived && d["10A"] && d["11TD"])
+          : ((isMergedRec && r.no10B)
+            ? (r.acctReceived && d["10A"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"])
+            : (r.acctReceived && d["10A"] && d["10B"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"]));
+        if (isFullRec) fullCnt++;
+      });
       var uniqueNewCnt = Object.keys(uniqueNewMap).length;
       summaries.push({
         unitCode: uc,

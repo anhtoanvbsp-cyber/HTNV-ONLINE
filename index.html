@@ -5461,26 +5461,33 @@
       const oldMerged = getOldMergedGroupInfo(gcode, grp);
       if (r && typeof r === "object") {
         const d = r.docs || {};
-        const acct = !!r.acctReceived;
         const st = (r.status === "sap_nhap" || (seeded && !r.unmergedManual))
           ? "sap_nhap"
-          : ((r.status === "kien_toan" || acct) ? "kien_toan" : "chua_thuc_hien");
+          : (r.status === "kien_toan" ? "kien_toan" : "chua_thuc_hien");
         const has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
         const has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
+        const normDocs = {
+          "10A": !!d["10A"],
+          "10B": !!d["10B"],
+          "10C_KN": has10CKn,
+          "10C_CR": has10CCr,
+          "10C": !!(has10CKn && has10CCr),
+          "10D": !!d["10D"],
+          "11TD": !!d["11TD"],
+          "01BG_02BG": !!d["01BG_02BG"]
+        };
+        const isNo10BVal = st === "sap_nhap" && !!r.no10B;
+        const anyReqChecked = st === "kien_toan"
+          ? !!(normDocs["10A"] || normDocs["11TD"])
+          : (isNo10BVal
+            ? !!(normDocs["10A"] || normDocs["10C_KN"] || normDocs["10C_CR"] || normDocs["10D"] || normDocs["11TD"] || normDocs["01BG_02BG"])
+            : !!(normDocs["10A"] || normDocs["10B"] || normDocs["10C_KN"] || normDocs["10C_CR"] || normDocs["10D"] || normDocs["11TD"] || normDocs["01BG_02BG"]));
+        const acct = !!r.acctReceived && anyReqChecked;
         return {
           status: st,
-          no10B: st === "sap_nhap" && !!r.no10B,
+          no10B: isNo10BVal,
           acctReceived: acct,
-          docs: {
-            "10A": !!d["10A"],
-            "10B": !!d["10B"],
-            "10C_KN": has10CKn,
-            "10C_CR": has10CCr,
-            "10C": !!(has10CKn && has10CCr),
-            "10D": !!d["10D"],
-            "11TD": !!d["11TD"],
-            "01BG_02BG": !!d["01BG_02BG"]
-          },
+          docs: normDocs,
           mergeToCode: r.mergeToCode || "",
           mergeToLeader: r.mergeToLeader || (seeded ? seeded.fromText : ""),
           soTvSapNhap: Number(r.soTvSapNhap) || (seeded ? seeded.soSn : 0),
@@ -5763,7 +5770,7 @@
       const curUser = (sessionState && sessionState.user) || {};
       rec.status = (rec.status === "sap_nhap")
         ? "sap_nhap"
-        : ((rec.status === "kien_toan" || (rec.acctReceived && mode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
+        : (rec.status === "kien_toan" ? "kien_toan" : "chua_thuc_hien");
       if (rec.docs) {
         rec.docs = {
           ...rec.docs,
@@ -5774,6 +5781,14 @@
       }
       rec.updatedBy = curUser.fullname || curUser.username || "Cán bộ";
       rec.updatedAt = new Date().toLocaleString("vi-VN");
+      const normSaveKey = normalizeGroupCodeKey(gcode);
+      if (normSaveKey) {
+        Object.keys(report4336State.records || {}).forEach(k => {
+          if (k !== gcode && normalizeGroupCodeKey(k) === normSaveKey) {
+            delete report4336State.records[k];
+          }
+        });
+      }
       report4336State.records[gcode] = { ...rec, docs: { ...(rec.docs || {}) } };
       try { localStorage.setItem(getReport4336LocalKey(), JSON.stringify(report4336State.records)); } catch (e) {}
       renderReport4336();
@@ -5979,7 +5994,7 @@
       const oldCode = document.getElementById("mpOldGroup")?.value || "";
       if (!oldCode) return;
       const rec = getReport4336Record(oldCode);
-      rec.status = rec.acctReceived ? "kien_toan" : "chua_thuc_hien";
+      rec.status = "chua_thuc_hien";
       rec.unmergedManual = true;
       rec.mergeToCode = "";
       rec.mergeToLeader = "";
@@ -5998,9 +6013,10 @@
     }
 
     function toggleReport4336KienToan(gcode) {
-      const rec = getReport4336Record(gcode);
-      if (rec.status === "sap_nhap") {
-        showToast("ℹ️ Tổ này đã thuộc Mục I (Tổ đã sáp nhập).");
+      const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
+      const rec = getReport4336Record(gcode, grp);
+      if (rec.status === "sap_nhap" || rec.isSeededNewMerger) {
+        showToast("ℹ️ Tổ này đã thuộc Mục I (Tổ đã sáp nhập) — không đưa vào bảng Tổ Kiện toàn.");
         return;
       }
       if (rec.isOldMergedToClose) {
@@ -6009,9 +6025,8 @@
       }
       const nextKt = rec.status !== "kien_toan";
       rec.status = nextKt ? "kien_toan" : "chua_thuc_hien";
-      if (nextKt) {
-        rec.acctReceived = !!(rec.docs["10A"] || rec.docs["11TD"]);
-      }
+      const reqKeys = getRequiredDocKeysForRecord(rec);
+      rec.acctReceived = reqKeys.some(dk => !!rec.docs[dk.key]);
       persistReport4336Record(gcode, rec, "kien_toan");
       showToast(nextKt
         ? `🏛️ Đã tích Tổ ${gcode} là Tổ Kiện toàn (chỉ yêu cầu 2 mẫu: 10A và 11/TD)!`
@@ -6067,9 +6082,6 @@
       const reqKeys = getRequiredDocKeysForRecord(rec);
       const anyChecked = reqKeys.some(dk => rec.docs[dk.key]);
       rec.acctReceived = anyChecked;
-      if (rec.status !== "sap_nhap" && rec.status !== "kien_toan") {
-        rec.status = anyChecked ? "kien_toan" : "chua_thuc_hien";
-      }
       persistReport4336Record(gcode, rec, "acct");
     }
 
@@ -6089,9 +6101,6 @@
       rec.acctReceived = nextVal;
       reqKeys.forEach(dk => { rec.docs[dk.key] = nextVal; });
       rec.docs["10C"] = !!(rec.docs["10C_KN"] && rec.docs["10C_CR"]);
-      if (rec.status !== "sap_nhap" && rec.status !== "kien_toan") {
-        rec.status = nextVal ? "kien_toan" : "chua_thuc_hien";
-      }
       persistReport4336Record(gcode, rec, "acct");
     }
 
@@ -6227,8 +6236,8 @@
           if (rec.isOldMergedToClose) return false;
           if (fMode === "sap_nhap" && rec.status !== "sap_nhap") return false;
           if (fMode === "sap_nhap_no10b" && !(rec.status === "sap_nhap" && rec.no10B)) return false;
-          if (fMode === "chua_sap_nhap" && (rec.status === "sap_nhap" || rec.status === "kien_toan")) return false;
-          if (fMode === "kien_toan" && rec.status !== "kien_toan") return false;
+          if (fMode === "chua_sap_nhap" && (rec.status === "sap_nhap" || rec.status === "kien_toan" || rec.isSeededNewMerger)) return false;
+          if (fMode === "kien_toan" && !(rec.status === "kien_toan" && !rec.isSeededNewMerger && !rec.isOldMergedToClose)) return false;
           if (fMode === "da_nhan_du" && !st.isFull) return false;
           if (fMode === "thieu_ho_so" && st.isFull) return false;
         }
@@ -6307,7 +6316,7 @@
         activeTotalCnt++;
         const st = getReport4336DocStats(rec);
         if (rec.status === "sap_nhap") mergedCnt++;
-        if (rec.status === "kien_toan") consolidatedCnt++;
+        else if (rec.status === "kien_toan" && !rec.isSeededNewMerger) consolidatedCnt++;
         if (st.isFull) fullDocsCnt++; else missingDocsCnt++;
       });
       const oldCloseAll = getOldMergedGroupsToCloseList("", "");
@@ -6521,6 +6530,7 @@
 
     function renderReport4336SummaryView(box, groups) {
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const fMode = document.getElementById("r4336FilterMode")?.value || "all";
       const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
       const activeGroups = groups.filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
       const byPoint = new Map();
@@ -6534,12 +6544,15 @@
         const st = getReport4336DocStats(rec);
         row.total++;
         if (rec.status === "sap_nhap") row.merged++; else row.notMerged++;
-        if (rec.status === "kien_toan") row.consolidated++;
+        if (rec.status === "kien_toan" && !rec.isSeededNewMerger && !rec.isOldMergedToClose) row.consolidated++;
         if (st.isFull) row.full++; else row.missing++;
       });
 
       const mergedList = activeGroups.filter(g => getReport4336Record(g.code, g).status === "sap_nhap");
-      const consList = activeGroups.filter(g => getReport4336Record(g.code, g).status === "kien_toan");
+      const consList = activeGroups.filter(g => {
+        const r = getReport4336Record(g.code, g);
+        return r.status === "kien_toan" && !r.isSeededNewMerger && !r.isOldMergedToClose;
+      });
       const missingList = activeGroups.filter(g => !getReport4336DocStats(getReport4336Record(g.code, g)).isFull);
 
       const renderDocCells = (rec) => {
@@ -6635,9 +6648,9 @@
             </table>
           </div>
         </div>
-        ${renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336 — Đủ 7 mẫu; ko 10B: 6 mẫu)", "bg-sky-50 text-sky-950", mergedList, true)}
-        ${renderOldMergedCloseWarningPanel(fXa, qNorm)}
-        ${renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (Chỉ nhận 2 mẫu: 10A và 11/TD)", "bg-indigo-50 text-indigo-950", consList, false)}
+        ${fMode === "kien_toan" ? "" : renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336 — Đủ 7 mẫu; ko 10B: 6 mẫu)", "bg-sky-50 text-sky-950", mergedList, true)}
+        ${fMode === "kien_toan" ? "" : renderOldMergedCloseWarningPanel(fXa, qNorm)}
+        ${(fMode === "sap_nhap" || fMode === "sap_nhap_no10b") ? "" : renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (Chỉ nhận 2 mẫu: 10A và 11/TD — Không gồm tổ đã sáp nhập)", "bg-indigo-50 text-indigo-950", consList, false)}
         ${renderGroupTable("III. Danh sách Tổ TK&VV Chưa nhận / Còn thiếu hồ sơ (Báo đỏ)", "bg-rose-50 text-rose-900", missingList, false)}
       `;
     }
@@ -6649,7 +6662,10 @@
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const todayStr = new Date().toLocaleDateString("vi-VN");
       const mergedList = groups.filter(g => getReport4336Record(g.code, g).status === "sap_nhap");
-      const consList = groups.filter(g => getReport4336Record(g.code, g).status === "kien_toan");
+      const consList = groups.filter(g => {
+        const r = getReport4336Record(g.code, g);
+        return r.status === "kien_toan" && !r.isSeededNewMerger && !r.isOldMergedToClose;
+      });
       const missingList = groups.filter(g => !getReport4336DocStats(getReport4336Record(g.code, g)).isFull);
       const oldCloseList = getOldMergedGroupsToCloseList(fXa, qNorm);
 
@@ -9950,7 +9966,25 @@ function doGet(e) {
       var rawStatus = String(p.st || prev.status || "chua_thuc_hien").trim();
       var finalStatus = (rawStatus === "sap_nhap")
         ? "sap_nhap"
-        : ((rawStatus === "kien_toan" || (acctBool && saveMode !== "kien_toan")) ? "kien_toan" : "chua_thuc_hien");
+        : ((rawStatus === "kien_toan") ? "kien_toan" : "chua_thuc_hien");
+      if (saveMode === "kien_toan" && finalStatus === "kien_toan") {
+        var mCheckArr = readDriveJsonHelper("htnv_report4336_mergers_" + rUnit + ".json", []);
+        var gNormChk = gcode.replace(/\D+/g, "").replace(/^0+/, "");
+        var isAlreadyMerged = Array.isArray(mCheckArr) && mCheckArr.some(function(mr) {
+          var nc = String((mr && mr.newCode) || "").replace(/\D+/g, "").replace(/^0+/, "");
+          return nc && gNormChk && nc === gNormChk;
+        });
+        if (isAlreadyMerged) {
+          return outputJsonOrJsonp({ status: "error", message: "ℹ️ Tổ " + gcode + " thuộc danh sách Tổ đã sáp nhập (Mục I), không chuyển sang bảng Tổ Kiện toàn." }, cb);
+        }
+      }
+      if (saveMode === "kien_toan") {
+        if (finalStatus === "kien_toan") {
+          acctBool = !!(nextDocs["10A"] || nextDocs["11TD"]);
+        } else {
+          acctBool = !!(nextDocs["10A"] || nextDocs["10B"] || nextDocs["10C_KN"] || nextDocs["10C_CR"] || nextDocs["10D"] || nextDocs["11TD"] || nextDocs["01BG_02BG"]);
+        }
+      }
       var no10bVal = (p.no10B !== undefined)
         ? (String(p.no10B) === "1" || String(p.no10B).toLowerCase() === "true")
         : !!prev.no10B;
@@ -10009,30 +10043,32 @@ function doGet(e) {
     Object.keys(unitMap).sort().forEach(function(uc) {
       var recMap = readDriveJsonHelper("htnv_report4336_" + uc + ".json", {});
       var mArr = readDriveJsonHelper("htnv_report4336_mergers_" + uc + ".json", []);
-      var keys = Object.keys(recMap || {});
-      var mergedCnt = 0, consCnt = 0, fullCnt = 0;
-      keys.forEach(function(gk) {
-        var r = recMap[gk] || {};
-        if (r.status === "sap_nhap") mergedCnt++;
-        if (r.status === "kien_toan") consCnt++;
-        var d = r.docs || {};
-        var has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
-        var has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
-        var isFullRec = (r.status === "kien_toan")
-          ? (r.acctReceived && d["10A"] && d["11TD"])
-          : ((r.status === "sap_nhap" && r.no10B)
-            ? (r.acctReceived && d["10A"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"])
-            : (r.acctReceived && d["10A"] && d["10B"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"]));
-        if (isFullRec) fullCnt++;
-      });
       var subMergeCnt = Array.isArray(mArr) ? mArr.length : 0;
       var uniqueNewMap = {};
       if (Array.isArray(mArr)) {
         mArr.forEach(function(mr) {
-          var nc = String((mr && mr.newCode) || "").trim().replace(/^0+/, "");
+          var nc = String((mr && mr.newCode) || "").trim().replace(/\D+/g, "").replace(/^0+/, "");
           if (nc) uniqueNewMap[nc] = true;
         });
       }
+      var keys = Object.keys(recMap || {});
+      var mergedCnt = 0, consCnt = 0, fullCnt = 0;
+      keys.forEach(function(gk) {
+        var r = recMap[gk] || {};
+        var cleanGk = String(gk || "").trim().replace(/\D+/g, "").replace(/^0+/, "");
+        var isMergedRec = (r.status === "sap_nhap") || (!!cleanGk && !!uniqueNewMap[cleanGk]);
+        if (isMergedRec) mergedCnt++;
+        else if (r.status === "kien_toan") consCnt++;
+        var d = r.docs || {};
+        var has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
+        var has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
+        var isFullRec = (!isMergedRec && r.status === "kien_toan")
+          ? (r.acctReceived && d["10A"] && d["11TD"])
+          : ((isMergedRec && r.no10B)
+            ? (r.acctReceived && d["10A"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"])
+            : (r.acctReceived && d["10A"] && d["10B"] && has10CKn && has10CCr && d["10D"] && d["11TD"] && d["01BG_02BG"]));
+        if (isFullRec) fullCnt++;
+      });
       var uniqueNewCnt = Object.keys(uniqueNewMap).length;
       summaries.push({
         unitCode: uc,
