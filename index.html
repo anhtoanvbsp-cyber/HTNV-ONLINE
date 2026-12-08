@@ -1123,7 +1123,7 @@
                   <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10.5px] font-extrabold mb-1">📝 MỤC BÁO CÁO · BIỂU SỐ 3</div>
                   <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">3. Sao kê Món vay chưa có Người uỷ quyền (TTUQ)</h3>
                   <p class="text-[11px] text-slate-600 mt-0.5">
-                    Báo cáo <strong>Tổng hợp toàn Chi nhánh</strong> (so sánh mốc 10/11/2026 · 30/11/2026 · số liệu hiện tại) và <strong>Sao kê chi tiết từng Phòng Giao dịch</strong> theo Xã → Điểm GD → Tổ TK&amp;VV.
+                    Báo cáo <strong>Tổng hợp toàn Chi nhánh</strong> (so sánh mốc 10/11/2026 · 30/11/2026 · số liệu hiện tại) và <strong>Sao kê chi tiết từng Phòng Giao dịch</strong> theo Xã → Điểm GD → Tổ TK&amp;VV <em>(chỉ tính món vay qua Tổ TK&amp;VV — tự động loại trừ các món vay trực tiếp)</em>.
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -8665,6 +8665,20 @@
       detailLimit: 120
     };
 
+    function isTtuqDirectLoanRow(r) {
+      if (!Array.isArray(r)) return true;
+      const mato = String(r[6] || "").trim();
+      const tentt = String(r[7] || "").trim();
+      const hdtNorm = normVn(String(r[8] || "").trim());
+      const tenttNorm = normVn(tentt);
+      const matoDigits = mato.replace(/\D+/g, "").replace(/^0+/, "");
+      if (!mato && !tentt) return true;
+      if ((!mato || !matoDigits) && (!tentt || tenttNorm.includes("truc tiep"))) return true;
+      if (tenttNorm === "vay truc tiep" || tenttNorm === "truc tiep" || tenttNorm === "cho vay truc tiep") return true;
+      if (hdtNorm === "vay truc tiep" || hdtNorm === "truc tiep" || hdtNorm === "cho vay truc tiep" || hdtNorm === "1 truc tiep") return true;
+      return false;
+    }
+
     function getTtuqActivePgdData() {
       const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
       const areaTokens = typeof getMyAssignedAreaList === "function" ? getMyAssignedAreaList() : [];
@@ -8672,11 +8686,17 @@
       const missingCustAll = new Set();
       const missingLoans = [];
       let missingDebt = 0;
+      let excludedDirectLoans = 0;
 
       for (let i = 0; i < loans.length; i++) {
         const r = loans[i];
         const bal = Number(r[12]) || 0;
         if (bal <= 0) continue;
+        // Loại trừ các món vay trực tiếp (không qua Tổ TK&VV) khỏi Biểu 3 TTUQ
+        if (isTtuqDirectLoanRow(r)) {
+          excludedDirectLoans++;
+          continue;
+        }
         const xa = String(r[4] || "Chưa rõ Xã").trim();
         const dgd = String(r[5] || xa || "Chưa rõ Điểm GD").trim();
         if (areaTokens.length > 0) {
@@ -8715,6 +8735,7 @@
         missingCustCount: missingCustAll.size,
         missingLoanCount: missingLoans.length,
         missingDebt,
+        excludedDirectLoans,
         missingLoans
       };
     }
@@ -9066,7 +9087,7 @@
           <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
             <div>
               <h4 class="font-extrabold">📋 Sao kê chi tiết Món vay chưa có Người uỷ quyền — ${escapeHtml(unitLbl)}</h4>
-              <div class="text-[10.5px] text-emerald-100">Tìm thấy <strong>${uniqCusts.toLocaleString("vi-VN")} khách hàng</strong> · <strong>${filtered.length.toLocaleString("vi-VN")} món vay</strong> · Tổng dư nợ: <strong>${fmtMoney(totDebt)}</strong></div>
+              <div class="text-[10.5px] text-emerald-100">Tìm thấy <strong>${uniqCusts.toLocaleString("vi-VN")} khách hàng</strong> · <strong>${filtered.length.toLocaleString("vi-VN")} món vay</strong> · Tổng dư nợ: <strong>${fmtMoney(totDebt)}</strong>${pgd.excludedDirectLoans > 0 ? ` · <em>Đã loại trừ ${pgd.excludedDirectLoans.toLocaleString("vi-VN")} món vay trực tiếp</em>` : ""}</div>
             </div>
             <span class="px-2.5 py-1 rounded-xl bg-white/15 font-bold">Đang hiện ${shown.length}/${filtered.length}</span>
           </div>
@@ -9204,7 +9225,7 @@
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
         <h2 style="text-align:center;margin:12px 0 4px;font-size:13pt;font-weight:bold">SAO KÊ CHI TIẾT MÓN VAY CHƯA CÓ THÔNG TIN NGƯỜI UỶ QUYỀN</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:8px">Ngày số liệu: ${escapeHtml(snapDate)} · Tổng: ${uniqCusts.toLocaleString("vi-VN")} KH · ${list.length.toLocaleString("vi-VN")} món vay · Dư nợ: ${fmtMoney(totDebt)}${list.length > printList.length ? ` (đang in ${printList.length} dòng đầu — dùng nút Xuất Excel để lấy đủ 100%)` : ""}</div>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">Ngày số liệu: ${escapeHtml(snapDate)} · Tổng: ${uniqCusts.toLocaleString("vi-VN")} KH · ${list.length.toLocaleString("vi-VN")} món vay qua Tổ TK&amp;VV (đã loại trừ vay trực tiếp) · Dư nợ: ${fmtMoney(totDebt)}${list.length > printList.length ? ` (đang in ${printList.length} dòng đầu — dùng nút Xuất Excel để lấy đủ 100%)` : ""}</div>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:9.8pt">
             <thead><tr style="background:#eef2f6">
