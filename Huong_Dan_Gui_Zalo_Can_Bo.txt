@@ -1,0 +1,46 @@
+📢 HƯỚNG DẪN TRIỂN KHAI MENU [📋 BÁO CÁO, GIAO VIỆC] & BÁO CÁO VB 4336 TRÊN HTNV ONLINE
+(Kính gửi Lãnh đạo và toàn thể Cán bộ PGD / Chi nhánh NHCSXH tỉnh Điện Biên)
+
+1️⃣ TRUY CẬP & CÀI ĐẶT APP HTNV ONLINE
+- Đường dẫn web: https://anhtoanvbsp-cyber.github.io/HTNV-ONLINE/
+- Cài App trên điện thoại/Laptop: Bấm nút [📲 Cài App HTNV Online] ngay tại màn hình đăng nhập:
+  • iPhone: Mở bằng Safari → Chia sẻ (⬆️) → Thêm vào Màn hình chính (hoặc cài file .mobileconfig).
+  • Android: Tải HTNV_Online.apk hoặc Cài nhanh từ Chrome.
+  • Laptop Windows: Chạy trực tiếp file Z:\HTNV_Release\HTNV_Online.exe.
+- Đăng nhập bằng [Mã cán bộ] + mật khẩu được cấp (có thể đổi ảnh đại diện & tự lấy lại mật khẩu bằng OTP qua Email).
+
+2️⃣ PHÂN QUYỀN 5 CHỨC DANH
+- 👑 Lãnh đạo: Giao việc cho Trưởng bộ phận, theo dõi tiến độ toàn PGD, xem & duyệt báo cáo.
+- 🧭 Trưởng BP Tín dụng: Giao việc xuống CB Tín dụng, lập/duyệt báo cáo, nhặt Tổ sáp nhập & tích Tổ Kiện toàn.
+- 🧮 Trưởng BP Kế toán: Giao việc xuống CB Kế toán, xác nhận chứng từ và là NGƯỜI DUY NHẤT được tích "Kế toán đã nhận HS" và tích từng mẫu hồ sơ VB 4336.
+- 💳 Cán bộ Kế toán: Thực hiện việc được giao, giao nhận chứng từ, đối chiếu báo cáo toàn PGD.
+- 💼 Cán bộ Tín dụng: Thực hiện việc được giao, giao nhận chứng từ, theo dõi & hoàn thiện hồ sơ Tổ TK&VV theo đúng địa bàn Xã / Điểm GD được phân công.
+
+3️⃣ HƯỚNG DẪN 4 PHÂN MỤC TRONG [📋 BÁO CÁO, GIAO VIỆC]
+✅ (1) 🎯 Giao việc & Tiến độ (3 cấp: Lãnh đạo → Trưởng BP → Cán bộ):
+  - Bấm [➕ Giao việc mới] để giao việc, chọn người nhận và hạn hoàn thành.
+  - Người nhận mở thẻ việc để cập nhật % tiến độ, ghi chú kết quả và chuyển [Chờ duyệt].
+  - Tích ô [Liên quan đến tôi] để lọc nhanh công việc của cá nhân.
+
+✅ (2) 📦 Giao nhận Chứng từ:
+  - Bấm [📦 Phiếu chứng từ] để lập phiếu bàn giao hồ sơ/chứng từ giữa Tín dụng và Kế toán.
+  - Người nhận kiểm tra hồ sơ thực tế rồi bấm [✍️ Xác nhận đã nhận chứng từ] (hệ thống lưu rõ người nhận & ngày giờ).
+
+✅ (3) 📊 Làm & Xem Báo cáo:
+  - Bấm [📊 Lập báo cáo] gửi Trưởng BP / Lãnh đạo xem và bấm [✅ Duyệt báo cáo].
+
+✅ (4) 📑 Báo cáo (Biểu 1, 2…) — Tập trung toàn bộ Biểu Báo cáo:
+  • 🎯 Biểu 2: Báo cáo Kế hoạch thực hiện (Kế hoạch - Thực hiện tín dụng, chỉ tiêu khác & đánh giá Tổ TK&VV).
+  • 📑 Biểu 1: Báo cáo Kiện toàn & Sáp nhập Tổ TK&VV (VB 4336):
+  • Mục I (🔄 Tổ đã Sáp nhập): Tự động nhặt từ báo cáo [VB4336 → DS Sáp nhập] trên HTNV Desktop. Yêu cầu đủ 6 mẫu: 10A, 10B, 10C, 10D, 11/TD, 01BG-02BG.
+  • ⚠️ Lưu ý đóng Mã Tổ cũ đã sáp nhập: Hệ thống tự lọc riêng danh sách mã tổ cũ đã sáp nhập (bấm thẻ [⚠️ Đóng mã tổ cũ SN]), cảnh báo đỏ các mã tổ cũ vẫn còn dư nợ/TV để tất toán & đóng mã tổ trên Intellect.
+  • Mục II (🏛️ Tổ Kiện toàn): Tích nút [☐ Tổ Kiện toàn] trên thẻ tổ → chuyển thành [☑ Tổ Kiện toàn]. Tổ Kiện toàn CHỈ NHẬN 2 MẪU: 10A và 11/TD (4 mẫu còn lại hiện "—" không báo thiếu).
+  • Mục III (🔴 Thiếu hồ sơ): Tự động báo đỏ các mẫu chưa nhận để CB Tín dụng bổ sung nộp Kế toán.
+  • Quyền tích nhận HS: Chỉ 🧮 Trưởng BP Kế toán mới được tích xác nhận đã nhận hồ sơ để đảm bảo kiểm soát độc lập.
+  • In ấn & Tổng hợp: Dùng nút [📊 Biểu tổng hợp 4336], [📑 BC phụ: DS Tổ Sáp nhập], [🖨️ Xem & In Báo cáo 4336] và [🌐 Tổng hợp Toàn Chi nhánh].
+
+4️⃣ TIỆN ÍCH HỖ TRỢ ĐI KÈM
+- 💬 Tab Tin nhắn (kiểu Zalo nội bộ): Nhóm PGD, Nhóm liên PGD toàn Chi nhánh, nhắn tin riêng (hiện Online), gửi ảnh/file/ghi âm/gọi Video/@All/ghim tin.
+- 🧾 Tab Tiện ích Hồ sơ & TK → Nhóm VB 4336: Điền tự động mẫu 11/TD, 10A-10B-10C, 02/BG từ số liệu Tổ TK&VV online.
+
+📞 Hỗ trợ kỹ thuật & phân quyền tài khoản: Toàn Anh - 0944064422

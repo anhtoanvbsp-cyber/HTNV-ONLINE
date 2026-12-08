@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hướng dẫn Triển khai Menu Báo cáo, Giao việc &amp; VB 4336 — HTNV Online</title>
+  <style>
+    @page { size: A4; margin: 14mm 15mm 14mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Times New Roman", Arial, sans-serif;
+      color: #0f172a;
+      background: #ecfdf5;
+      margin: 0;
+      padding: 20px 12px 48px;
+      line-height: 1.55;
+      font-size: 13.5px;
+    }
+    .toolbar {
+      max-width: 840px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #006939;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(0, 105, 57, 0.22);
+    }
+    .toolbar .title { font-weight: 800; font-size: 14px; }
+    .toolbar button {
+      background: #fff;
+      color: #006939;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toolbar button:hover { background: #dcfce7; }
+    .sheet {
+      max-width: 840px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 18px;
+      padding: 28px 34px;
+      box-shadow: 0 12px 34px rgba(6, 78, 59, 0.12);
+      border: 1px solid #a7f3d0;
+    }
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid #006939;
+      padding-bottom: 12px;
+      gap: 12px;
+    }
+    .doc-header .left { color: #006939; }
+    .doc-header .right span { text-decoration: underline; font-weight: 600; }
+    h1 {
+      text-align: center;
+      color: #005a30;
+      font-size: 19px;
+      margin: 10px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #475569;
+      font-size: 12.5px;
+      font-style: italic;
+      margin-bottom: 18px;
+    }
+    h2 {
+      background: linear-gradient(90deg, #006939 0%, #059669 100%);
+      color: #fff;
+      font-size: 14px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      margin: 20px 0 10px;
+      page-break-after: avoid;
+    }
+    h3 {
+      color: #065f46;
+      font-size: 13.5px;
+      margin: 13px 0 6px;
+      border-left: 4px solid #10b981;
+      padding-left: 8px;
+      page-break-after: avoid;
+    }
+    p { margin: 6px 0; }
+    ul, ol { margin: 6px 0 10px 20px; padding: 0; }
+    li { margin-bottom: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 12.5px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 9px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #ecfdf5;
+      color: #064e3b;
+      font-weight: 800;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .b-green { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .b-blue { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .b-indigo { background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; }
+    .b-amber { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .b-red { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .callout {
+      border-radius: 10px;
+      padding: 10px 13px;
+      margin: 10px 0;
+      font-size: 12.8px;
+    }
+    .callout-info { background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; }
+    .callout-warn { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; }
+    .callout-lock { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin: 8px 0 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+    .flow .step {
+      background: #fff;
+      border: 1px solid #10b981;
+      color: #065f46;
+      padding: 4px 9px;
+      border-radius: 8px;
+    }
+    .flow .arrow { color: #059669; font-weight: 900; }
+    code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #0f172a;
+    }
+    .footer-sign {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: #334155;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; font-size: 12.5px; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; border: none; padding: 0; border-radius: 0; max-width: none; }
+      h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge, .callout, th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tr, .callout { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="title">📘 TÀI LIỆU HƯỚNG DẪN TRIỂN KHAI HTNV ONLINE — BÁO CÁO, GIAO VIỆC &amp; VB 4336</div>
+    <button type="button" onclick="window.print()">🖨️ In / Lưu thành file PDF để gửi cán bộ</button>
+  </div>
+
+  <div class="sheet">
+    <div class="doc-header">
+      <div class="left">
+        NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br />
+        CHI NHÁNH TỈNH ĐIỆN BIÊN
+      </div>
+      <div class="right">
+        CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br />
+        <span>Độc lập - Tự do - Hạnh phúc</span>
+      </div>
+    </div>
+
+    <h1>HƯỚNG DẪN SỬ DỤNG &amp; TRIỂN KHAI CHỨC NĂNG<br />BÁO CÁO, GIAO VIỆC · BÁO CÁO VB 4336 · TIN NHẮN NỘI BỘ</h1>
+    <div class="subtitle">Áp dụng trên hệ thống HTNV Online (Điện thoại iPhone, Android &amp; Laptop Windows) · Cập nhật tháng 12/2026</div>
+
+    <h2>I. CÁCH TRUY CẬP, CÀI ĐẶT APP &amp; ĐĂNG NHẬP</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%">Thiết bị</th>
+          <th>Cách mở / cài đặt nhanh</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>🌐 Trình duyệt Web</strong></td>
+          <td>Mở trực tiếp: <code>https://anhtoanvbsp-cyber.github.io/HTNV-ONLINE/</code> (hoặc Google Sites của PGD).</td>
+        </tr>
+        <tr>
+          <td><strong>🍎 iPhone / iPad</strong></td>
+          <td>Mở link trên bằng <strong>Safari</strong> → bấm nút <strong>Chia sẻ (⬆️)</strong> → chọn <strong>Thêm vào Màn hình chính</strong> (hoặc bấm nút <strong>📲 Cài App HTNV Online</strong> ngay trên màn hình đăng nhập để tải hồ sơ <code>.mobileconfig</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>🤖 Điện thoại Android</strong></td>
+          <td>Bấm nút <strong>📲 Cài App HTNV Online</strong> trên màn hình đăng nhập để tải file <code>HTNV_Online.apk</code> hoặc chọn <strong>Cài nhanh từ Chrome</strong>.</td>
+        </tr>
+        <tr>
+          <td><strong>💻 Laptop Windows</strong></td>
+          <td>Chạy trực tiếp file <code>Z:\HTNV_Release\HTNV_Online.exe</code> (không cần cài đặt, tự cập nhật theo bản online mới nhất khi có mạng).</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>Đăng nhập:</strong> Nhập <strong>Mã cán bộ</strong> (VD: <code>26597</code>) vào ô <em>Tài khoản cán bộ</em> và nhập <em>Mật khẩu</em> được cấp. Mỗi cán bộ chỉ xem được dữ liệu đúng PGD được phân quyền.</li>
+      <li><strong>Quên mật khẩu / Đổi ảnh đại diện:</strong> Nếu quên mật khẩu bấm <strong>🔑 Quên mật khẩu?</strong> để nhận mã OTP qua Email; sau khi đăng nhập có thể bấm vào ảnh đại diện (góc trên hoặc trong mục <strong>💬 Tin nhắn</strong>) để tải ảnh cá nhân.</li>
+    </ul>
+
+    <h2>II. CƠ CẤU PHÂN QUYỀN 5 CHỨC DANH TRONG PGD</h2>
+    <p>Quản trị viên phân quyền chức danh &amp; địa bàn Xã / Điểm Giao dịch cho từng cán bộ. Hệ thống tự động khóa quyền chính xác theo vai trò:</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%">Chức danh</th>
+          <th style="width:38%">Quyền tại mục Giao việc · Chứng từ · Báo cáo</th>
+          <th style="width:38%">Quyền tại Báo cáo VB 4336</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge b-amber">👑 Lãnh đạo</span></td>
+          <td>Giao việc cho Trưởng bộ phận &amp; cán bộ; theo dõi tiến độ toàn PGD; xem và <strong>duyệt báo cáo</strong>.</td>
+          <td>Xem toàn bộ Xã/Điểm GD trong PGD, xem Biểu tổng hợp, BC phụ &amp; in báo cáo.</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-blue">🧭 Trưởng BP Tín dụng</span></td>
+          <td>Nhận việc từ Lãnh đạo, <strong>giao việc xuống Cán bộ Tín dụng</strong>, lập/duyệt báo cáo, lập phiếu giao nhận chứng từ.</td>
+          <td>Xem toàn PGD; <strong>Nhặt Tổ Sáp nhập</strong>, tích <strong>Tổ Kiện toàn</strong>, ghi chú &amp; in báo cáo.</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-indigo">🧮 Trưởng BP Kế toán</span></td>
+          <td>Nhận việc từ Lãnh đạo, <strong>giao việc xuống Cán bộ Kế toán</strong>, xác nhận giao nhận chứng từ, lập/duyệt báo cáo.</td>
+          <td><strong>DUY NHẤT có quyền tích/sửa mục "Kế toán đã nhận HS" và tích từng mẫu hồ sơ (10A, 10B, 10C, 10D, 11/TD, 01-02BG).</strong></td>
+        </tr>
+        <tr>
+          <td><span class="badge b-green">💳 Cán bộ Kế toán</span></td>
+          <td>Nhận và cập nhật tiến độ công việc được giao, lập/xác nhận phiếu giao nhận chứng từ, lập báo cáo.</td>
+          <td>Tra cứu tình trạng hồ sơ toàn PGD, hỗ trợ rà soát đối chiếu danh sách (chỉ xem, không tự tích nhận thay Trưởng BP Kế toán).</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-green">💼 Cán bộ Tín dụng</span></td>
+          <td>Nhận và cập nhật tiến độ công việc được giao, bàn giao chứng từ cho Kế toán, lập báo cáo tiến độ.</td>
+          <td>Tự động lọc hiển thị đúng <strong>địa bàn Xã / Điểm GD được phân công</strong>; tích <strong>Tổ Kiện toàn</strong>, theo dõi mục thiếu báo đỏ để hoàn thiện hồ sơ nộp Kế toán.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>III. HƯỚNG DẪN SỬ DỤNG MENU [📋 BÁO CÁO, GIAO VIỆC]</h2>
+    <p>Sau khi đăng nhập, cán bộ chọn tab <strong>📋 Báo cáo, Giao việc</strong> trên thanh điều hướng. Menu gồm <strong>4 phân mục</strong>:</p>
+
+    <h3>1. Phân mục [🎯 Giao việc &amp; Tiến độ] — Điều hành 3 cấp</h3>
+    <div class="flow">
+      <span class="step">👑 Lãnh đạo giao việc</span><span class="arrow">➜</span>
+      <span class="step">🧭 Trưởng BP Tín dụng / 🧮 Trưởng BP Kế toán</span><span class="arrow">➜</span>
+      <span class="step">💼💳 Cán bộ thực hiện &amp; cập nhật % tiến độ</span><span class="arrow">➜</span>
+      <span class="step">✅ Cấp trên kiểm tra &amp; Duyệt hoàn thành</span>
+    </div>
+    <ol>
+      <li><strong>Tạo việc mới:</strong> Bấm nút <strong>➕ Giao việc mới</strong> → nhập tiêu đề, nội dung yêu cầu, chọn <strong>Người nhận</strong>, chọn <strong>Hạn hoàn thành</strong> &amp; mức độ ưu tiên → bấm <strong>Lưu</strong>.</li>
+      <li><strong>Cập nhật tiến độ:</strong> Người được giao mở thẻ công việc → cập nhật phần trăm hoàn thành (VD: <code>50%</code>, <code>100%</code>), nhập ghi chú kết quả → chuyển trạng thái <strong>Đang thực hiện</strong> hoặc <strong>Chờ duyệt</strong>.</li>
+      <li><strong>Theo dõi nhanh:</strong> Dùng 4 thẻ thống kê đầu trang (<em>Đang thực hiện, Quá hạn/Chờ duyệt, Chứng từ chờ nhận, Báo cáo</em>) và ô tích <strong>Liên quan đến tôi</strong> để lọc nhanh việc của mình.</li>
+    </ol>
+
+    <h3>2. Phân mục [📦 Giao nhận Chứng từ] — Theo dõi bàn giao hồ sơ</h3>
+    <ol>
+      <li>Bấm nút <strong>📦 Phiếu chứng từ</strong> → điền tiêu đề đợt bàn giao (VD: <em>Bàn giao hồ sơ kiện toàn Tổ TK&amp;VV xã Mường Luân đợt 1</em>), liệt kê rõ số lượng &amp; danh mục chứng từ, chọn <strong>Người nhận chứng từ</strong> → bấm <strong>Gửi phiếu</strong>.</li>
+      <li>Khi nhận đủ hồ sơ giấy, <strong>Người nhận</strong> mở tab <strong>📦 Giao nhận Chứng từ</strong> và bấm <strong>✍️ Xác nhận đã nhận chứng từ</strong>. Hệ thống lưu lại chính xác họ tên và ngày giờ bàn giao làm căn cứ đối chiếu.</li>
+    </ol>
+
+    <h3>3. Phân mục [📊 Làm &amp; Xem Báo cáo] — Báo cáo định kỳ / đột xuất</h3>
+    <ol>
+      <li>Cán bộ hoặc Trưởng bộ phận bấm <strong>📊 Lập báo cáo</strong> → chọn người duyệt (Trưởng BP hoặc Lãnh đạo), nhập nội dung báo cáo tiến độ/kết quả → gửi lên hệ thống.</li>
+      <li>Lãnh đạo / Trưởng BP mở mục <strong>📊 Làm &amp; Xem Báo cáo</strong> để đọc nội dung và bấm <strong>✅ Duyệt báo cáo</strong> (hoặc phản hồi yêu cầu bổ sung).</li>
+    </ol>
+
+    <h3>4. Phân mục [📑 Báo cáo (Biểu 1, 2…)] — Trung tâm các Biểu Báo cáo chuyên đề</h3>
+    <p>Toàn bộ các biểu báo cáo nghiệp vụ đều được tập trung gọn tại phân mục <strong>📑 Báo cáo</strong> (dễ mở rộng thêm Biểu 3, 4… về sau). Hiện có <strong>2 biểu chính</strong>:</p>
+    <ul>
+      <li><strong>📑 Biểu 1: Báo cáo Kiện toàn và Sáp nhập Tổ TK&amp;VV (theo VB 4336)</strong> — theo dõi tiến độ từng Xã → Điểm GD → Tổ TK&amp;VV.</li>
+      <li><strong>🎯 Biểu 2: Báo cáo Kế hoạch thực hiện</strong> — tổng hợp số liệu Kế hoạch - Thực hiện tín dụng cho vay (26 cột), các chỉ tiêu khác và kết quả đánh giá Tổ TK&amp;VV đồng bộ từ HTNV Desktop.</li>
+    </ul>
+    <p><em>Chi tiết triển khai <strong>Biểu 1 (VB 4336/NHCS-TDNN)</strong> theo từng Xã → Điểm Giao dịch → Tổ TK&amp;VV:</em></p>
+
+    <div class="callout callout-info">
+      <strong>🔄 Nguồn số liệu Tổ Sáp nhập tự động từ HTNV Desktop:</strong> Khi máy chủ chạy <em>Đồng bộ HTNV Online</em> (hoặc bấm nút <strong>☁️ Đẩy lên HTNV Online</strong> trong <em>Tín dụng → VB4336 → DS Sáp nhập</em> trên HTNV Desktop), toàn bộ danh sách các tổ đã sáp nhập từ Oracle của từng PGD sẽ tự động đổ về <strong>Mục I</strong> và <strong>📑 BC phụ: DS Tổ Sáp nhập</strong>.
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:24%">Nhóm đối tượng trên BC 4336</th>
+          <th style="width:34%">Cách ghi nhận trên hệ thống</th>
+          <th style="width:42%">Quy định mẫu hồ sơ bắt buộc &amp; Cảnh báo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge b-blue">Mục I · Tổ đã Sáp nhập</span></td>
+          <td>Tự động nhặt các <strong>Tổ mới nhận sáp nhập</strong> từ báo cáo Desktop (hoặc bấm <strong>➕ Nhặt Tổ Sáp nhập</strong> để bổ sung).</td>
+          <td>Yêu cầu <strong>đủ 6 mẫu</strong>: <code>10A</code>, <code>10B</code>, <code>10C</code>, <code>10D</code>, <code>11/TD</code>, <code>01BG-02BG</code>. Thiếu mẫu nào sẽ <strong style="color:#b91c1c">báo đỏ</strong>.</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-amber">⚠️ Mã Tổ cũ đã Sáp nhập</span></td>
+          <td>Hệ thống tự động lọc tách riêng các <strong>mã tổ cũ đã sáp nhập</strong> (nhấn thẻ <strong>⚠️ Đóng mã tổ cũ SN</strong> để xem).</td>
+          <td>Không báo thiếu hồ sơ nhầm; <strong>cảnh báo đỏ</strong> nếu mã tổ cũ vẫn còn dư nợ/thành viên sót để cán bộ tất toán và <strong>đóng mã tổ cũ trên Intellect</strong>.</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-indigo">Mục II · Tổ Kiện toàn</span></td>
+          <td>Trên thẻ Tổ (không thuộc diện sáp nhập), bấm tích <strong>☐ Tổ Kiện toàn</strong> ➜ chuyển thành <strong>☑ Tổ Kiện toàn</strong>.</td>
+          <td><strong>CHỈ YÊU CẦU 2 MẪU: <code>10A</code> và <code>11/TD</code>.</strong><br />4 mẫu còn lại (<code>10B, 10C, 10D, 01-02BG</code>) hiển thị dấu <code>—</code> (không yêu cầu, không báo đỏ).</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-red">Mục III · Chưa nhận / Thiếu HS</span></td>
+          <td>Tự động tổng hợp tất cả các Tổ đang hoạt động chưa được Kế toán tích nhận đủ hồ sơ theo đúng loại (6 mẫu hoặc 2 mẫu).</td>
+          <td>Cán bộ Tín dụng lọc theo Xã / Điểm GD để đôn đốc bổ sung đúng các mẫu đang báo đỏ.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-lock">
+      <strong>🔒 Nguyên tắc kiểm soát bắt buộc:</strong> <strong>Chỉ duy nhất tài khoản có chức danh 🧮 Trưởng bộ phận Kế toán</strong> mới được phép bấm nút <em>Kế toán đã nhận HS</em> và tích/bỏ tích các mẫu <code>10A, 10B, 10C, 10D, 11/TD, 01BG-02BG</code>. Cán bộ Tín dụng và các tài khoản khác chỉ xem tình trạng, tích phân loại Tổ Kiện toàn, nhặt sáp nhập và ghi chú.
+    </div>
+
+    <p><strong>3 chế độ xem &amp; xuất in trong Báo cáo 4336:</strong></p>
+    <ul>
+      <li><strong>📋 Tích hồ sơ theo Xã → Điểm GD:</strong> Màn hình thao tác hằng ngày, có 6 thẻ KPI bấm để lọc nhanh (<em>Tổng Tổ, Đã SN, Đóng mã tổ cũ SN, Kiện toàn, Đủ HS, Thiếu HS</em>) + bộ lọc Xã, Điểm GD, ô tìm tên Tổ trưởng / mã tổ.</li>
+      <li><strong>📊 Biểu tổng hợp 4336:</strong> Xem bảng thống kê từng Xã → Điểm GD kèm đầy đủ 4 bảng: <em>Mục I (Đã sáp nhập)</em>, <em>Lưu ý đóng mã tổ cũ</em>, <em>Mục II (Đã kiện toàn — 10A &amp; 11/TD)</em> và <em>Mục III (Thiếu hồ sơ)</em>.</li>
+      <li><strong>📑 BC phụ: DS Tổ Sáp nhập:</strong> Xem chi tiết Tổ cũ → Tổ mới, số TV sáp nhập, tổng TV tổ mới và bấm <strong>🖨️ Xem &amp; In BC Phụ</strong>.</li>
+      <li><strong>🖨️ Xem &amp; In Báo cáo 4336</strong> &amp; <strong>🌐 Tổng hợp Toàn Chi nhánh:</strong> Mở bản in chuẩn A4 (có thanh nút <strong>← Thoát báo cáo</strong> và <strong>🖨️ In / Lưu PDF</strong> thuận tiện trên cả iPhone &amp; Laptop).</li>
+    </ul>
+
+    <h2>IV. CÁC TIỆN ÍCH HỖ TRỢ ĐI KÈM CẦN BIẾT</h2>
+    <ul>
+      <li><strong>💬 Tab Tin nhắn (Giao diện kiểu Zalo nội bộ):</strong> Hỗ trợ <strong>Nhóm chung PGD</strong>, <strong>Nhóm Liên PGD toàn Chi nhánh</strong> và <strong>Nhắn tin riêng</strong> từng cán bộ (có chấm xanh <strong>🟢 Online</strong>, ảnh đại diện). Hỗ trợ đầy đủ: gửi ảnh chụp hồ sơ, gửi file PDF/Word/Excel, ghi âm giọng nói, gọi Video trực tuyến, gõ <code>@All</code> thông báo cả nhóm, trả lời trích dẫn, ghim tin nhắn quan trọng và thả biểu cảm.</li>
+      <li><strong>🧾 Tab Tiện ích Hồ sơ &amp; TK → Nhóm 3 (Văn bản 4336):</strong> Cho phép mở trực tiếp các mẫu <code>11/TD</code>, <code>10A-10B-10C</code>, <code>02/BG</code>, tự động ánh xạ danh sách Tổ TK&amp;VV và thành viên trong tổ từ số liệu online để in ngay khi đi giao dịch xã.</li>
+    </ul>
+
+    <h2>V. QUY TRÌNH 5 BƯỚC TRIỂN KHAI NGAY TẠI ĐƠN VỊ</h2>
+    <div class="callout callout-warn">
+      <ol style="margin:0 0 0 18px;">
+        <li><strong>Bước 1 (Quản trị viên):</strong> Cấp tài khoản theo Mã cán bộ, gán đúng <strong>Chức danh</strong> (đặc biệt gán đúng 1 tài khoản <strong>🧮 Trưởng BP Kế toán</strong>) và tích chọn <strong>Địa bàn Xã / Điểm GD</strong> cho từng Cán bộ Tín dụng.</li>
+        <li><strong>Bước 2 (Máy chủ HTNV Desktop):</strong> Chạy <strong>Đồng bộ HTNV Online</strong> (hoặc bấm <strong>☁️ Đẩy lên HTNV Online</strong> tại mục <em>VB4336 → DS Sáp nhập</em>) để đẩy danh sách Tổ TK&amp;VV và Tổ sáp nhập mới nhất lên Cloud.</li>
+        <li><strong>Bước 3 (Cán bộ Tín dụng &amp; Trưởng BP Tín dụng):</strong> Đăng nhập app → vào <strong>📋 Báo cáo, Giao việc → 📑 Báo cáo (4336)</strong> kiểm tra Mục I (Tổ sáp nhập), xử lý đóng các <strong>Mã Tổ cũ</strong> còn cảnh báo, tích <strong>☑ Tổ Kiện toàn</strong> cho các tổ thuộc diện kiện toàn và nộp hồ sơ cho Kế toán (lập phiếu tại mục <strong>📦 Giao nhận Chứng từ</strong>).</li>
+        <li><strong>Bước 4 (Trưởng BP Kế toán):</strong> Đối chiếu hồ sơ thực nhận và tích xác nhận trên app (đủ <strong>6 mẫu</strong> với Tổ sáp nhập; chỉ tích <strong>10A &amp; 11/TD</strong> với Tổ Kiện toàn).</li>
+        <li><strong>Bước 5 (Lãnh đạo PGD &amp; Chi nhánh):</strong> Theo dõi tiến độ hằng ngày qua 6 thẻ KPI, xem <strong>📊 Biểu tổng hợp 4336</strong>, in báo cáo định kỳ hoặc bấm <strong>🌐 Tổng hợp Toàn Chi nhánh</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="footer-sign">
+      <div><strong>NHCSXH Chi nhánh tỉnh Điện Biên</strong> · Hệ thống HTNV Online</div>
+      <div><strong>Hỗ trợ kỹ thuật &amp; phân quyền:</strong> Toàn Anh — <strong>0944064422</strong></div>
+    </div>
+  </div>
+</body>
+</html>
