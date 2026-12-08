@@ -113,10 +113,13 @@
       }
     }
     @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body.printing-report-overlay > *:not(#reportPrintOverlayModal) { display: none !important; }
       #reportPrintOverlayModal { position: static !important; inset: auto !important; background: #fff !important; display: block !important; overflow: visible !important; }
       #reportPrintOverlayModal .no-print-bar { display: none !important; }
-      #reportPrintOverlayContent { max-height: none !important; overflow: visible !important; padding: 0 !important; box-shadow: none !important; }
+      #reportPrintOverlayContent { max-height: none !important; overflow: visible !important; padding: 0 !important; box-shadow: none !important; background: #fff !important; }
+      #reportPrintOverlayContent thead { display: table-header-group; }
+      #reportPrintOverlayContent tr { page-break-inside: avoid; }
     }
     .desktop-tab.tab-pill-active {
       background: rgba(255, 255, 255, 0.96) !important;
@@ -352,6 +355,11 @@
           <select id="hdrUnitSwitcher" onchange="onSwitchOnlineUnit(this.value)" title="Chuyển PGD đang xem (Quản trị tổng)"
             class="hidden max-w-[155px] sm:max-w-[220px] px-2 py-1.5 rounded-lg bg-white/95 text-emerald-950 text-[11px] font-extrabold border border-amber-300 shadow-sm cursor-pointer focus:outline-none">
           </select>
+          <button type="button" id="hdrTaskNotifBtn" onclick="openTaskNotifCenter()" title="Thông báo giao việc &amp; nhắc tiến độ riêng của bạn"
+            class="relative px-2.5 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 border border-white/25 text-xs font-bold flex items-center gap-1 cursor-pointer transition">
+            <span>🔔</span><span class="hidden lg:inline">Nhắc việc</span>
+            <span id="hdrTaskNotifBadge" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm border border-white">0</span>
+          </button>
           <button onclick="syncSnapshotFromCloud(true)" title="Cập nhật dữ liệu mới nhất từ Cloud"
             class="px-2.5 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 border border-white/25 text-xs font-bold flex items-center gap-1 cursor-pointer transition">
             <span>🔄</span><span class="hidden sm:inline">Cập nhật</span>
@@ -378,7 +386,7 @@
           <button onclick="switchTab('lookup')" data-tab="lookup" class="desktop-tab tab-pill-active px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🔍 Tra cứu KH &amp; Món vay</button>
           <button onclick="switchTab('summary')" data-tab="summary" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📊 Tổng hợp Dư nợ</button>
           <button onclick="switchTab('overdue')" data-tab="overdue" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">⚠️ Quá hạn &amp; Đến hạn</button>
-          <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Báo cáo, Giao việc</button>
+          <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab relative px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Báo cáo, Giao việc <span id="navTasksBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">0</span></button>
           <button onclick="switchTab('chat')" data-tab="chat" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-sky-100 hover:bg-white/15 cursor-pointer transition">💬 Tin nhắn <span id="navChatOnlineDot" class="inline-block w-2 h-2 rounded-full bg-emerald-400 ml-0.5 align-middle"></span></button>
           <button onclick="switchTab('tools')" data-tab="tools" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-100 hover:bg-white/15 cursor-pointer transition">🧰 Tiện ích Hồ sơ &amp; TK</button>
           <button id="navDesktopAdmin" onclick="switchTab('admin')" data-tab="admin" class="desktop-tab hidden ml-auto px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-200 hover:bg-white/15 cursor-pointer transition">⚙️ Quản trị TK</button>
@@ -397,6 +405,8 @@
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 py-3 space-y-3">
+      <!-- BANNER THÔNG BÁO GIAO VIỆC & NHẮC TIẾN ĐỘ RIÊNG CHO CÁN BỘ ĐANG ĐĂNG NHẬP -->
+      <div id="personalTaskAlertBar" class="hidden rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-amber-50 border-2 border-amber-400 shadow-sm px-3.5 py-2.5 text-xs"></div>
 
       <!-- ==================== TAB 1: TRA CỨU KHÁCH HÀNG & MÓN VAY ==================== -->
       <section id="tabLookup" class="tab-panel space-y-3">
@@ -881,6 +891,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-100">
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="switchTasksSubTab('giao_viec')" data-task-sub="giao_viec" class="task-sub-btn px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">🎯 Giao việc &amp; Tiến độ</button>
+              <button type="button" onclick="switchTasksSubTab('lich_su_thang')" data-task-sub="lich_su_thang" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">🏅 Lịch sử &amp; Đánh giá tháng</button>
               <button type="button" onclick="switchTasksSubTab('bao_cao_4336')" data-task-sub="bao_cao_4336" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 Báo cáo (Biểu 1, 2…)</button>
               <button type="button" onclick="switchTasksSubTab('chung_tu')" data-task-sub="chung_tu" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📦 Giao nhận Chứng từ</button>
               <button type="button" onclick="switchTasksSubTab('bao_cao')" data-task-sub="bao_cao" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Làm &amp; Xem Báo cáo</button>
@@ -908,6 +919,9 @@
 
         <!-- Tasks / Handover / Reports List -->
         <div id="tasksListContainer" class="space-y-2.5"></div>
+
+        <!-- ==================== MỤC LỊCH SỬ LÀM VIỆC & ĐÁNH GIÁ KẾT QUẢ THÁNG ==================== -->
+        <div id="tasksMonthlyPanel" class="hidden space-y-3"></div>
 
         <!-- ==================== MỤC BÁO CÁO TỔNG HỢP (BIỂU 1, BIỂU 2, ...) ==================== -->
         <div id="reportsHubPanel" class="hidden space-y-3">
@@ -944,8 +958,8 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="openReport4336MergePicker('')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Nhặt Tổ Sáp nhập (4336)</button>
                 <button type="button" onclick="openReport4336ProvinceSummary()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🌐 Tổng hợp Toàn Chi nhánh</button>
-                <button type="button" onclick="printReport4336()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336</button>
-                <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ <span class="text-[9.5px] opacity-70">v1207k</span></button>
+                <button type="button" onclick="printReport4336(true)" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336 (Toàn PGD)</button>
+                <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ <span class="text-[9.5px] opacity-70">v1208c</span></button>
               </div>
             </div>
 
@@ -1009,7 +1023,7 @@
               <div class="flex flex-wrap items-center gap-2 bg-sky-50/70 border border-sky-200 rounded-xl p-2">
                 <span class="text-[11px] font-extrabold text-sky-900 whitespace-nowrap">🔎 Tìm Tổ TK&amp;VV:</span>
                 <div class="relative flex-1 min-w-[220px]">
-                  <input id="r4336Search" type="text" oninput="renderReport4336()" placeholder="Nhập tên Tổ trưởng hoặc Mã tổ (không cần gõ dấu, VD: Lo Van Hung, 0130947)..."
+                  <input id="r4336Search" type="text" oninput="renderReport4336()" placeholder="Nhập tên Tổ trưởng, Mã tổ hoặc Tên bản (không cần gõ dấu, VD: Lo Van Hung, 0186670, Muong Ten)..."
                     class="w-full px-3 py-1.5 pr-16 rounded-lg border border-sky-300 bg-white text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400" />
                   <button type="button" id="r4336SearchClear" onclick="clearReport4336Search()" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-slate-200 hover:bg-rose-100 hover:text-rose-700 text-slate-700 text-[10.5px] font-bold cursor-pointer">✕ Xóa</button>
                 </div>
@@ -1321,8 +1335,9 @@
       <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">⚠️</span><span class="whitespace-nowrap">Quá hạn</span>
       </button>
-      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
+      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab relative flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">📋</span><span class="whitespace-nowrap">Báo cáo</span>
+        <span id="navMobileTasksBadge" class="hidden absolute -top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button onclick="switchTab('chat')" data-tab="chat" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">💬</span><span class="whitespace-nowrap">Tin nhắn</span>
@@ -1370,11 +1385,28 @@
             <label id="tfAssigneeLabel" class="block font-bold text-slate-700 mb-1">Người nhận việc / Người nhận chứng từ</label>
             <select id="tfAssignee" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white"></select>
           </div>
-          <div>
-            <label id="tfDueDateLabel" class="block font-bold text-slate-700 mb-1">Hạn hoàn thành</label>
-            <input id="tfDueDate" type="date" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white" />
+          <div id="tfStartDateWrap">
+            <label class="block font-bold text-slate-700 mb-1">Từ ngày bắt đầu</label>
+            <input id="tfStartDate" type="date" onchange="updateTaskReminderPreview()" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white" />
           </div>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label id="tfDueDateLabel" class="block font-bold text-slate-700 mb-1">Đến ngày (Hạn hoàn thành)</label>
+            <input id="tfDueDate" type="date" onchange="updateTaskReminderPreview()" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white" />
+          </div>
+          <div id="tfReminderPctWrap">
+            <label class="block font-bold text-slate-700 mb-1">🔔 Tự động nhắc tiến độ tại mốc</label>
+            <select id="tfReminderPct" onchange="updateTaskReminderPreview()" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs font-semibold bg-amber-50/50 text-amber-950">
+              <option value="30" selected>30% tổng số ngày (Mặc định)</option>
+              <option value="25">25% tổng số ngày</option>
+              <option value="40">40% tổng số ngày</option>
+              <option value="50">50% tổng số ngày</option>
+              <option value="60">60% tổng số ngày</option>
+            </select>
+          </div>
+        </div>
+        <div id="tfReminderPreview" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-950"></div>
         <div id="tfPriorityRow" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Mức độ ưu tiên</label>
@@ -1543,10 +1575,14 @@
 
   <!-- ==================== MODAL XEM & IN BÁO CÁO TOÀN MÀN HÌNH (CÓ NÚT THOÁT CHO ĐIỆN THOẠI) ==================== -->
   <div id="reportPrintOverlayModal" class="fixed inset-0 z-[70] bg-slate-900/80 hidden flex-col">
-    <div class="no-print-bar mobile-safe-report-bar poster-header-bg text-white px-3 flex items-center justify-between gap-2 flex-shrink-0 shadow-md">
-      <button type="button" onclick="closeReportPrintOverlay()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer shadow-sm">← Thoát báo cáo</button>
-      <div id="reportPrintOverlayTitle" class="text-xs sm:text-sm font-extrabold truncate text-center flex-1">Xem trước Biểu Báo cáo</div>
-      <button type="button" onclick="triggerOverlayReportPrint()" class="px-3.5 py-2 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold cursor-pointer shadow-sm">🖨️ In / Lưu PDF</button>
+    <div class="no-print-bar mobile-safe-report-bar poster-header-bg text-white px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2 flex-shrink-0 shadow-md">
+      <button type="button" onclick="closeReportPrintOverlay()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer shadow-sm whitespace-nowrap">← Thoát báo cáo</button>
+      <div id="reportPrintOverlayTitle" class="text-xs sm:text-sm font-extrabold truncate text-center flex-1 min-w-[140px]">Xem trước Biểu Báo cáo</div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="exportOverlayReportWord()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold cursor-pointer shadow-sm whitespace-nowrap" title="Tải về file Word (.doc) để chỉnh sửa hoặc in">📄 Word</button>
+        <button type="button" onclick="exportOverlayReportExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-200 hover:bg-emerald-100 text-emerald-950 text-xs font-extrabold cursor-pointer shadow-sm whitespace-nowrap" title="Tải về file Excel (.xls)">📊 Excel</button>
+        <button type="button" onclick="triggerOverlayReportPrint()" class="px-3.5 py-1.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-extrabold cursor-pointer shadow-sm whitespace-nowrap">🖨️ In / Lưu PDF</button>
+      </div>
     </div>
     <div id="reportPrintOverlayContent" class="flex-1 overflow-auto bg-slate-100 p-2 sm:p-5"></div>
   </div>
@@ -2053,6 +2089,7 @@
     }
 
     function handleLogout() {
+      if (typeof stopTaskNotifPolling === "function") stopTaskNotifPolling();
       sessionState = null;
       activeUnitCode = "";
       availableUnits = [];
@@ -2113,8 +2150,14 @@
         report4336State.groups = [];
         report4336State.allGroups = [];
       }
+      if (typeof tasksState !== "undefined") {
+        tasksState.loadedUnit = "";
+        tasksState.items = [];
+        tasksState.notifs = [];
+      }
       showToast(`Đang chuyển sang PGD ${activeUnitCode}...`);
       await syncSnapshotFromCloud(false, null);
+      if (typeof pollMyTaskNotifications === "function") pollMyTaskNotifications(false);
     }
 
     function enterAppShell() {
@@ -2144,6 +2187,7 @@
       document.getElementById("navMobileAdmin").classList.toggle("hidden", !isAdmin);
       renderMyAvatarButtons();
       renderUnitSwitcher();
+      if (typeof startTaskNotifPolling === "function") startTaskNotifPolling();
     }
 
     async function postToGasApi(payload) {
@@ -2373,12 +2417,74 @@
       { xa: "Xã Mường Luân", keys: ["muong luan", "chieng so", "luan gioi"] },
       { xa: "Xã Na Son", keys: ["na son", "keo lom", "dien bien dong"] },
       { xa: "Xã Phình Giàng", keys: ["phinh giang", "pu hong"] },
-      { xa: "Xã Pu Nhi", keys: ["pu nhi", "nong u"] },
+      { xa: "Xã Pu Nhi", keys: ["pu nhi", "nong u", "noong u"] },
       { xa: "Xã Tìa Dình", keys: ["tia dinh", "hang lia"] },
       { xa: "Xã Xa Dung", keys: ["xa dung", "phi nhu"] }
     ];
 
-    function normalizeDbdCommuneClient(tenXa, tenDgd) {
+    const DBD_DGD_RULES = [
+      { dgd: "Pú Hồng", xa: "Xã Phình Giàng", keys: ["pu hong", "muong ten"] },
+      { dgd: "Phình Giàng", xa: "Xã Phình Giàng", keys: ["phinh giang"] },
+      { dgd: "Nong U", xa: "Xã Pu Nhi", keys: ["nong u", "noong u"] },
+      { dgd: "Pu Nhi", xa: "Xã Pu Nhi", keys: ["pu nhi"] },
+      { dgd: "Chiềng Sơ", xa: "Xã Mường Luân", keys: ["chieng so"] },
+      { dgd: "Luân Giói", xa: "Xã Mường Luân", keys: ["luan gioi"] },
+      { dgd: "Mường Luân", xa: "Xã Mường Luân", keys: ["muong luan"] },
+      { dgd: "Keo Lôm", xa: "Xã Na Son", keys: ["keo lom"] },
+      { dgd: "Na Son 2", xa: "Xã Na Son", keys: ["na son 2", "dien bien dong"] },
+      { dgd: "Na Son", xa: "Xã Na Son", keys: ["na son"] },
+      { dgd: "Tìa Dình 2", xa: "Xã Tìa Dình", keys: ["tia dinh 2", "hang lia"] },
+      { dgd: "Tìa Dình", xa: "Xã Tìa Dình", keys: ["tia dinh"] },
+      { dgd: "Xa Dung 2", xa: "Xã Xa Dung", keys: ["xa dung 2", "phi nhu"] },
+      { dgd: "Xa Dung", xa: "Xã Xa Dung", keys: ["xa dung"] }
+    ];
+
+    const DBD_GROUP_LOCATION_FALLBACK = {
+      "186670": { xa: "Xã Phình Giàng", dgd: "Pú Hồng", village: "Mường Ten Pú Hồng" }
+    };
+
+    function normalizeGroupCodeKeyGlobal(code) {
+      const raw = String(code || "").trim();
+      if (!raw) return "";
+      const tail = raw.includes(":") ? raw.split(":").pop().trim() : raw;
+      const digits = tail.replace(/\D+/g, "");
+      if (digits) return digits.replace(/^0+/, "") || "0";
+      return normVn(tail);
+    }
+
+    function inferDbdLocationFromText(tenDgd, diaChi, tenXa, groupCode) {
+      const gKey = normalizeGroupCodeKeyGlobal(groupCode);
+      if (gKey && DBD_GROUP_LOCATION_FALLBACK[gKey]) {
+        return { ...DBD_GROUP_LOCATION_FALLBACK[gKey] };
+      }
+      const sources = [normVn(tenDgd), normVn(diaChi), normVn(tenXa)].filter(Boolean);
+      for (const s of sources) {
+        for (const rule of DBD_DGD_RULES) {
+          if (rule.keys.some(k => s.includes(k))) return { xa: rule.xa, dgd: rule.dgd, village: "" };
+        }
+      }
+      return null;
+    }
+
+    function extractVillageNameFromAddress(diaChi) {
+      const raw = String(diaChi || "").trim();
+      if (!raw) return "";
+      const parts = raw
+        .split(/[~,;|]+|\s+-\s+/)
+        .map(s => s.replace(/^[-–—\s]+|[-–—\s]+$/g, "").trim())
+        .filter(Boolean);
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const pn = normVn(p);
+        if (!pn || pn === "-" || pn === "na" || pn === "n/a" || pn === "null" || pn === "khong ro" || pn === "chua co") continue;
+        if (/^(xa|phuong|thi tran|tt\.?|huyen|tinh|tp\.?|thanh pho)\s+/.test(pn)) continue;
+        if (pn === "dien bien" || pn === "dien bien dong" || pn === "tinh dien bien" || pn === "viet nam") continue;
+        return p;
+      }
+      return "";
+    }
+
+    function normalizeDbdCommuneClient(tenXa, tenDgd, diaChi) {
       const nDgd = normVn(tenDgd);
       if (nDgd) {
         for (const c of DBD_COMMUNES) {
@@ -2391,6 +2497,12 @@
           if (c.keys.some(k => nXa.includes(k))) return c.xa;
         }
       }
+      const nAddr = normVn(diaChi);
+      if (nAddr) {
+        for (const c of DBD_COMMUNES) {
+          if (c.keys.some(k => nAddr.includes(k))) return c.xa;
+        }
+      }
       return "";
     }
 
@@ -2400,13 +2512,31 @@
       let loansArr = Array.isArray(parsed.loans) ? parsed.loans : [];
       let profilesArr = Array.isArray(parsed.profiles) ? parsed.profiles : [];
       if (isDbd) {
+        const existingDgds = new Set();
         loansArr.forEach(r => {
-          const mapped = normalizeDbdCommuneClient(r[4], r[5]);
+          const d = String(r[5] || "").trim();
+          if (d && normVn(d) !== "chua ro xa" && normVn(d) !== "chua ro diem gd") existingDgds.add(d);
+        });
+        const matchExistingDgd = (targetDgd) => {
+          const tn = normVn(targetDgd);
+          if (!tn) return targetDgd;
+          for (const d of existingDgds) {
+            if (normVn(d) === tn || normVn(d).includes(tn)) return d;
+          }
+          return targetDgd;
+        };
+        loansArr.forEach(r => {
+          const fallbackLoc = inferDbdLocationFromText(r[5], r[20], r[4], r[6]);
+          const mapped = normalizeDbdCommuneClient(r[4], r[5], r[20]) || (fallbackLoc ? fallbackLoc.xa : "");
           if (mapped) r[4] = mapped;
           else if (r[4]) r[4] = "";
+          const curDgd = String(r[5] || "").trim();
+          if ((!curDgd || normVn(curDgd) === "chua ro xa" || normVn(curDgd) === "chua ro diem gd") && fallbackLoc && fallbackLoc.dgd) {
+            r[5] = matchExistingDgd(fallbackLoc.dgd);
+          }
         });
         profilesArr = profilesArr.filter(p => {
-          const mapped = normalizeDbdCommuneClient(p[4], p[5]);
+          const mapped = normalizeDbdCommuneClient(p[4], p[5], p[6]);
           if (p[4] && !mapped) return false;
           if (mapped) p[4] = mapped;
           return true;
@@ -4425,7 +4555,13 @@
       myPosition: "",
       myAssignedArea: "",
       staff: [],
-      items: []
+      items: [],
+      notifs: [],
+      pollTimer: null,
+      autoPromptedKeys: {},
+      lastAlertSig: "",
+      historyMonth: "",
+      historyStaff: ""
     };
 
     function getCurrentUserPosition() {
@@ -4458,13 +4594,13 @@
     };
 
     const TASK_STATUS_META = {
-      moi: { label: "🆕 Mới giao", cls: "bg-sky-100 text-sky-800" },
+      moi: { label: "🆕 Mới giao · Chờ nhận", cls: "bg-sky-100 text-sky-800" },
       dang_lam: { label: "🔄 Đang thực hiện", cls: "bg-amber-100 text-amber-900" },
-      cho_duyet: { label: "📝 Chờ duyệt", cls: "bg-purple-100 text-purple-900" },
+      cho_duyet: { label: "📤 Chờ Lãnh đạo duyệt", cls: "bg-purple-100 text-purple-900" },
       cho_nhan: { label: "📦 Chờ nhận chứng từ", cls: "bg-amber-100 text-amber-900" },
       da_nhan: { label: "✍️ Đã nhận chứng từ", cls: "bg-emerald-100 text-emerald-800" },
       da_gui: { label: "📤 Đã gửi báo cáo", cls: "bg-sky-100 text-sky-800" },
-      hoan_thanh: { label: "✅ Đã hoàn thành / Duyệt", cls: "bg-emerald-600 text-white" }
+      hoan_thanh: { label: "✅ Đã duyệt hoàn thành", cls: "bg-emerald-600 text-white" }
     };
 
     const TASK_PRIO_META = {
@@ -4473,8 +4609,477 @@
       khan: { label: "🔴 Khẩn", cls: "bg-rose-100 text-rose-800" }
     };
 
+    const TASK_RATING_META = {
+      xuat_sac: { label: "🏆 Hoàn thành Xuất sắc", short: "Xuất sắc", score: 100, cls: "bg-amber-100 text-amber-900 border-amber-300" },
+      tot: { label: "✅ Hoàn thành Tốt", short: "Tốt", score: 90, cls: "bg-emerald-100 text-emerald-900 border-emerald-300" },
+      hoan_thanh: { label: "👍 Hoàn thành", short: "Hoàn thành", score: 80, cls: "bg-sky-100 text-sky-900 border-sky-300" }
+    };
+
     function getTasksLocalKey() {
       return "htnv_tasks_local_cache_" + (activeUnitCode || "006310");
+    }
+
+    function getTodayIsoLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function parseVnDateToIso(str) {
+      const s = String(str || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      return "";
+    }
+
+    function fmtIsoToVn(iso) {
+      const s = parseVnDateToIso(iso);
+      if (!s) return "—";
+      const [y, m, d] = s.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function addDaysIso(iso, deltaDays) {
+      const s = parseVnDateToIso(iso);
+      if (!s) return "";
+      const dt = new Date(s + "T00:00:00");
+      if (isNaN(dt.getTime())) return "";
+      dt.setDate(dt.getDate() + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function diffDaysIso(fromIso, toIso) {
+      const a = parseVnDateToIso(fromIso);
+      const b = parseVnDateToIso(toIso);
+      if (!a || !b) return 0;
+      const ms = new Date(b + "T00:00:00").getTime() - new Date(a + "T00:00:00").getTime();
+      return Math.round(ms / 86400000);
+    }
+
+    function getTaskExecutorUser(it) {
+      return String((it && (it.subAssignee || it.assignee)) || "").trim().toLowerCase();
+    }
+
+    function getTaskExecutorName(it) {
+      return String((it && (it.subAssigneeName || it.subAssignee || it.assigneeName || it.assignee)) || "—").trim();
+    }
+
+    function getTaskLeaderUser(it) {
+      return String((it && (it.delegatedBy || it.createdBy)) || "").trim().toLowerCase();
+    }
+
+    function getTaskLeaderName(it) {
+      return String((it && (it.delegatedByName || it.createdByName || it.createdBy)) || "Lãnh đạo").trim();
+    }
+
+    function computeTaskReminderInfo(it) {
+      const todayIso = getTodayIsoLocal();
+      const startIso = parseVnDateToIso(it.startDate) || parseVnDateToIso(it.createdAt) || todayIso;
+      const dueIso = parseVnDateToIso(it.dueDate);
+      const remPct = Math.max(10, Math.min(90, Number(it.reminderPct) || 30));
+      if (!dueIso) {
+        return {
+          startIso, dueIso: "", remPct, totalDays: 0, offsetDays: 0,
+          remindIso: "", elapsedPct: 0, milestoneReached: false,
+          needProgressNow: !!it.pendingProgressReport,
+          reasonText: it.pendingProgressReport ? (it.lastRemindNote || "Lãnh đạo yêu cầu báo cáo tiến độ") : ""
+        };
+      }
+      const totalDays = Math.max(1, diffDaysIso(startIso, dueIso));
+      const offsetDays = Math.max(1, Math.min(totalDays, Math.round((totalDays * remPct) / 100)));
+      const remindIso = addDaysIso(startIso, offsetDays);
+      const elapsedDays = Math.max(0, diffDaysIso(startIso, todayIso));
+      const elapsedPct = Math.min(100, Math.round((elapsedDays / totalDays) * 100));
+      const isActive = it.kind === "giao_viec" && it.status !== "hoan_thanh" && it.status !== "cho_duyet";
+      const lastProgIso = parseVnDateToIso(it.lastProgressAt);
+      const milestoneReached = isActive && todayIso >= remindIso;
+      const reportedSinceMilestone = !!(lastProgIso && lastProgIso >= remindIso);
+      const isOverdueNow = isActive && todayIso > dueIso;
+      const needProgressNow = isActive && (
+        !!it.pendingProgressReport ||
+        isOverdueNow ||
+        (milestoneReached && !reportedSinceMilestone)
+      );
+      let reasonText = "";
+      if (it.pendingProgressReport) {
+        reasonText = `Lãnh đạo ${it.lastRemindBy || ""} vừa nhắc báo tiến độ${it.lastRemindNote ? (": " + it.lastRemindNote) : ""}`;
+      } else if (isOverdueNow) {
+        reasonText = `Công việc đã quá hạn (${fmtIsoToVn(dueIso)}), cần báo cáo tiến độ (%) hoặc nộp báo cáo hoàn thành ngay!`;
+      } else if (milestoneReached && !reportedSinceMilestone) {
+        reasonText = `Đã đến mốc nhắc tiến độ ${remPct}% thời gian (${fmtIsoToVn(remindIso)} — ${offsetDays}/${totalDays} ngày). Vui lòng điền % hoàn thành!`;
+      }
+      return {
+        startIso, dueIso, remPct, totalDays, offsetDays, remindIso,
+        elapsedPct, milestoneReached, needProgressNow, reasonText
+      };
+    }
+
+    function updateTaskReminderPreview() {
+      const box = document.getElementById("tfReminderPreview");
+      if (!box) return;
+      const kind = document.getElementById("tfKind")?.value || "giao_viec";
+      if (kind !== "giao_viec") {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+      const startIso = document.getElementById("tfStartDate")?.value || getTodayIsoLocal();
+      const dueIso = document.getElementById("tfDueDate")?.value || "";
+      const remPct = Math.max(10, Math.min(90, Number(document.getElementById("tfReminderPct")?.value) || 30));
+      if (!dueIso) {
+        box.textContent = "🔔 Chọn Từ ngày và Đến ngày để hệ thống tự tính ngày nhắc tiến độ (" + remPct + "% số ngày).";
+        return;
+      }
+      if (diffDaysIso(startIso, dueIso) < 0) {
+        box.innerHTML = `<span class="text-rose-700">⚠️ Ngày hạn hoàn thành đang nhỏ hơn Từ ngày bắt đầu.</span>`;
+        return;
+      }
+      const totalDays = Math.max(1, diffDaysIso(startIso, dueIso));
+      const offsetDays = Math.max(1, Math.min(totalDays, Math.round((totalDays * remPct) / 100)));
+      const remindIso = addDaysIso(startIso, offsetDays);
+      box.innerHTML = `🔔 Tổng thời gian: <strong>${totalDays} ngày</strong> (${fmtIsoToVn(startIso)} → ${fmtIsoToVn(dueIso)}) · Hệ thống tự động gửi thông báo về App cán bộ tại mốc <strong>${remPct}% (ngày thứ ${offsetDays} · ${fmtIsoToVn(remindIso)})</strong> yêu cầu điền % hoàn thành.`;
+    }
+
+    function playTaskAlertChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [784, 1046.5].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    function sendNativeBrowserTaskNotification(title, body) {
+      try {
+        if (!("Notification" in window)) return;
+        if (Notification.permission === "granted") {
+          new Notification(title, { body: body, tag: "htnv_task_alert" });
+        }
+      } catch (e) {}
+    }
+
+    function requestTaskNotificationPermission() {
+      try {
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().then(res => {
+            if (res === "granted") showToast("🔔 Đã bật thông báo đẩy trên thiết bị!");
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function startTaskNotifPolling() {
+      stopTaskNotifPolling();
+      setTimeout(() => { pollMyTaskNotifications(true); }, 1400);
+      tasksState.pollTimer = setInterval(() => {
+        if (sessionState && sessionState.token) {
+          pollMyTaskNotifications(false);
+        }
+      }, 45000);
+    }
+
+    function stopTaskNotifPolling() {
+      if (tasksState.pollTimer) {
+        clearInterval(tasksState.pollTimer);
+        tasksState.pollTimer = null;
+      }
+      const bar = document.getElementById("personalTaskAlertBar");
+      if (bar) { bar.classList.add("hidden"); bar.innerHTML = ""; }
+      ["hdrTaskNotifBadge", "navTasksBadge", "navMobileTasksBadge"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+    }
+
+    async function pollMyTaskNotifications(allowAutoPopup) {
+      if (!sessionState || !sessionState.token) return;
+      const unit = activeUnitCode || "006310";
+      const curUser = (sessionState && sessionState.user) || {};
+      tasksState.myUsername = String(curUser.username || "").toLowerCase();
+      tasksState.myFullname = curUser.fullname || curUser.username || "";
+      tasksState.myPosition = (curUser.position === "can_bo" ? "tin_dung" : curUser.position) || (curUser.role === "admin" ? "lanh_dao" : "tin_dung");
+      try {
+        const res = await jsonpCall(getApiUrl(), { api: "tasks_list", tk: sessionState.token, unit }, 12000);
+        if (res && res.status === "ok" && Array.isArray(res.items)) {
+          tasksState.loadedUnit = unit;
+          tasksState.myUsername = String(res.myUsername || tasksState.myUsername).toLowerCase();
+          tasksState.myFullname = res.myFullname || tasksState.myFullname;
+          tasksState.myPosition = (res.myPosition === "can_bo" ? "tin_dung" : res.myPosition) || tasksState.myPosition;
+          tasksState.myAssignedArea = String(res.myAssignedArea || tasksState.myAssignedArea || "").trim();
+          tasksState.staff = Array.isArray(res.staff) ? res.staff : tasksState.staff;
+          tasksState.items = res.items;
+          tasksState.notifs = Array.isArray(res.notifs) ? res.notifs : [];
+          try { localStorage.setItem(getTasksLocalKey(), JSON.stringify(tasksState.items)); } catch (e) {}
+          evaluateMyTaskNotifications(allowAutoPopup);
+          if (currentTab === "tasks") {
+            if (tasksState.subTab === "lich_su_thang") renderMonthlyWorkReport();
+            else if (tasksState.subTab !== "bao_cao_4336") renderTasksList();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function collectMyActionableAlerts() {
+      const me = String(tasksState.myUsername || (sessionState && sessionState.user && sessionState.user.username) || "").toLowerCase();
+      const myPos = getCurrentUserPosition();
+      const isLeader = myPos === "lanh_dao" || myPos === "truong_td" || myPos === "truong_kt" || isRootAdminUser();
+      const items = tasksState.items || [];
+      const needAccept = [];
+      const needProgress = [];
+      const needApprove = [];
+
+      items.forEach(it => {
+        if (it.kind !== "giao_viec" || it.status === "hoan_thanh") return;
+        const execUser = getTaskExecutorUser(it);
+        const leaderUser = getTaskLeaderUser(it);
+        if (execUser && execUser === me) {
+          if (!it.acceptedAt && it.status === "moi") {
+            needAccept.push(it);
+          } else {
+            const rem = computeTaskReminderInfo(it);
+            if (rem.needProgressNow) {
+              needProgress.push({ item: it, rem });
+            }
+          }
+        }
+        if (it.status === "cho_duyet" && (leaderUser === me || it.createdBy === me || (isLeader && execUser !== me))) {
+          needApprove.push(it);
+        }
+      });
+
+      const unreadNotifs = (tasksState.notifs || []).filter(n => !n.read);
+      return { needAccept, needProgress, needApprove, unreadNotifs };
+    }
+
+    function evaluateMyTaskNotifications(allowAutoPopup) {
+      const { needAccept, needProgress, needApprove, unreadNotifs } = collectMyActionableAlerts();
+      const urgentCount = needAccept.length + needProgress.length + needApprove.length;
+      const totalBadge = Math.max(urgentCount, unreadNotifs.length);
+
+      ["hdrTaskNotifBadge", "navTasksBadge", "navMobileTasksBadge"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (totalBadge > 0) {
+          el.textContent = totalBadge > 99 ? "99+" : String(totalBadge);
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+
+      const bar = document.getElementById("personalTaskAlertBar");
+      if (bar) {
+        if (urgentCount === 0) {
+          bar.classList.add("hidden");
+          bar.innerHTML = "";
+        } else {
+          const parts = [];
+          if (needAccept.length > 0) {
+            const first = needAccept[0];
+            parts.push(`
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-white/90 rounded-xl border border-sky-300 px-3 py-2">
+                <div class="min-w-0 flex-1">
+                  <span class="px-1.5 py-0.5 rounded bg-sky-600 text-white text-[10px] font-extrabold mr-1">VIỆC MỚI GIAO</span>
+                  <strong class="text-emerald-950">${escapeHtml(first.title)}</strong>
+                  <span class="text-slate-600"> (Giao bởi ${escapeHtml(getTaskLeaderName(first))}${first.dueDate ? ` · Hạn ${fmtIsoToVn(first.dueDate)}` : ""}${needAccept.length > 1 ? ` · +${needAccept.length - 1} việc khác` : ""})</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <button type="button" onclick="acceptTaskItem('${escapeHtml(first.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold cursor-pointer shadow-xs">✋ Xác nhận đã nhận việc</button>
+                </div>
+              </div>`);
+          }
+          if (needProgress.length > 0) {
+            const firstP = needProgress[0];
+            parts.push(`
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-white/90 rounded-xl border border-amber-400 px-3 py-2">
+                <div class="min-w-0 flex-1">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold mr-1">🔔 NHẮC TIẾN ĐỘ (${firstP.rem.remPct}%)</span>
+                  <strong class="text-emerald-950">${escapeHtml(firstP.item.title)}</strong>
+                  <div class="text-[11px] text-amber-900 mt-0.5">${escapeHtml(firstP.rem.reasonText)}${needProgress.length > 1 ? ` (+${needProgress.length - 1} việc khác cần báo tiến độ)` : ""}</div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <button type="button" onclick="openTaskProgressModal('${escapeHtml(firstP.item.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer shadow-xs">📈 Điền % tiến độ ngay</button>
+                </div>
+              </div>`);
+          }
+          if (needApprove.length > 0) {
+            const firstA = needApprove[0];
+            parts.push(`
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-white/90 rounded-xl border border-purple-300 px-3 py-2">
+                <div class="min-w-0 flex-1">
+                  <span class="px-1.5 py-0.5 rounded bg-purple-700 text-white text-[10px] font-extrabold mr-1">📤 CHỜ DUYỆT HOÀN THÀNH</span>
+                  <strong class="text-emerald-950">${escapeHtml(firstA.title)}</strong>
+                  <span class="text-slate-600"> — ${escapeHtml(getTaskExecutorName(firstA))} đã gửi báo cáo hoàn thành${needApprove.length > 1 ? ` (+${needApprove.length - 1} việc khác)` : ""}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <button type="button" onclick="openTaskApproveModal('${escapeHtml(firstA.id)}')" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-extrabold cursor-pointer shadow-xs">✅ Xem &amp; Duyệt</button>
+                </div>
+              </div>`);
+          }
+          bar.innerHTML = `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-extrabold text-rose-900 text-xs flex items-center gap-1.5">
+                  <span>🔔 Thông báo công việc riêng của ${escapeHtml(tasksState.myFullname || "bạn")}</span>
+                  <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px]">${urgentCount} cần xử lý</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="openTaskNotifCenter()" class="px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-[10.5px] font-bold cursor-pointer">📋 Hộp thông báo</button>
+                  <button type="button" onclick="document.getElementById('personalTaskAlertBar').classList.add('hidden')" class="px-1.5 py-0.5 rounded-lg text-slate-500 hover:bg-white text-[11px] font-bold cursor-pointer" title="Thu gọn tạm">✕</button>
+                </div>
+              </div>
+              ${parts.join("")}
+            </div>`;
+          bar.classList.remove("hidden");
+        }
+      }
+
+      const sig = [
+        needAccept.map(x => "A:" + x.id).join(","),
+        needProgress.map(x => "P:" + x.item.id + ":" + (x.item.remindCount || 0)).join(","),
+        needApprove.map(x => "D:" + x.id + ":" + (x.completedSubmittedAt || "")).join(",")
+      ].join("|");
+      if (urgentCount > 0 && sig !== tasksState.lastAlertSig) {
+        const wasEmpty = !tasksState.lastAlertSig;
+        tasksState.lastAlertSig = sig;
+        if (!wasEmpty || allowAutoPopup) {
+          playTaskAlertChime();
+          const summaryMsg = needAccept.length > 0
+            ? `Bạn có ${needAccept.length} công việc mới chờ xác nhận nhận việc.`
+            : (needProgress.length > 0
+              ? `Nhắc tiến độ (${needProgress[0].rem.remPct}%): "${needProgress[0].item.title}" cần điền % hoàn thành.`
+              : `Có ${needApprove.length} báo cáo hoàn thành công việc đang chờ Lãnh đạo duyệt.`);
+          sendNativeBrowserTaskNotification("HTNV Online · Nhắc việc riêng", summaryMsg);
+        }
+        const firstNewKey = needProgress.length > 0
+          ? ("prog_" + needProgress[0].item.id + "_" + (needProgress[0].item.remindCount || 0) + "_" + needProgress[0].rem.remindIso)
+          : (needAccept.length > 0 ? ("acc_" + needAccept[0].id) : "");
+        if (firstNewKey && !tasksState.autoPromptedKeys[firstNewKey]) {
+          tasksState.autoPromptedKeys[firstNewKey] = true;
+          const modalOpen = !document.getElementById("taskActionModal")?.classList.contains("hidden") ||
+            !document.getElementById("taskFormModal")?.classList.contains("hidden");
+          if (!modalOpen) {
+            if (needProgress.length > 0) {
+              openTaskProgressModal(needProgress[0].item.id, needProgress[0].rem.reasonText);
+            } else if (needAccept.length > 0) {
+              openTaskNotifCenter();
+            }
+          }
+        }
+      }
+    }
+
+    function openTaskNotifCenter() {
+      const { needAccept, needProgress, needApprove } = collectMyActionableAlerts();
+      const notifs = tasksState.notifs || [];
+      const notifPermBtn = ("Notification" in window && Notification.permission === "default")
+        ? `<button type="button" onclick="requestTaskNotificationPermission()" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-bold cursor-pointer">🔔 Bật thông báo máy tính / điện thoại</button>`
+        : "";
+
+      let urgentBlocks = "";
+      needAccept.forEach(it => {
+        urgentBlocks += `
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-300 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded bg-sky-700 text-white text-[10px] font-extrabold">🆕 CHỜ XÁC NHẬN NHẬN VIỆC</span>
+              <span class="text-[10.5px] text-slate-500">Hạn: ${fmtIsoToVn(it.dueDate)}</span>
+            </div>
+            <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
+            <div class="text-[11px] text-slate-600">Giao bởi: <strong>${escapeHtml(getTaskLeaderName(it))}</strong> · Từ ${fmtIsoToVn(it.startDate || it.createdAt)} đến ${fmtIsoToVn(it.dueDate)}</div>
+            <div class="flex gap-1.5 pt-1">
+              <button type="button" onclick="acceptTaskItem('${escapeHtml(it.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold cursor-pointer">✋ Xác nhận đã nhận việc</button>
+              <button type="button" onclick="closeTaskActionModal();switchTab('tasks');switchTasksSubTab('giao_viec');" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">Xem trong danh sách</button>
+            </div>
+          </div>`;
+      });
+      needProgress.forEach(({ item: it, rem }) => {
+        urgentBlocks += `
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-400 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-extrabold">🔔 NHẮC TIẾN ĐỘ (${rem.remPct}%)</span>
+              <span class="text-[10.5px] font-bold text-amber-900">Hiện tại: ${Number(it.progress) || 0}%</span>
+            </div>
+            <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
+            <div class="text-[11px] text-amber-950">${escapeHtml(rem.reasonText)}</div>
+            <div class="flex gap-1.5 pt-1">
+              <button type="button" onclick="openTaskProgressModal('${escapeHtml(it.id)}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer">📈 Điền % tiến độ ngay</button>
+              <button type="button" onclick="openTaskCompleteModal('${escapeHtml(it.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold cursor-pointer">📤 Báo cáo hoàn thành</button>
+            </div>
+          </div>`;
+      });
+      needApprove.forEach(it => {
+        urgentBlocks += `
+          <div class="p-3 rounded-xl bg-purple-50 border border-purple-300 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded bg-purple-700 text-white text-[10px] font-extrabold">📤 BÁO CÁO HOÀN THÀNH CHỜ DUYỆT</span>
+              <span class="text-[10.5px] text-slate-500">${escapeHtml(it.completedSubmittedAt || it.updatedAt || "")}</span>
+            </div>
+            <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
+            <div class="text-[11px] text-slate-700"><strong>${escapeHtml(getTaskExecutorName(it))}</strong> báo cáo: ${escapeHtml(it.completionReport || "Đã hoàn thành 100%")}</div>
+            <div class="flex gap-1.5 pt-1">
+              <button type="button" onclick="openTaskApproveModal('${escapeHtml(it.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold cursor-pointer">✅ Xem &amp; Duyệt hoàn thành</button>
+            </div>
+          </div>`;
+      });
+
+      const historyNotifsHtml = notifs.length === 0
+        ? `<div class="text-slate-400 text-center py-3">Chưa có thông báo lịch sử nào.</div>`
+        : notifs.slice(0, 20).map(n => `
+          <div class="p-2.5 rounded-xl border ${n.read ? 'bg-slate-50 border-slate-200' : 'bg-emerald-50/70 border-emerald-300'}">
+            <div class="flex items-center justify-between gap-2 text-[10.5px] text-slate-500">
+              <span><strong>${escapeHtml(n.fromName || n.fromUser)}</strong> · ${escapeHtml(n.at || "")}</span>
+              ${n.read ? "" : `<span class="px-1.5 py-0.2 rounded bg-rose-500 text-white text-[9.5px] font-bold">Mới</span>`}
+            </div>
+            ${n.taskTitle ? `<div class="font-bold text-emerald-950 mt-0.5">${escapeHtml(n.taskTitle)}</div>` : ""}
+            <div class="text-slate-700 mt-0.5">${escapeHtml(n.message || "")}</div>
+          </div>`).join("");
+
+      document.getElementById("taskActionModalTitle").textContent = "🔔 Thông báo Giao việc & Nhắc tiến độ riêng";
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] text-slate-600">Tài khoản: <strong class="text-emerald-900">${escapeHtml(tasksState.myFullname || tasksState.myUsername)}</strong></div>
+            <div class="flex items-center gap-1.5">
+              ${notifPermBtn}
+              ${notifs.some(n => !n.read) ? `<button type="button" onclick="markAllTaskNotifsRead()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">✓ Đánh dấu đã đọc</button>` : ""}
+            </div>
+          </div>
+          ${urgentBlocks ? `<div class="space-y-2">${urgentBlocks}</div>` : `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold text-center">✅ Hiện không có công việc nào đang chờ xác nhận hoặc đến mốc nhắc tiến độ.</div>`}
+          <div class="pt-1 border-t border-slate-200">
+            <div class="font-bold text-slate-700 mb-1.5">📨 Lịch sử thông báo gửi riêng cho bạn (${notifs.length}):</div>
+            <div class="space-y-1.5 max-h-56 overflow-y-auto">${historyNotifsHtml}</div>
+          </div>
+        </div>`;
+      const m = document.getElementById("taskActionModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function markAllTaskNotifsRead() {
+      try {
+        await jsonpCall(getApiUrl(), {
+          api: "task_notif_read",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          nid: "ALL"
+        }, 10000);
+        (tasksState.notifs || []).forEach(n => { n.read = true; });
+        evaluateMyTaskNotifications(false);
+        openTaskNotifCenter();
+      } catch (e) {}
     }
 
     function switchTasksSubTab(sub) {
@@ -4489,14 +5094,19 @@
         btn.classList.toggle("font-bold", !active);
       });
       const isReportsHub = sub === "bao_cao_4336";
+      const isMonthly = sub === "lich_su_thang";
       const listEl = document.getElementById("tasksListContainer");
       const filterBar = document.getElementById("tasksStandardFilterBar");
       const hubEl = document.getElementById("reportsHubPanel");
-      if (listEl) listEl.classList.toggle("hidden", isReportsHub);
-      if (filterBar) filterBar.classList.toggle("hidden", isReportsHub);
+      const monthlyEl = document.getElementById("tasksMonthlyPanel");
+      if (listEl) listEl.classList.toggle("hidden", isReportsHub || isMonthly);
+      if (filterBar) filterBar.classList.toggle("hidden", isReportsHub || isMonthly);
       if (hubEl) hubEl.classList.toggle("hidden", !isReportsHub);
+      if (monthlyEl) monthlyEl.classList.toggle("hidden", !isMonthly);
       if (isReportsHub) {
         switchReportCatalog(activeReportCatalog || "bieu_1_4336");
+      } else if (isMonthly) {
+        renderMonthlyWorkReport();
       } else {
         renderTasksList();
       }
@@ -4506,10 +5116,14 @@
       const box = document.getElementById("tasksListContainer");
       const unit = activeUnitCode || "006310";
       if (!force && tasksState.loadedUnit === unit && tasksState.items.length > 0) {
-        renderTasksList();
+        if (tasksState.subTab === "lich_su_thang") renderMonthlyWorkReport();
+        else renderTasksList();
+        evaluateMyTaskNotifications(false);
         return;
       }
-      if (box) box.innerHTML = `<div class="bg-white rounded-2xl border border-emerald-200 p-6 text-center text-xs text-slate-500">⏳ Đang tải dữ liệu Báo cáo &amp; Giao việc của PGD ${escapeHtml(unit)}...</div>`;
+      if (box && tasksState.subTab !== "lich_su_thang" && tasksState.subTab !== "bao_cao_4336") {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-emerald-200 p-6 text-center text-xs text-slate-500">⏳ Đang tải dữ liệu Báo cáo &amp; Giao việc của PGD ${escapeHtml(unit)}...</div>`;
+      }
       const url = getApiUrl();
       const curUser = (sessionState && sessionState.user) || {};
       tasksState.myUsername = String(curUser.username || "").toLowerCase();
@@ -4527,6 +5141,7 @@
           tasksState.myAssignedArea = String(res.myAssignedArea || tasksState.myAssignedArea || "").trim();
           tasksState.staff = Array.isArray(res.staff) ? res.staff : [];
           tasksState.items = res.items;
+          tasksState.notifs = Array.isArray(res.notifs) ? res.notifs : [];
           try { localStorage.setItem(getTasksLocalKey(), JSON.stringify(tasksState.items)); } catch (e) {}
         } else {
           throw new Error((res && res.message) || "Cần cập nhật Code.gs mới lên Apps Script để đồng bộ đa máy.");
@@ -4550,12 +5165,14 @@
       if (roleBadge) {
         roleBadge.textContent = `${TASK_POS_LABELS[tasksState.myPosition] || "👤 Cán bộ quản lý"} · ${tasksState.myFullname}`;
       }
-      renderTasksList();
+      evaluateMyTaskNotifications(false);
+      if (tasksState.subTab === "lich_su_thang") renderMonthlyWorkReport();
+      else renderTasksList();
     }
 
     function isTaskOverdue(it) {
       if (!it || !it.dueDate || it.status === "hoan_thanh" || it.status === "da_nhan") return false;
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getTodayIsoLocal();
       return String(it.dueDate) < todayIso;
     }
 
@@ -4563,7 +5180,7 @@
       const all = tasksState.items || [];
       const jobs = all.filter(x => x.kind === "giao_viec");
       const activeJobs = jobs.filter(x => x.status !== "hoan_thanh").length;
-      const pendingOrLate = jobs.filter(x => x.status === "cho_duyet" || isTaskOverdue(x)).length;
+      const pendingOrLate = jobs.filter(x => x.status === "cho_duyet" || isTaskOverdue(x) || (x.status === "moi" && !x.acceptedAt)).length;
       const docs = all.filter(x => x.kind === "chung_tu");
       const docsWaiting = docs.filter(x => x.status === "cho_nhan").length;
       const reports = all.filter(x => x.kind === "bao_cao");
@@ -4731,8 +5348,12 @@
       document.getElementById("tfPeriod").value = "";
       document.getElementById("tfAttachUrl").value = "";
       document.getElementById("tfPriority").value = "thuong";
-      const d = new Date(Date.now() + 3 * 86400000);
-      document.getElementById("tfDueDate").value = d.toISOString().slice(0, 10);
+      const todayIso = getTodayIsoLocal();
+      const startEl = document.getElementById("tfStartDate");
+      if (startEl) startEl.value = todayIso;
+      const remSel = document.getElementById("tfReminderPct");
+      if (remSel) remSel.value = "30";
+      document.getElementById("tfDueDate").value = addDaysIso(todayIso, 5);
 
       const isJob = kind === "giao_viec";
       const isDoc = kind === "chung_tu";
@@ -4744,16 +5365,16 @@
       document.getElementById("taskFormModalSub").textContent = isDoc
         ? "Ghi nhận bàn giao hồ sơ/chứng từ và yêu cầu người nhận xác nhận"
         : (isRep ? "Tổng hợp báo cáo gửi Lãnh đạo / Trưởng bộ phận xem & duyệt"
-          : (tasksState.myPosition === "lanh_dao"
-            ? "Lãnh đạo giao việc cho Trưởng bộ phận (hoặc cán bộ trực tiếp)"
-            : "Trưởng bộ phận / Cán bộ giao việc tới Cán bộ quản lý"));
+          : "Giao việc Từ ngày → Đến ngày · Tự động gửi thông báo & nhắc tiến độ 30% về App cán bộ");
 
       document.getElementById("tfAssigneeLabel").textContent = isDoc
         ? "Người nhận chứng từ"
         : (isRep ? "Gửi báo cáo tới (Lãnh đạo / Trưởng BP)"
-          : (tasksState.myPosition === "lanh_dao" ? "Giao cho (ưu tiên Trưởng bộ phận)" : "Giao cho (Cán bộ quản lý)"));
-      document.getElementById("tfDueDateLabel").textContent = isDoc ? "Ngày bàn giao" : (isRep ? "Ngày báo cáo" : "Hạn hoàn thành");
+          : (tasksState.myPosition === "lanh_dao" ? "Giao cho (Trưởng BP hoặc Cán bộ)" : "Giao cho (Cán bộ thực hiện)"));
+      document.getElementById("tfDueDateLabel").textContent = isDoc ? "Ngày bàn giao" : (isRep ? "Ngày báo cáo" : "Đến ngày (Hạn hoàn thành)");
 
+      document.getElementById("tfStartDateWrap")?.classList.toggle("hidden", !isJob);
+      document.getElementById("tfReminderPctWrap")?.classList.toggle("hidden", !isJob);
       document.getElementById("tfPriorityRow").classList.toggle("hidden", isDoc);
       document.getElementById("tfPeriodWrap").classList.toggle("hidden", !isRep);
       document.getElementById("tfDocRow").classList.toggle("hidden", !isDoc);
@@ -4762,6 +5383,7 @@
 
       const preferPos = isRep ? "lanh_dao" : (tasksState.myPosition === "lanh_dao" ? "truong_td" : (tasksState.myPosition === "truong_kt" ? "ke_toan" : "tin_dung"));
       populateTaskStaffDropdown("tfAssignee", preferPos);
+      updateTaskReminderPreview();
 
       const modal = document.getElementById("taskFormModal");
       modal.classList.remove("hidden");
@@ -4807,12 +5429,23 @@
       const assignee = sel ? sel.value : "";
       const assigneeName = (opt && opt.dataset && opt.dataset.name) || assignee;
       const assigneePos = (opt && opt.dataset && opt.dataset.pos) || "can_bo";
+      const startDate = document.getElementById("tfStartDate")?.value || getTodayIsoLocal();
       const dueDate = document.getElementById("tfDueDate").value;
+      const reminderPct = document.getElementById("tfReminderPct")?.value || "30";
       const priority = document.getElementById("tfPriority").value;
       const docCode = document.getElementById("tfDocCode").value.trim();
       const docQty = document.getElementById("tfDocQty").value.trim();
       const period = document.getElementById("tfPeriod").value.trim();
       const attachUrl = document.getElementById("tfAttachUrl").value.trim();
+
+      if (kind === "giao_viec" && !assignee) {
+        showToast("⚠️ Vui lòng chọn cán bộ nhận việc!");
+        return;
+      }
+      if (kind === "giao_viec" && startDate && dueDate && diffDaysIso(startDate, dueDate) < 0) {
+        showToast("⚠️ Đến ngày (Hạn hoàn thành) phải lớn hơn hoặc bằng Từ ngày bắt đầu!");
+        return;
+      }
 
       const unit = activeUnitCode || "006310";
       const url = getApiUrl();
@@ -4827,7 +5460,9 @@
           assignee,
           assigneeName,
           assigneePos,
+          startDate,
           dueDate,
+          reminderPct,
           priority,
           docCode,
           docQty,
@@ -4837,11 +5472,75 @@
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không lưu được lên máy chủ.");
         closeTaskFormModal();
         switchTasksSubTab(kind);
-        showToast(res.message || "✅ Đã lưu thành công!");
+        showToast(res.message || "✅ Đã giao việc & gửi thông báo riêng cho cán bộ!");
         await loadTasksData(true);
       } catch (err) {
         showToast("❌ " + err.message + " (Nhớ Deploy lại Code.gs mới lên Apps Script)");
       }
+    }
+
+    async function acceptTaskItem(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: "accept",
+          note: "Đã tiếp nhận công việc và cam kết thực hiện đúng tiến độ"
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không xác nhận được.");
+        closeTaskActionModal();
+        showToast("✋ Đã xác nhận tiếp nhận công việc! Chuyển sang Đang thực hiện.");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    function openTaskRemindModal(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      const targetName = getTaskExecutorName(it);
+      const rem = computeTaskReminderInfo(it);
+      document.getElementById("taskActionModalTitle").textContent = "🔔 Gửi Nhắc việc & Yêu cầu báo tiến độ";
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 space-y-1">
+          <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
+          <div class="text-[11px] text-slate-600">Gửi riêng tới: <strong class="text-sky-900">${escapeHtml(targetName)}</strong> · Tiến độ hiện tại: <strong>${Number(it.progress) || 0}%</strong> · Thời gian đã qua: <strong>${rem.elapsedPct}%</strong></div>
+        </div>
+        <div class="space-y-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nội dung nhắc việc gửi về App riêng của cán bộ *</label>
+            <textarea id="taRemindNote" rows="3" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-xs">Đề nghị đồng chí ${escapeHtml(targetName)} báo cáo tiến độ hoàn thành (%) công việc này và nêu rõ vướng mắc (nếu có).</textarea>
+          </div>
+          <div class="text-[11px] text-slate-500">ℹ️ Hệ thống sẽ đẩy thông báo nhắc việc nổi bật trực tiếp lên App HTNV Online của <strong>${escapeHtml(targetName)}</strong> đồng thời gửi tin nhắn riêng để cán bộ điền % hoàn thành.</div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">Hủy</button>
+            <button type="button" onclick="submitTaskRemind('${escapeHtml(id)}')" class="px-4 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-extrabold cursor-pointer">🔔 Gửi nhắc việc ngay</button>
+          </div>
+        </div>`;
+      const m = document.getElementById("taskActionModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function submitTaskRemind(id) {
+      const note = (document.getElementById("taRemindNote")?.value || "").trim();
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: "remind",
+          note
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi nhắc việc được.");
+        closeTaskActionModal();
+        showToast("🔔 Đã gửi thông báo nhắc tiến độ về App riêng của cán bộ!");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
     }
 
     function openTaskDelegateModal(id) {
@@ -4895,32 +5594,72 @@
       } catch (err) { showToast("❌ " + err.message); }
     }
 
-    function openTaskProgressModal(id) {
+    function setTaskProgressQuickPct(val) {
+      const n = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      const r = document.getElementById("taPctRange");
+      const num = document.getElementById("taPctNum");
+      const lbl = document.getElementById("taPctVal");
+      if (r) r.value = String(n);
+      if (num) num.value = String(n);
+      if (lbl) lbl.textContent = n + "%";
+      const stSel = document.getElementById("taStatusSel");
+      if (stSel && n >= 100) stSel.value = "cho_duyet";
+    }
+
+    function openTaskProgressModal(id, reminderBannerText) {
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
       const curPct = Number(it.progress) || 0;
-      document.getElementById("taskActionModalTitle").textContent = "📈 Cập nhật Tiến độ Hoàn thiện";
+      const rem = computeTaskReminderInfo(it);
+      const progHist = Array.isArray(it.progressHistory) && it.progressHistory.length > 0
+        ? `<div class="pt-1 border-t border-slate-100 space-y-1">
+             <div class="text-[11px] font-bold text-slate-600">🕒 Các lần báo cáo tiến độ gần đây:</div>
+             ${it.progressHistory.slice(0, 4).map(h => `<div class="text-[10.5px] bg-slate-50 border border-slate-200 rounded-lg px-2 py-1"><strong>${escapeHtml(h.at)}</strong> · <span class="text-emerald-800 font-bold">${h.progress}%</span> — ${escapeHtml(h.note || "(không ghi chú)")}</div>`).join("")}
+           </div>`
+        : "";
+
+      document.getElementById("taskActionModalTitle").textContent = "📈 Báo cáo Tiến độ Hoàn thành (%)";
       document.getElementById("taskActionModalBody").innerHTML = `
-        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">${escapeHtml(it.title)}</div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+          <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
+          <div class="text-[11px] text-slate-600">📅 ${fmtIsoToVn(rem.startIso)} → ${fmtIsoToVn(rem.dueIso)} · Mốc nhắc ${rem.remPct}%: <strong>${fmtIsoToVn(rem.remindIso)}</strong></div>
+        </div>
+        ${reminderBannerText || rem.needProgressNow ? `
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-[11.5px] font-semibold">
+            🔔 ${escapeHtml(reminderBannerText || rem.reasonText)}
+          </div>` : ""}
         <div class="space-y-2.5">
           <div>
-            <div class="flex justify-between font-bold mb-1"><span>Mức độ hoàn thành:</span><span id="taPctVal" class="text-emerald-700">${curPct}%</span></div>
-            <input id="taPctRange" type="range" min="0" max="100" step="10" value="${curPct}" oninput="document.getElementById('taPctVal').textContent=this.value+'%'" class="w-full accent-emerald-600" />
+            <div class="flex items-center justify-between font-bold mb-1">
+              <span>Tiến độ hoàn thành hiện tại (%):</span>
+              <div class="flex items-center gap-1">
+                <input id="taPctNum" type="number" min="0" max="100" value="${curPct}" oninput="setTaskProgressQuickPct(this.value)" class="w-16 px-2 py-1 rounded-lg border border-emerald-300 text-center font-extrabold text-emerald-800 text-xs" />
+                <span id="taPctVal" class="text-emerald-700 font-extrabold">%</span>
+              </div>
+            </div>
+            <input id="taPctRange" type="range" min="0" max="100" step="5" value="${curPct}" oninput="setTaskProgressQuickPct(this.value)" class="w-full accent-emerald-600" />
+            <div class="flex flex-wrap gap-1 mt-1">
+              ${[10, 30, 50, 70, 90, 100].map(p => `<button type="button" onclick="setTaskProgressQuickPct(${p})" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 text-[10.5px] font-bold cursor-pointer">${p}%</button>`).join("")}
+            </div>
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Trạng thái công việc</label>
             <select id="taStatusSel" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
-              <option value="dang_lam" ${it.status === "dang_lam" || it.status === "moi" ? "selected" : ""}>🔄 Đang thực hiện</option>
-              <option value="cho_duyet" ${it.status === "cho_duyet" ? "selected" : ""}>📝 Đã xong — Trình cấp trên duyệt</option>
+              <option value="dang_lam" ${it.status !== "cho_duyet" ? "selected" : ""}>🔄 Đang thực hiện</option>
+              <option value="cho_duyet" ${it.status === "cho_duyet" ? "selected" : ""}>📤 Đã hoàn thành 100% — Gửi Lãnh đạo duyệt</option>
             </select>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Báo cáo kết quả thực hiện / Vướng mắc</label>
-            <textarea id="taActionNote" rows="3" placeholder="VD: Đã hoàn thiện 8/10 hồ sơ, còn 2 hộ hẹn chiều nay ký..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs"></textarea>
+            <label class="block font-bold text-slate-700 mb-1">Nội dung báo cáo tiến độ / Vướng mắc *</label>
+            <textarea id="taActionNote" rows="3" placeholder="VD: Đã hoàn thành 50% khối lượng (đã rà soát 12/24 tổ), dự kiến hoàn thiện toàn bộ trước hạn..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs"></textarea>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">Hủy</button>
-            <button type="button" onclick="submitTaskProgress('${escapeHtml(id)}')" class="px-4 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">💾 Lưu tiến độ</button>
+          ${progHist}
+          <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+            <button type="button" onclick="openTaskCompleteModal('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold text-[11px] cursor-pointer">📤 Chuyển sang Báo cáo hoàn thành</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">Hủy</button>
+              <button type="button" onclick="submitTaskProgress('${escapeHtml(id)}')" class="px-4 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">💾 Lưu &amp; Gửi tiến độ</button>
+            </div>
           </div>
         </div>`;
       const m = document.getElementById("taskActionModal");
@@ -4929,7 +5668,7 @@
     }
 
     async function submitTaskProgress(id) {
-      const progress = document.getElementById("taPctRange")?.value || "0";
+      const progress = document.getElementById("taPctNum")?.value || document.getElementById("taPctRange")?.value || "0";
       const status = document.getElementById("taStatusSel")?.value || "dang_lam";
       const note = (document.getElementById("taActionNote")?.value || "").trim();
       try {
@@ -4945,7 +5684,126 @@
         }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không cập nhật được tiến độ.");
         closeTaskActionModal();
-        showToast("✅ Đã cập nhật tiến độ " + progress + "%!");
+        showToast("✅ Đã báo cáo tiến độ " + progress + "% thành công!");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    function openTaskCompleteModal(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      document.getElementById("taskActionModalTitle").textContent = "📤 Báo cáo Hoàn thành Công việc (Trình Lãnh đạo duyệt)";
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
+          <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
+          <div class="text-[11px] text-purple-900">Người duyệt: <strong>${escapeHtml(getTaskLeaderName(it))}</strong> · Hạn hoàn thành: <strong>${fmtIsoToVn(it.dueDate)}</strong></div>
+        </div>
+        <div class="space-y-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nội dung báo cáo kết quả hoàn thành *</label>
+            <textarea id="taCompleteReport" rows="4" placeholder="Nêu rõ kết quả thực hiện, số liệu đã hoàn thiện, tài liệu đã bàn giao..." class="w-full px-3 py-2 rounded-xl border border-purple-300 text-xs">${escapeHtml(it.completionReport || "")}</textarea>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Đường dẫn tệp / minh chứng đính kèm (nếu có)</label>
+            <input id="taCompleteAttach" type="url" value="${escapeHtml(it.completionAttachUrl || "")}" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+          </div>
+          <div class="text-[11px] text-slate-500">✅ Sau khi gửi, tiến độ sẽ chuyển lên <strong>100% (Chờ Lãnh đạo duyệt)</strong> và hệ thống tự động gửi thông báo tới <strong>${escapeHtml(getTaskLeaderName(it))}</strong>.</div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">Hủy</button>
+            <button type="button" onclick="submitTaskCompletion('${escapeHtml(id)}')" class="px-4 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold cursor-pointer">📤 Gửi báo cáo hoàn thành</button>
+          </div>
+        </div>`;
+      const m = document.getElementById("taskActionModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function submitTaskCompletion(id) {
+      const note = (document.getElementById("taCompleteReport")?.value || "").trim();
+      const attachUrl = (document.getElementById("taCompleteAttach")?.value || "").trim();
+      if (!note) {
+        showToast("⚠️ Vui lòng nhập nội dung báo cáo kết quả hoàn thành!");
+        return;
+      }
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: "submit_completion",
+          note,
+          attachUrl
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi báo cáo hoàn thành được.");
+        closeTaskActionModal();
+        showToast("📤 Đã gửi báo cáo hoàn thành tới Lãnh đạo giao việc để duyệt!");
+        await loadTasksData(true);
+      } catch (err) { showToast("❌ " + err.message); }
+    }
+
+    function openTaskApproveModal(id) {
+      const it = (tasksState.items || []).find(x => x.id === id);
+      if (!it) return;
+      const overdue = isTaskOverdue(it);
+      document.getElementById("taskActionModalTitle").textContent = "✅ Duyệt Hoàn thành & Đánh giá Kết quả";
+      document.getElementById("taskActionModalBody").innerHTML = `
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+          <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
+          <div class="text-[11px] text-slate-600">Cán bộ thực hiện: <strong>${escapeHtml(getTaskExecutorName(it))}</strong> · Hạn: <strong>${fmtIsoToVn(it.dueDate)}</strong> ${overdue ? '<span class="text-rose-700 font-extrabold">(Quá hạn)</span>' : '<span class="text-emerald-700 font-bold">(Trong hạn)</span>'}</div>
+        </div>
+        ${it.completionReport ? `
+          <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-xs space-y-1">
+            <div class="font-bold text-purple-900">📤 Báo cáo hoàn thành của cán bộ (${escapeHtml(it.completedSubmittedAt || "")}):</div>
+            <div class="whitespace-pre-line text-slate-800">${escapeHtml(it.completionReport)}</div>
+            ${it.completionAttachUrl ? `<a href="${escapeHtml(it.completionAttachUrl)}" target="_blank" rel="noopener" class="text-sky-700 font-bold hover:underline">🔗 Xem minh chứng đính kèm</a>` : ""}
+          </div>` : `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">ℹ️ Cán bộ chưa gửi mục Báo cáo hoàn thành riêng (tiến độ hiện tại: ${Number(it.progress) || 0}%). Lãnh đạo vẫn có thể duyệt trực tiếp hoặc yêu cầu bổ sung.</div>`}
+        <div class="space-y-2.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Xếp loại chất lượng hoàn thành (lưu vào đánh giá tháng)</label>
+            <select id="taApproveRating" class="w-full px-3 py-2 rounded-xl border border-emerald-300 text-xs font-bold bg-white">
+              <option value="xuat_sac">🏆 Hoàn thành Xuất sắc (100 điểm)</option>
+              <option value="tot" selected>✅ Hoàn thành Tốt (90 điểm)</option>
+              <option value="hoan_thanh">👍 Hoàn thành (80 điểm)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nhận xét phê duyệt của Lãnh đạo</label>
+            <textarea id="taApproveNote" rows="3" placeholder="VD: Hoàn thành đúng hạn, đảm bảo chất lượng..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs">Đồng ý duyệt hoàn thành</textarea>
+          </div>
+          <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+            <button type="button" onclick="submitTaskApproval('${escapeHtml(id)}', true)" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold cursor-pointer">↩️ Yêu cầu bổ sung</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer">Hủy</button>
+              <button type="button" onclick="submitTaskApproval('${escapeHtml(id)}', false)" class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer">✅ Duyệt &amp; Lưu lịch sử tháng</button>
+            </div>
+          </div>
+        </div>`;
+      const m = document.getElementById("taskActionModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function submitTaskApproval(id, isReject) {
+      const rating = document.getElementById("taApproveRating")?.value || "tot";
+      const note = (document.getElementById("taApproveNote")?.value || "").trim();
+      if (isReject && !note) {
+        showToast("⚠️ Vui lòng nhập lý do / yêu cầu bổ sung!");
+        return;
+      }
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "task_action",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          id,
+          act: isReject ? "reject" : "approve",
+          rating,
+          note
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không thực hiện được.");
+        closeTaskActionModal();
+        showToast(isReject ? "↩️ Đã gửi yêu cầu bổ sung tới cán bộ!" : "✅ Đã duyệt hoàn thành & lưu vào lịch sử làm việc tháng của cán bộ!");
         await loadTasksData(true);
       } catch (err) { showToast("❌ " + err.message); }
     }
@@ -5004,6 +5862,7 @@
     function openTaskDetailModal(id) {
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
+      const rem = it.kind === "giao_viec" ? computeTaskReminderInfo(it) : null;
       document.getElementById("taskActionModalTitle").textContent = "👁️ Chi tiết & Nhật ký xử lý";
       const logsHtml = (Array.isArray(it.logs) ? it.logs : []).map(l =>
         `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><div class="text-[10.5px] text-slate-400">${escapeHtml(l.at)} · <strong class="text-slate-700">${escapeHtml(l.by)}</strong></div><div class="text-slate-800 mt-0.5">${escapeHtml(l.text)}</div></div>`
@@ -5012,7 +5871,9 @@
         <div class="space-y-2">
           <div class="font-extrabold text-sm text-emerald-950">${escapeHtml(it.title)}</div>
           <div class="text-[11px] text-slate-600">Người lập: <strong>${escapeHtml(it.createdByName || it.createdBy)}</strong> · Người nhận: <strong>${escapeHtml(it.assigneeName || it.assignee || "—")}</strong>${it.subAssigneeName ? ` · Cán bộ thực hiện: <strong>${escapeHtml(it.subAssigneeName)}</strong>` : ""}</div>
+          ${rem && rem.dueIso ? `<div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">📅 Thời gian: <strong>${fmtIsoToVn(rem.startIso)} → ${fmtIsoToVn(rem.dueIso)}</strong> (${rem.totalDays} ngày) · 🔔 Mốc nhắc ${rem.remPct}%: <strong>${fmtIsoToVn(rem.remindIso)}</strong> · Xác nhận nhận việc: <strong>${it.acceptedAt ? (escapeHtml(it.acceptedBy) + " (" + escapeHtml(it.acceptedAt) + ")") : "Chưa xác nhận"}</strong></div>` : ""}
           ${it.desc ? `<div class="p-2.5 rounded-xl bg-emerald-50/40 border border-emerald-200 whitespace-pre-line">${escapeHtml(it.desc)}</div>` : ""}
+          ${it.completionReport ? `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 whitespace-pre-line"><strong class="text-purple-900">📤 Báo cáo hoàn thành:</strong><br>${escapeHtml(it.completionReport)}</div>` : ""}
           <div class="font-bold text-slate-700 pt-1">🕒 Lịch sử cập nhật &amp; giao nhận:</div>
           <div class="space-y-1.5 max-h-60 overflow-y-auto">${logsHtml}</div>
         </div>`;
@@ -5021,19 +5882,364 @@
       m.classList.add("flex");
     }
 
+    // ==================== LỊCH SỬ LÀM VIỆC & BÁO CÁO ĐÁNH GIÁ KẾT QUẢ THÁNG ====================
+    function getTaskWorkMonth(it) {
+      const candidates = [it.approvedAt, it.completedSubmittedAt, it.dueDate, it.startDate, it.createdAt];
+      for (let i = 0; i < candidates.length; i++) {
+        const iso = parseVnDateToIso(candidates[i]);
+        if (iso && iso.length >= 7) return iso.slice(0, 7);
+      }
+      return getTodayIsoLocal().slice(0, 7);
+    }
+
+    function isTaskDoneOnTime(it) {
+      if (it.status !== "hoan_thanh") return false;
+      const dueIso = parseVnDateToIso(it.dueDate);
+      if (!dueIso) return true;
+      const finishIso = parseVnDateToIso(it.completedSubmittedAt) || parseVnDateToIso(it.approvedAt) || getTodayIsoLocal();
+      return finishIso <= dueIso;
+    }
+
+    function computeMonthlyEvaluationData(monthYm, filterStaffUser) {
+      const jobs = (tasksState.items || []).filter(x => x.kind === "giao_viec" && getTaskWorkMonth(x) === monthYm);
+      const staffMap = new Map();
+      (tasksState.staff || []).forEach(s => {
+        const u = String(s.username || "").toLowerCase();
+        if (!u) return;
+        staffMap.set(u, {
+          username: u,
+          fullname: s.fullname || u,
+          position: s.position || "tin_dung",
+          tasks: [],
+          total: 0, done: 0, doneOnTime: 0, doneLate: 0, waitingApprove: 0,
+          inProgress: 0, notAccepted: 0, overdueActive: 0, sumProgress: 0,
+          sumScore: 0, scoredCount: 0, ratingXs: 0, ratingTot: 0, ratingHt: 0
+        });
+      });
+
+      jobs.forEach(it => {
+        const u = getTaskExecutorUser(it) || String(it.assignee || it.createdBy || "").toLowerCase();
+        if (!u) return;
+        if (!staffMap.has(u)) {
+          staffMap.set(u, {
+            username: u,
+            fullname: getTaskExecutorName(it),
+            position: it.assigneePos || "tin_dung",
+            tasks: [],
+            total: 0, done: 0, doneOnTime: 0, doneLate: 0, waitingApprove: 0,
+            inProgress: 0, notAccepted: 0, overdueActive: 0, sumProgress: 0,
+            sumScore: 0, scoredCount: 0, ratingXs: 0, ratingTot: 0, ratingHt: 0
+          });
+        }
+        const rec = staffMap.get(u);
+        rec.tasks.push(it);
+        rec.total++;
+        rec.sumProgress += Math.max(0, Math.min(100, Number(it.progress) || 0));
+        if (it.status === "hoan_thanh") {
+          rec.done++;
+          if (isTaskDoneOnTime(it)) rec.doneOnTime++;
+          else rec.doneLate++;
+          const rm = TASK_RATING_META[it.approvalRating] || TASK_RATING_META.tot;
+          rec.sumScore += rm.score;
+          rec.scoredCount++;
+          if (it.approvalRating === "xuat_sac") rec.ratingXs++;
+          else if (it.approvalRating === "hoan_thanh") rec.ratingHt++;
+          else rec.ratingTot++;
+        } else if (it.status === "cho_duyet") {
+          rec.waitingApprove++;
+        } else {
+          rec.inProgress++;
+          if (!it.acceptedAt) rec.notAccepted++;
+          if (isTaskOverdue(it)) rec.overdueActive++;
+        }
+      });
+
+      let rows = Array.from(staffMap.values())
+        .filter(r => r.total > 0 || (filterStaffUser && r.username === filterStaffUser))
+        .map(r => {
+          const doneRate = r.total > 0 ? Math.round((r.done / r.total) * 100) : 0;
+          const avgProgress = r.total > 0 ? Math.round(r.sumProgress / r.total) : 0;
+          const avgScore = r.scoredCount > 0 ? Math.round(r.sumScore / r.scoredCount) : avgProgress;
+          let grade = "Chưa có việc";
+          let gradeCls = "bg-slate-100 text-slate-600";
+          if (r.total > 0) {
+            if (doneRate >= 90 && r.doneLate === 0 && r.overdueActive === 0 && avgScore >= 92) {
+              grade = "🏆 Hoàn thành Xuất sắc";
+              gradeCls = "bg-amber-100 text-amber-900 border border-amber-300";
+            } else if (doneRate >= 75 && r.overdueActive === 0) {
+              grade = "✅ Hoàn thành Tốt";
+              gradeCls = "bg-emerald-100 text-emerald-900 border border-emerald-300";
+            } else if (doneRate >= 50 || avgProgress >= 60) {
+              grade = "👍 Hoàn thành";
+              gradeCls = "bg-sky-100 text-sky-900 border border-sky-300";
+            } else {
+              grade = "⚠️ Cần cố gắng";
+              gradeCls = "bg-rose-100 text-rose-800 border border-rose-300";
+            }
+          }
+          return { ...r, doneRate, avgProgress, avgScore, grade, gradeCls };
+        })
+        .sort((a, b) => (b.doneRate - a.doneRate) || (b.done - a.done) || a.fullname.localeCompare(b.fullname, "vi"));
+
+      if (filterStaffUser) {
+        rows = rows.filter(r => r.username === filterStaffUser);
+      }
+      return { monthYm, jobs, rows };
+    }
+
+    function onTasksMonthlyFilterChange() {
+      tasksState.historyMonth = document.getElementById("tasksHistoryMonth")?.value || getTodayIsoLocal().slice(0, 7);
+      tasksState.historyStaff = document.getElementById("tasksHistoryStaff")?.value || "";
+      renderMonthlyWorkReport();
+    }
+
+    function selectMonthlyStaffHistory(username) {
+      tasksState.historyStaff = (tasksState.historyStaff === username) ? "" : username;
+      renderMonthlyWorkReport();
+    }
+
+    function renderMonthlyWorkReport() {
+      const panel = document.getElementById("tasksMonthlyPanel");
+      if (!panel) return;
+      const curYm = tasksState.historyMonth || getTodayIsoLocal().slice(0, 7);
+      tasksState.historyMonth = curYm;
+      const [yy, mm] = curYm.split("-");
+      const monthLabel = `${mm}/${yy}`;
+      const selStaff = tasksState.historyStaff || "";
+      const { jobs, rows } = computeMonthlyEvaluationData(curYm, selStaff);
+      const allEval = computeMonthlyEvaluationData(curYm, "");
+
+      const totalJobs = jobs.length;
+      const totalDone = jobs.filter(x => x.status === "hoan_thanh").length;
+      const totalOnTime = jobs.filter(x => isTaskDoneOnTime(x)).length;
+      const totalLate = totalDone - totalOnTime;
+      const avgAllProg = totalJobs > 0 ? Math.round(jobs.reduce((s, x) => s + (Number(x.progress) || 0), 0) / totalJobs) : 0;
+
+      const staffOpts = [`<option value="">-- Tất cả cán bộ PGD (${allEval.rows.length} cán bộ có việc) --</option>`];
+      (tasksState.staff || []).slice().sort((a, b) => String(a.fullname || a.username).localeCompare(String(b.fullname || b.username), "vi")).forEach(s => {
+        const u = String(s.username || "").toLowerCase();
+        staffOpts.push(`<option value="${escapeHtml(u)}" ${selStaff === u ? "selected" : ""}>${escapeHtml(s.fullname || u)} (${escapeHtml(TASK_POS_LABELS[s.position] || "Cán bộ")})</option>`);
+      });
+
+      const tableRowsHtml = rows.length === 0
+        ? `<tr><td colspan="9" class="p-6 text-center text-slate-400">Chưa có công việc nào được ghi nhận trong tháng ${escapeHtml(monthLabel)}.</td></tr>`
+        : rows.map((r, idx) => `
+          <tr class="border-t border-slate-100 hover:bg-emerald-50/40 ${selStaff === r.username ? 'bg-emerald-50/80' : ''}">
+            <td class="px-2.5 py-2 text-center font-bold text-slate-500">${idx + 1}</td>
+            <td class="px-2.5 py-2">
+              <div class="font-extrabold text-emerald-950">${escapeHtml(r.fullname)}</div>
+              <div class="text-[10.5px] text-slate-500">${escapeHtml(TASK_POS_LABELS[r.position] || "Cán bộ")}</div>
+            </td>
+            <td class="px-2 py-2 text-center font-extrabold text-slate-800">${r.total}</td>
+            <td class="px-2 py-2 text-center">
+              <span class="font-extrabold text-emerald-700">${r.done}</span>
+              <div class="text-[10px] text-slate-500">${r.doneOnTime} đúng hạn${r.doneLate > 0 ? ` · <span class="text-rose-600 font-bold">${r.doneLate} muộn</span>` : ""}</div>
+            </td>
+            <td class="px-2 py-2 text-center text-slate-700">${r.inProgress}${r.waitingApprove > 0 ? ` · <span class="text-purple-700 font-bold">${r.waitingApprove} chờ duyệt</span>` : ""}</td>
+            <td class="px-2 py-2 text-center font-extrabold ${r.doneRate >= 80 ? 'text-emerald-700' : 'text-amber-700'}">${r.doneRate}%</td>
+            <td class="px-2 py-2 text-center font-bold text-slate-700">${r.avgProgress}%</td>
+            <td class="px-2 py-2 text-center"><span class="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ${r.gradeCls}">${r.grade}</span></td>
+            <td class="px-2 py-2 text-center">
+              <button type="button" onclick="selectMonthlyStaffHistory('${escapeHtml(r.username)}')" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[10.5px] font-bold cursor-pointer">${selStaff === r.username ? 'Xem tất cả' : '👁️ Lịch sử'}</button>
+            </td>
+          </tr>`).join("");
+
+      const detailTasks = rows.flatMap(r => r.tasks.map(t => ({ staffName: r.fullname, task: t })));
+      const detailHtml = detailTasks.length === 0
+        ? `<div class="text-center text-slate-400 py-4 text-xs">Chưa có lịch sử công việc chi tiết trong tháng ${escapeHtml(monthLabel)}.</div>`
+        : detailTasks.map(({ staffName, task: t }, idx) => {
+            const st = TASK_STATUS_META[t.status] || { label: t.status, cls: "bg-slate-100 text-slate-700" };
+            const rm = t.approvalRating ? (TASK_RATING_META[t.approvalRating] || TASK_RATING_META.tot) : null;
+            const onTimeBadge = t.status === "hoan_thanh"
+              ? (isTaskDoneOnTime(t)
+                ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Đúng hạn</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">⚠️ Hoàn thành muộn</span>`)
+              : (isTaskOverdue(t) ? `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">⚠️ Quá hạn</span>` : "");
+            return `
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-extrabold text-slate-400">#${idx + 1}</span>
+                  <span class="font-extrabold text-emerald-950">${escapeHtml(staffName)}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${st.cls}">${st.label}</span>
+                  ${onTimeBadge}
+                  ${rm ? `<span class="px-2 py-0.5 rounded border text-[10px] font-bold ${rm.cls}">${rm.label}</span>` : ""}
+                </div>
+                <span class="text-[11px] font-bold text-emerald-800">Tiến độ: ${Number(t.progress) || 0}%</span>
+              </div>
+              <div class="font-bold text-slate-900">${escapeHtml(t.title)}</div>
+              <div class="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                <span>📅 ${fmtIsoToVn(t.startDate || t.createdAt)} → ${fmtIsoToVn(t.dueDate)}</span>
+                <span>✋ Nhận việc: ${t.acceptedAt ? escapeHtml(t.acceptedAt) : "Chưa xác nhận"}</span>
+                ${t.completedSubmittedAt ? `<span>📤 Báo cáo HT: ${escapeHtml(t.completedSubmittedAt)}</span>` : ""}
+                ${t.approvedAt ? `<span>✅ Duyệt: ${escapeHtml(t.approvedBy || "")} (${escapeHtml(t.approvedAt)})</span>` : ""}
+              </div>
+              ${t.completionReport ? `<div class="text-[11px] bg-purple-50/70 border border-purple-200 rounded-lg px-2.5 py-1.5 text-slate-800"><strong>Kết quả hoàn thành:</strong> ${escapeHtml(t.completionReport)}</div>` : ""}
+              ${t.approvalNote ? `<div class="text-[11px] bg-emerald-50/70 border border-emerald-200 rounded-lg px-2.5 py-1 text-emerald-900"><strong>Nhận xét Lãnh đạo:</strong> ${escapeHtml(t.approvalNote)}</div>` : ""}
+            </div>`;
+          }).join("");
+
+      panel.innerHTML = `
+        <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-emerald-950">🏅 Lịch sử làm việc &amp; Tổng hợp Đánh giá kết quả Tháng ${escapeHtml(monthLabel)}</h3>
+              <p class="text-[11px] text-slate-500">Tổng hợp tự động toàn bộ công việc được giao, tiến độ, tình trạng đúng hạn và xếp loại phê duyệt của Lãnh đạo.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <input id="tasksHistoryMonth" type="month" value="${escapeHtml(curYm)}" onchange="onTasksMonthlyFilterChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-300 text-xs font-bold bg-white" />
+              <select id="tasksHistoryStaff" onchange="onTasksMonthlyFilterChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-300 text-xs font-semibold bg-white max-w-[220px]">${staffOpts.join("")}</select>
+              <button type="button" onclick="printMonthlyWorkReport()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In / PDF / Word / Excel Báo cáo Tháng</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-emerald-800 uppercase">📋 Tổng việc tháng ${escapeHtml(monthLabel)}</div>
+              <div class="text-xl font-extrabold text-emerald-950">${totalJobs}</div>
+              <div class="text-[10.5px] text-slate-500">${allEval.rows.length} cán bộ tham gia</div>
+            </div>
+            <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-sky-800 uppercase">✅ Đã duyệt hoàn thành</div>
+              <div class="text-xl font-extrabold text-sky-950">${totalDone} / ${totalJobs}</div>
+              <div class="text-[10.5px] text-slate-500">Tỷ lệ: ${totalJobs > 0 ? Math.round((totalDone / totalJobs) * 100) : 0}%</div>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-amber-800 uppercase">⏱️ Đúng hạn / Muộn</div>
+              <div class="text-xl font-extrabold text-emerald-800">${totalOnTime} <span class="text-sm text-rose-600">/ ${totalLate}</span></div>
+              <div class="text-[10.5px] text-slate-500">Hoàn thành đúng hạn</div>
+            </div>
+            <div class="rounded-xl bg-purple-50 border border-purple-200 p-2.5">
+              <div class="text-[10.5px] font-bold text-purple-800 uppercase">📈 Tiến độ trung bình</div>
+              <div class="text-xl font-extrabold text-purple-950">${avgAllProg}%</div>
+              <div class="text-[10.5px] text-slate-500">Toàn bộ việc trong tháng</div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-xs">
+              <thead class="bg-emerald-900 text-white text-[11px]">
+                <tr>
+                  <th class="px-2.5 py-2 text-center w-10">STT</th>
+                  <th class="px-2.5 py-2 text-left">Họ tên cán bộ &amp; Chức vụ</th>
+                  <th class="px-2 py-2 text-center">Tổng việc</th>
+                  <th class="px-2 py-2 text-center">Đã hoàn thành</th>
+                  <th class="px-2 py-2 text-center">Đang làm / Chờ duyệt</th>
+                  <th class="px-2 py-2 text-center">Tỷ lệ HT</th>
+                  <th class="px-2 py-2 text-center">Tiến độ TB</th>
+                  <th class="px-2 py-2 text-center">Xếp loại đề xuất</th>
+                  <th class="px-2 py-2 text-center">Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody>${tableRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold text-emerald-950">📜 Lịch sử công việc chi tiết tháng ${escapeHtml(monthLabel)} (${detailTasks.length} công việc)</h4>
+            ${selStaff ? `<button type="button" onclick="selectMonthlyStaffHistory('')" class="text-[11px] font-bold text-sky-700 hover:underline cursor-pointer">Xem toàn bộ PGD</button>` : ""}
+          </div>
+          <div class="space-y-2">${detailHtml}</div>
+        </div>`;
+    }
+
+    function printMonthlyWorkReport() {
+      const curYm = tasksState.historyMonth || getTodayIsoLocal().slice(0, 7);
+      const [yy, mm] = curYm.split("-");
+      const monthLabel = `${mm}/${yy}`;
+      const selStaff = tasksState.historyStaff || "";
+      const { rows } = computeMonthlyEvaluationData(curYm, selStaff);
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const todayVn = new Date().toLocaleDateString("vi-VN");
+
+      const sumRowsHtml = rows.map((r, i) => `
+        <tr>
+          <td style="text-align:center">${i + 1}</td>
+          <td><strong>${escapeHtml(r.fullname)}</strong><br><span style="font-size:9.5pt;color:#475569">${escapeHtml((TASK_POS_LABELS[r.position] || "Cán bộ").replace(/^[^\s]+\s/, ""))}</span></td>
+          <td style="text-align:center">${r.total}</td>
+          <td style="text-align:center">${r.done}</td>
+          <td style="text-align:center">${r.doneOnTime}</td>
+          <td style="text-align:center">${r.doneLate}</td>
+          <td style="text-align:center">${r.inProgress + r.waitingApprove}</td>
+          <td style="text-align:center"><strong>${r.doneRate}%</strong></td>
+          <td style="text-align:center">${r.avgProgress}%</td>
+          <td style="text-align:center"><strong>${escapeHtml(r.grade.replace(/^[^\s]+\s/, ""))}</strong></td>
+        </tr>`).join("") || `<tr><td colspan="10" style="text-align:center">Chưa có công việc trong tháng ${escapeHtml(monthLabel)}</td></tr>`;
+
+      const detailItems = rows.flatMap(r => r.tasks.map(t => ({ staffName: r.fullname, task: t })));
+      const detailRowsHtml = detailItems.map(({ staffName, task: t }, idx) => {
+        const st = (TASK_STATUS_META[t.status]?.label || t.status).replace(/^[^\s]+\s/, "");
+        const rateTxt = t.approvalRating ? (TASK_RATING_META[t.approvalRating]?.short || "Tốt") : "—";
+        const timeState = t.status === "hoan_thanh" ? (isTaskDoneOnTime(t) ? "Đúng hạn" : "Muộn hạn") : (isTaskOverdue(t) ? "Quá hạn" : "Trong hạn");
+        return `
+        <tr>
+          <td style="text-align:center">${idx + 1}</td>
+          <td>${escapeHtml(staffName)}</td>
+          <td><strong>${escapeHtml(t.title)}</strong>${t.completionReport ? `<br><span style="font-size:9.5pt"><em>KQ: ${escapeHtml(t.completionReport)}</em></span>` : ""}</td>
+          <td style="text-align:center">${fmtIsoToVn(t.startDate || t.createdAt)} → ${fmtIsoToVn(t.dueDate)}</td>
+          <td style="text-align:center">${t.acceptedAt ? escapeHtml(t.acceptedAt) : "Chưa XN"}</td>
+          <td style="text-align:center">${Number(t.progress) || 0}%</td>
+          <td style="text-align:center">${escapeHtml(st)}<br><span style="font-size:9pt">(${timeState})</span></td>
+          <td style="text-align:center">${escapeHtml(rateTxt)}${t.approvalNote ? `<br><span style="font-size:9pt">${escapeHtml(t.approvalNote)}</span>` : ""}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" style="text-align:center">Chưa có chi tiết công việc</td></tr>`;
+
+      const html = `
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:11pt">
+          <div style="text-align:center"><strong>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI</strong><br><strong>${escapeHtml(unitLbl.toUpperCase())}</strong></div>
+          <div style="text-align:center"><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><br><strong>Độc lập - Tự do - Hạnh phúc</strong></div>
+        </div>
+        <div style="text-align:center;margin:10px 0 14px">
+          <div style="font-size:14pt;font-weight:700">BÁO CÁO TỔNG HỢP LỊCH SỬ LÀM VIỆC &amp; ĐÁNH GIÁ KẾT QUẢ THÁNG ${escapeHtml(monthLabel)}</div>
+          <div style="font-size:10.5pt;font-style:italic">Ngày lập: ${escapeHtml(todayVn)} · Tổng hợp theo lịch sử giao việc, xác nhận nhận việc, tiến độ và phê duyệt hoàn thành</div>
+        </div>
+        <h3 style="font-size:11.5pt;margin:8px 0 6px">I. TỔNG HỢP ĐÁNH GIÁ KẾT QUẢ THEO CÁN BỘ</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:10pt" border="1" cellpadding="5">
+          <thead>
+            <tr style="background:#e6f4ea">
+              <th>STT</th><th>Họ tên cán bộ</th><th>Tổng việc</th><th>Hoàn thành</th><th>Đúng hạn</th><th>Muộn hạn</th><th>Đang làm / Chờ duyệt</th><th>Tỷ lệ HT</th><th>Tiến độ TB</th><th>Xếp loại đề xuất</th>
+            </tr>
+          </thead>
+          <tbody>${sumRowsHtml}</tbody>
+        </table>
+        <h3 style="font-size:11.5pt;margin:14px 0 6px">II. CHI TIẾT LỊCH SỬ THỰC HIỆN CÔNG VIỆC TRONG THÁNG ${escapeHtml(monthLabel)}</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:9.5pt" border="1" cellpadding="5">
+          <thead>
+            <tr style="background:#e6f4ea">
+              <th>STT</th><th>Cán bộ thực hiện</th><th>Nội dung công việc &amp; Báo cáo kết quả</th><th>Thời gian giao</th><th>Xác nhận nhận việc</th><th>Tiến độ</th><th>Trạng thái</th><th>Lãnh đạo duyệt / Xếp loại</th>
+            </tr>
+          </thead>
+          <tbody>${detailRowsHtml}</tbody>
+        </table>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin-top:22px;font-size:11pt">
+          <div><strong>NGƯỜI LẬP BIỂU</strong><br><em style="font-size:9.5pt">(Ký, ghi rõ họ tên)</em></div>
+          <div><strong>TRƯỞNG BỘ PHẬN</strong><br><em style="font-size:9.5pt">(Ký, ghi rõ họ tên)</em></div>
+          <div><strong>GIÁM ĐỐC</strong><br><em style="font-size:9.5pt">(Ký, đóng dấu)</em></div>
+        </div>`;
+
+      openReportPrintOverlay(`Báo cáo Đánh giá kết quả làm việc Tháng ${monthLabel}`, html);
+    }
+
     function closeTaskActionModal() {
       const m = document.getElementById("taskActionModal");
       m.classList.add("hidden");
       m.classList.remove("flex");
     }
 
+    let lastOverlayReportTitle = "Báo cáo HTNV Online";
+    let lastOverlayReportInnerHtml = "";
+
     function openReportPrintOverlay(title, innerHtml) {
       const modal = document.getElementById("reportPrintOverlayModal");
       const titleEl = document.getElementById("reportPrintOverlayTitle");
       const bodyEl = document.getElementById("reportPrintOverlayContent");
       if (!modal || !bodyEl) return;
-      if (titleEl) titleEl.textContent = title || "Xem trước Biểu Báo cáo";
-      bodyEl.innerHTML = `<div class="bg-white max-w-[1100px] mx-auto rounded-xl shadow-lg p-4 sm:p-6 text-black" style="font-family:'Times New Roman',serif;font-size:11.5pt;line-height:1.4">${innerHtml}</div>`;
+      lastOverlayReportTitle = title || "Xem trước Biểu Báo cáo";
+      lastOverlayReportInnerHtml = innerHtml || "";
+      if (titleEl) titleEl.textContent = lastOverlayReportTitle;
+      bodyEl.innerHTML = `<div class="bg-white max-w-[1100px] mx-auto rounded-xl shadow-lg p-4 sm:p-6 text-black" style="font-family:'Times New Roman',serif;font-size:11.5pt;line-height:1.4">${lastOverlayReportInnerHtml}</div>`;
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       document.body.classList.add("printing-report-overlay");
@@ -5047,9 +6253,155 @@
       document.body.classList.remove("printing-report-overlay");
     }
 
+    function buildStandaloneReportPrintHtml(title, innerHtml, autoPrint) {
+      const safeTitle = escapeHtml(title || "Báo cáo HTNV Online");
+      const isWideTable = /10C kết nạp|01-02BG|Người uỷ quyền|Tổng hợp/i.test(innerHtml || "");
+      const pageSize = isWideTable ? "A4 landscape" : "A4 portrait";
+      return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${safeTitle}</title>
+<style>
+  @page { size: ${pageSize}; margin: 10mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; padding: 0; background: #f1f5f9; color: #000; font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.38; }
+  .print-toolbar { position: sticky; top: 0; z-index: 50; background: linear-gradient(90deg,#006e3a,#008749); color: #fff; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: system-ui, -apple-system, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+  .print-toolbar button { border: 0; border-radius: 10px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn-print-go { background: #fff; color: #065f46; }
+  .btn-print-close { background: #dc2626; color: #fff; }
+  .sheet { background: #fff; max-width: 1120px; margin: 14px auto; padding: 18px 22px; border-radius: 10px; box-shadow: 0 4px 18px rgba(15,23,42,0.12); }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  @media print {
+    body { background: #fff !important; }
+    .no-print { display: none !important; }
+    .sheet { max-width: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="print-toolbar no-print">
+    <div style="font-weight:800;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🖨️ ${safeTitle}</div>
+    <div style="display:flex;gap:8px;flex-shrink:0">
+      <button type="button" class="btn-print-go" onclick="window.print()">🖨️ In ngay / Lưu PDF</button>
+      <button type="button" class="btn-print-close" onclick="window.close()">✕ Đóng</button>
+    </div>
+  </div>
+  <div class="sheet">${innerHtml || ""}</div>
+  ${autoPrint ? `<script>window.addEventListener("load", function() { setTimeout(function() { try { window.focus(); window.print(); } catch (e) {} }, 350); });<\/script>` : ""}
+</body>
+</html>`;
+    }
+
     function triggerOverlayReportPrint() {
-      document.body.classList.add("printing-report-overlay");
-      window.print();
+      const innerHtml = lastOverlayReportInnerHtml || (document.getElementById("reportPrintOverlayContent")?.innerHTML || "");
+      const title = lastOverlayReportTitle || (document.getElementById("reportPrintOverlayTitle")?.textContent || "Báo cáo HTNV Online");
+      if (!innerHtml) {
+        showToast("⚠️ Chưa có nội dung báo cáo để in.");
+        return;
+      }
+
+      // Kiểm tra xem có đang nhúng trong iframe (như Google Sites - bị chặn window.print vì thiếu allow-modals)
+      let inIframe = false;
+      try { inIframe = (window.self !== window.top); } catch (e) { inIframe = true; }
+
+      if (!inIframe) {
+        document.body.classList.add("printing-report-overlay");
+        try {
+          window.print();
+          return;
+        } catch (e) {}
+      }
+
+      // Mở tab mới thoát hoàn toàn khỏi sandbox Google Sites để in / lưu PDF chuẩn A4
+      const fullHtml = buildStandaloneReportPrintHtml(title, innerHtml, true);
+      let opened = false;
+      try {
+        const w = window.open("", "_blank");
+        if (w && w.document) {
+          w.document.open();
+          w.document.write(fullHtml);
+          w.document.close();
+          try { w.focus(); } catch (eF) {}
+          opened = true;
+        }
+      } catch (e1) {
+        opened = false;
+      }
+
+      if (!opened) {
+        try {
+          const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+          const blobUrl = URL.createObjectURL(blob);
+          const w2 = window.open(blobUrl, "_blank");
+          if (w2) {
+            opened = true;
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+          } else {
+            URL.revokeObjectURL(blobUrl);
+          }
+        } catch (e2) {}
+      }
+
+      if (opened) {
+        showToast("🖨️ Đã mở trang In báo cáo sang tab mới (nếu hộp thoại in chưa tự bật, bấm nút 'In ngay / Lưu PDF' hoặc Ctrl+P).");
+      } else {
+        // Nếu trình duyệt chặn cửa sổ bật lên (popup blocker) -> tự tải tệp HTML mở là in ngay
+        const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = (normVn(title).replace(/[^a-z0-9]+/g, "_") || "bao_cao_htnv") + ".html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+        showToast("⚠️ Trình duyệt đang chặn mở tab mới — đã tự tải tệp báo cáo (.html), anh bấm mở tệp vừa tải để In / Lưu PDF (hoặc dùng nút 📄 Word)!");
+      }
+    }
+
+    function exportOverlayReportWord() {
+      const innerHtml = lastOverlayReportInnerHtml || (document.getElementById("reportPrintOverlayContent")?.innerHTML || "");
+      const title = lastOverlayReportTitle || (document.getElementById("reportPrintOverlayTitle")?.textContent || "Báo cáo HTNV Online");
+      if (!innerHtml) return;
+      const isWide = /10C kết nạp|01-02BG|Người uỷ quyền|Tổng hợp/i.test(innerHtml);
+      const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<style>
+  @page Section1 { size: ${isWide ? "29.7cm 21.0cm" : "21.0cm 29.7cm"}; margin: 1.2cm 1.2cm 1.2cm 1.2cm; mso-page-orientation: ${isWide ? "landscape" : "portrait"}; }
+  div.Section1 { page: Section1; font-family: 'Times New Roman', serif; font-size: 11pt; }
+  table { border-collapse: collapse; width: 100%; }
+</style></head>
+<body><div class="Section1">${innerHtml}</div></body></html>`;
+      const blob = new Blob(["\ufeff" + wordHtml], { type: "application/msword;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (normVn(title).replace(/[^a-z0-9]+/g, "_") || "bao_cao_htnv") + ".doc";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      showToast("📄 Đã tải file Word (.doc) — mở bằng Microsoft Word để chỉnh sửa hoặc in!");
+    }
+
+    function exportOverlayReportExcel() {
+      const innerHtml = lastOverlayReportInnerHtml || (document.getElementById("reportPrintOverlayContent")?.innerHTML || "");
+      const title = lastOverlayReportTitle || (document.getElementById("reportPrintOverlayTitle")?.textContent || "Báo cáo HTNV Online");
+      if (!innerHtml) return;
+      const excelHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:'Times New Roman',serif;font-size:11pt;}td,th{border:1px solid #333;padding:4px;}</style></head>
+<body>${innerHtml}</body></html>`;
+      const blob = new Blob(["\ufeff" + excelHtml], { type: "application/vnd.ms-excel;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (normVn(title).replace(/[^a-z0-9]+/g, "_") || "bao_cao_htnv") + ".xls";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      showToast("📊 Đã tải file Excel (.xls) thành công!");
     }
 
     function printTaskOrReport(id) {
@@ -5241,9 +6593,23 @@
       };
     }
 
+    function matchesReport4336Xa(itemXa, itemDiaBan, fXa) {
+      if (!fXa) return true;
+      const unitIsDbd = (activeUnitCode || "006310") === "006310";
+      if (unitIsDbd && typeof normalizeDbdCommuneClient === "function") {
+        const mappedItem = normalizeDbdCommuneClient(itemXa, itemDiaBan);
+        const mappedFilter = normalizeDbdCommuneClient(fXa, "");
+        if (mappedItem && mappedFilter) return mappedItem === mappedFilter;
+      }
+      const fClean = typeof stripAreaPrefixVn === "function" ? stripAreaPrefixVn(fXa) : normVn(fXa);
+      const hay = normVn(`${itemXa || ""} ${itemDiaBan || ""}`);
+      return !!(fClean && hay.includes(fClean));
+    }
+
     function getOldMergedGroupsToCloseList(fXa, qNorm) {
       const list = getActiveUnitMergerSubreport();
       if (!list || list.length === 0) return [];
+      const unitIsDbd = (activeUnitCode || "006310") === "006310";
       const newKeySet = new Set(list.map(m => normalizeGroupCodeKey(m.newCode)).filter(Boolean));
       const liveMap = new Map();
       (report4336State.allGroups || []).forEach(g => {
@@ -5258,21 +6624,37 @@
         const liveG = liveMap.get(oldKey) || null;
         if (!byOld.has(oldKey)) {
           const parts = String(m.diaBan || "").split(" - ").map(s => s.trim()).filter(Boolean);
-          const xaName = liveG ? liveG.xa : String(m.tenXa || (parts.length >= 2 ? parts[parts.length - 1] : (parts[0] || ""))).trim();
+          let xaName = liveG ? liveG.xa : String(m.tenXa || (parts.length >= 2 ? parts[parts.length - 1] : (parts[0] || ""))).trim();
           const dgdName = liveG ? liveG.dgd : String(m.tenThon || (parts.length >= 2 ? parts[0] : xaName)).trim();
+          const villageName = (liveG && liveG.village)
+            ? liveG.village
+            : String(m.tenThon || (parts.length >= 2 ? parts[0] : "")).trim();
+          if (unitIsDbd && typeof normalizeDbdCommuneClient === "function") {
+            const normXa = normalizeDbdCommuneClient(xaName, m.diaBan || dgdName);
+            if (normXa) xaName = normXa;
+          }
+          const activeCnt = liveG ? (Number(liveG.activeAccountMemberCount) || 0) : 0;
+          const loanMemCnt = liveG ? (Number(liveG.activeLoanMemberCount) || 0) : 0;
+          const casaOnlyCnt = liveG ? (Number(liveG.activeCasaOnlyCount) || 0) : 0;
+          const activeMemList = (liveG && Array.isArray(liveG.activeAccountMembersList)) ? liveG.activeAccountMembersList : [];
+          const liveBal = liveG ? (Number(liveG.totalBal) || 0) : 0;
           byOld.set(oldKey, {
             oldCode: String(m.oldCode || "").trim(),
             oldLeader: String(m.oldLeader || "").trim(),
             diaBan: String(m.diaBan || "").trim(),
             xa: xaName,
             dgd: dgdName,
+            village: villageName,
             hdt: String(m.hdt || "").trim(),
             targets: [],
             soSn: 0,
             notes: [],
-            liveMemberCount: liveG ? (Number(liveG.memberCount) || 0) : 0,
-            liveTotalBal: liveG ? (Number(liveG.totalBal) || 0) : 0,
-            stillInLoans: !!(liveG && (liveG.memberCount > 0 || liveG.totalBal > 0))
+            liveMemberCount: activeCnt,
+            liveLoanMemberCount: loanMemCnt,
+            liveCasaOnlyCount: casaOnlyCnt,
+            liveActiveMembersList: activeMemList,
+            liveTotalBal: liveBal,
+            stillInLoans: activeCnt > 0 || liveBal > 0
           });
         }
         const entry = byOld.get(oldKey);
@@ -5281,10 +6663,10 @@
         if (m.note) entry.notes.push(m.note);
       });
       return Array.from(byOld.values()).filter(item => {
-        if (fXa && !normVn(`${item.xa} ${item.diaBan}`).includes(normVn(fXa))) return false;
-        if (qNorm && !normVn(`${item.oldCode} ${item.oldLeader} ${item.xa} ${item.dgd} ${item.diaBan} ${item.targets.join(" ")} ${item.notes.join(" ")}`).includes(qNorm)) return false;
+        if (fXa && !matchesReport4336Xa(item.xa, item.diaBan, fXa)) return false;
+        if (qNorm && !normVn(`${item.oldCode} ${item.oldLeader} ${item.xa} ${item.dgd} ${item.village || ""} ${item.diaBan} ${item.targets.join(" ")} ${item.notes.join(" ")}`).includes(qNorm)) return false;
         return true;
-      }).sort((a, b) => (b.stillInLoans ? 1 : 0) - (a.stillInLoans ? 1 : 0) || a.xa.localeCompare(b.xa, "vi") || a.oldLeader.localeCompare(b.oldLeader, "vi"));
+      }).sort((a, b) => (b.stillInLoans ? 1 : 0) - (a.stillInLoans ? 1 : 0) || (b.liveMemberCount - a.liveMemberCount) || a.xa.localeCompare(b.xa, "vi") || a.oldLeader.localeCompare(b.oldLeader, "vi"));
     }
 
     function getRequiredDocKeysForRecord(rec) {
@@ -5337,34 +6719,154 @@
     function buildReport4336GroupsFromLoans() {
       const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
       const map = new Map();
+      const unitIsDbdLoans = (activeUnitCode || "006310") === "006310";
+      const subMergers = getActiveUnitMergerSubreport();
+
+      // Ánh xạ tên bản chuẩn từ báo cáo phụ Sáp nhập (nếu có)
+      const mergerVillageByCode = new Map();
+      if (Array.isArray(subMergers)) {
+        subMergers.forEach(m => {
+          const parts = String(m.diaBan || "").split(" - ").map(s => s.trim()).filter(Boolean);
+          const v = String(m.tenThon || (parts.length >= 2 ? parts[0] : "")).trim();
+          if (!v) return;
+          const nk = normalizeGroupCodeKey(m.newCode);
+          const ok = normalizeGroupCodeKey(m.oldCode);
+          if (nk && !mergerVillageByCode.has(nk)) mergerVillageByCode.set(nk, v);
+          if (ok && !mergerVillageByCode.has(ok)) mergerVillageByCode.set(ok, v);
+        });
+      }
+
+      // Khớp tên Điểm GD sẵn có để tránh tách thành 2 Điểm GD trùng tên
+      const existingDgds = new Set();
+      const activeLoanGroupsByMakh = new Map();
+      const latestGroupByMakh = new Map();
+      const parseLoanDateTs = (str) => {
+        const s = String(str || "").trim();
+        const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
+        const m2 = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m2) return new Date(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3])).getTime();
+        return 0;
+      };
+
+      // Pass 1: Xác định khách hàng nào đang có món vay hiệu lực ở tổ khác & tổ gần nhất của từng khách hàng
+      for (let i = 0; i < loans.length; i++) {
+        const r = loans[i];
+        const dRaw = String(r[5] || "").trim();
+        if (dRaw && normVn(dRaw) !== "chua ro xa" && normVn(dRaw) !== "chua ro diem gd") existingDgds.add(dRaw);
+        const gCode = String(r[6] || r[7] || "").trim();
+        const makh = String(r[0] || "").trim();
+        if (!gCode || !makh) continue;
+        const gKey = normalizeGroupCodeKey(gCode);
+        const bal = Number(r[12]) || 0;
+        const laiTon = Number(r[16]) || 0;
+        const hasActiveLoan = bal > 0 || laiTon > 0;
+        if (hasActiveLoan) {
+          if (!activeLoanGroupsByMakh.has(makh)) activeLoanGroupsByMakh.set(makh, new Set());
+          activeLoanGroupsByMakh.get(makh).add(gKey);
+        }
+        const ts = Math.max(parseLoanDateTs(r[34]), parseLoanDateTs(r[18]));
+        const prevLatest = latestGroupByMakh.get(makh);
+        if (!prevLatest || (hasActiveLoan && !prevLatest.hasActiveLoan) || (hasActiveLoan === prevLatest.hasActiveLoan && ts >= prevLatest.ts)) {
+          latestGroupByMakh.set(makh, { gKey, ts, hasActiveLoan });
+        }
+      }
+
+      const matchExistingDgdName = (targetDgd) => {
+        const tn = normVn(targetDgd);
+        if (!tn) return targetDgd;
+        for (const d of existingDgds) {
+          if (normVn(d) === tn || normVn(d).includes(tn)) return d;
+        }
+        return targetDgd;
+      };
+
+      // Pass 2: Gom tổ, tên bản (theo số đông địa chỉ), và đếm chính xác thành viên còn tài khoản hiệu lực (Vay / CASA)
       for (let i = 0; i < loans.length; i++) {
         const r = loans[i];
         const gCode = String(r[6] || r[7] || "").trim();
         if (!gCode) continue;
+        const gKey = normalizeGroupCodeKey(gCode);
         const leader = String(r[7] || r[6] || "").trim();
-        const xa = String(r[4] || "Chưa rõ Xã").trim();
-        const dgd = String(r[5] || xa || "Chưa rõ Điểm GD").trim();
+        const diaChi = String(r[20] || "").trim();
+        let xa = String(r[4] || "").trim();
+        let dgd = String(r[5] || "").trim();
+        if (unitIsDbdLoans) {
+          const fallbackLoc = typeof inferDbdLocationFromText === "function"
+            ? inferDbdLocationFromText(dgd, diaChi, xa, gCode)
+            : null;
+          const normXaLoan = typeof normalizeDbdCommuneClient === "function"
+            ? normalizeDbdCommuneClient(xa, dgd, diaChi)
+            : "";
+          if (normXaLoan) xa = normXaLoan;
+          else if (fallbackLoc && fallbackLoc.xa) xa = fallbackLoc.xa;
+          if ((!dgd || normVn(dgd) === "chua ro xa" || normVn(dgd) === "chua ro diem gd") && fallbackLoc && fallbackLoc.dgd) {
+            dgd = matchExistingDgdName(fallbackLoc.dgd);
+          }
+        }
+        if (!xa) xa = "Chưa rõ Xã";
+        if (!dgd) dgd = xa !== "Chưa rõ Xã" ? xa : "Chưa rõ Điểm GD";
         const hdt = String(r[8] || "").trim();
         const makh = String(r[0] || "").trim();
+        const custName = String(r[1] || "").trim();
         const bal = Number(r[12]) || 0;
+        const laiTon = Number(r[16]) || 0;
+        const duCo = Number(r[25]) || 0;
+        const soTkCasa = String(r[26] || "").trim();
+        const casaCnt = Number(r[36]) || 0;
+        const hasActiveLoan = bal > 0 || laiTon > 0;
+        const hasActiveCasa = casaCnt > 0 || duCo > 0 || soTkCasa.length > 0;
+
         if (!map.has(gCode)) {
           map.set(gCode, {
             code: gCode,
+            codeKey: gKey,
             leader,
             xa,
             dgd,
             hdt,
-            members: new Set(),
+            villageCounts: new Map(),
+            activeLoanMembers: new Map(),
+            casaCandidates: new Map(),
+            allMembers: new Set(),
             totalBal: 0
           });
         }
         const g = map.get(gCode);
-        if (makh) g.members.add(makh);
-        g.totalBal += bal;
+        if ((g.xa === "Chưa rõ Xã" || !g.xa) && xa && xa !== "Chưa rõ Xã") g.xa = xa;
+        if ((g.dgd === "Chưa rõ Điểm GD" || g.dgd === "Chưa rõ Xã" || !g.dgd) && dgd && dgd !== "Chưa rõ Điểm GD" && dgd !== "Chưa rõ Xã") g.dgd = dgd;
+        if (!g.hdt && hdt) g.hdt = hdt;
+
+        const vName = typeof extractVillageNameFromAddress === "function" ? extractVillageNameFromAddress(diaChi) : "";
+        if (vName) {
+          const vNorm = normVn(vName);
+          const prevV = g.villageCounts.get(vNorm);
+          if (prevV) prevV.count += (hasActiveLoan ? 2 : 1);
+          else g.villageCounts.set(vNorm, { label: vName, count: hasActiveLoan ? 2 : 1 });
+        }
+
+        if (makh) {
+          g.allMembers.add(makh);
+          if (hasActiveLoan) {
+            const cur = g.activeLoanMembers.get(makh);
+            if (cur) {
+              cur.loanCnt += 1;
+              cur.bal += bal;
+              if (casaCnt > cur.casaCnt) cur.casaCnt = casaCnt;
+              if (duCo > cur.duCo) cur.duCo = duCo;
+            } else {
+              g.activeLoanMembers.set(makh, { makh, name: custName || makh, loanCnt: 1, bal, casaCnt, duCo });
+            }
+          } else if (hasActiveCasa) {
+            if (!g.casaCandidates.has(makh)) {
+              g.casaCandidates.set(makh, { makh, name: custName || makh, loanCnt: 0, bal: 0, casaCnt: Math.max(1, casaCnt), duCo });
+            }
+          }
+        }
+        if (hasActiveLoan) g.totalBal += bal;
       }
 
       // Đảm bảo 100% Tổ mới trong Báo cáo DS Sáp nhập VB 4336 từ HTNV Desktop đều có mặt để nhặt vào Mục I
-      const subMergers = getActiveUnitMergerSubreport();
       if (Array.isArray(subMergers) && subMergers.length > 0) {
         const existingCodeKeys = new Set();
         map.forEach(g => {
@@ -5380,32 +6882,84 @@
           const parts = String(m.diaBan || "").split(" - ").map(s => s.trim()).filter(Boolean);
           let xaName = String(m.tenXa || (parts.length >= 2 ? parts[parts.length - 1] : (parts[0] || "Chưa rõ Xã"))).trim();
           let dgdName = String(m.tenThon || (parts.length >= 2 ? parts[0] : xaName)).trim();
+          const villageM = String(m.tenThon || (parts.length >= 2 ? parts[0] : "")).trim();
           if (unitIsDbd && typeof normalizeDbdCommuneClient === "function") {
             const normXa = normalizeDbdCommuneClient(xaName, m.diaBan || dgdName);
             if (normXa) xaName = normXa;
           }
+          const vc = new Map();
+          if (villageM) vc.set(normVn(villageM), { label: villageM, count: 1 });
           map.set(newCode, {
             code: newCode,
+            codeKey: newKey,
             leader: String(m.newLeader || newCode).trim(),
             xa: xaName || "Chưa rõ Xã",
             dgd: dgdName || xaName || "Chưa rõ Điểm GD",
             hdt: String(m.hdt || "").trim(),
-            members: new Set(),
+            villageCounts: vc,
+            activeLoanMembers: new Map(),
+            casaCandidates: new Map(),
+            allMembers: new Set(),
             syntheticMemberCount: Number(m.tongMoi) || 0,
             totalBal: 0
           });
         });
       }
 
-      const allSorted = Array.from(map.values()).map(g => ({
-        code: g.code,
-        leader: g.leader,
-        xa: g.xa,
-        dgd: g.dgd,
-        hdt: g.hdt,
-        memberCount: g.members.size > 0 ? g.members.size : (g.syntheticMemberCount || 0),
-        totalBal: g.totalBal
-      })).sort((a, b) =>
+      const allSorted = Array.from(map.values()).map(g => {
+        const gKey = g.codeKey || normalizeGroupCodeKey(g.code);
+        let bestVillage = "";
+        let bestCount = 0;
+        if (g.villageCounts && g.villageCounts.size > 0) {
+          g.villageCounts.forEach(entry => {
+            if (entry.count > bestCount) {
+              bestCount = entry.count;
+              bestVillage = entry.label;
+            }
+          });
+        }
+        if (!bestVillage && unitIsDbdLoans && DBD_GROUP_LOCATION_FALLBACK[gKey] && DBD_GROUP_LOCATION_FALLBACK[gKey].village) {
+          bestVillage = DBD_GROUP_LOCATION_FALLBACK[gKey].village;
+        }
+        if (!bestVillage && mergerVillageByCode.has(gKey)) {
+          bestVillage = mergerVillageByCode.get(gKey);
+        }
+
+        const activeCasaOnlyList = [];
+        if (g.casaCandidates && g.casaCandidates.size > 0) {
+          g.casaCandidates.forEach((info, makh) => {
+            if (g.activeLoanMembers.has(makh)) return;
+            // Nếu khách hàng đã chuyển sang tổ khác và đang có món vay hiệu lực ở tổ mới -> không tính kẹt CASA ở tổ cũ
+            const activeOther = activeLoanGroupsByMakh.get(makh);
+            if (activeOther && activeOther.size > 0) return;
+            const latestInfo = latestGroupByMakh.get(makh);
+            if (latestInfo && latestInfo.gKey && latestInfo.gKey !== gKey) return;
+            activeCasaOnlyList.push(info);
+          });
+        }
+
+        const activeLoanList = Array.from(g.activeLoanMembers.values());
+        const activeAccountMembersList = [...activeLoanList, ...activeCasaOnlyList]
+          .sort((a, b) => (b.loanCnt - a.loanCnt) || (b.bal - a.bal) || a.name.localeCompare(b.name, "vi"));
+        const activeLoanMemberCount = activeLoanList.length;
+        const activeCasaOnlyCount = activeCasaOnlyList.length;
+        const activeAccountMemberCount = activeAccountMembersList.length;
+
+        return {
+          code: g.code,
+          leader: g.leader,
+          xa: g.xa,
+          dgd: g.dgd,
+          village: bestVillage,
+          hdt: g.hdt,
+          memberCount: activeLoanMemberCount > 0 ? activeLoanMemberCount : (activeAccountMemberCount > 0 ? activeAccountMemberCount : (g.syntheticMemberCount || 0)),
+          activeLoanMemberCount,
+          activeCasaOnlyCount,
+          activeAccountMemberCount,
+          activeAccountMembersList,
+          totalBal: g.totalBal
+        };
+      }).sort((a, b) =>
         a.xa.localeCompare(b.xa, "vi") ||
         a.dgd.localeCompare(b.dgd, "vi") ||
         a.leader.localeCompare(b.leader, "vi")
@@ -5561,7 +7115,10 @@
     }
 
     function populateReport4336Filters() {
-      const groups = report4336State.groups || [];
+      const useFullPgd = report4336State.viewMode === "summary" || report4336State.viewMode === "mergers";
+      const groups = (useFullPgd && Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
+        ? report4336State.allGroups
+        : (report4336State.groups || []);
       const xaSel = document.getElementById("r4336FilterXa");
       const dgdSel = document.getElementById("r4336FilterDgd");
       if (!xaSel || !dgdSel) return;
@@ -5591,7 +7148,31 @@
       renderReport4336();
     }
 
+    function resetReport4336Filters(silent) {
+      const xaSel = document.getElementById("r4336FilterXa");
+      const dgdSel = document.getElementById("r4336FilterDgd");
+      const modeSel = document.getElementById("r4336FilterMode");
+      const searchInp = document.getElementById("r4336Search");
+      const hadAny = !!(
+        (xaSel && xaSel.value) ||
+        (dgdSel && dgdSel.value) ||
+        (modeSel && modeSel.value && modeSel.value !== "all") ||
+        (searchInp && searchInp.value.trim())
+      );
+      if (xaSel) xaSel.value = "";
+      if (dgdSel) dgdSel.value = "";
+      if (modeSel) modeSel.value = "all";
+      if (searchInp) searchInp.value = "";
+      populateReport4336Filters();
+      renderReport4336();
+      if (!silent && hadAny) {
+        showToast("🌐 Đã bỏ bộ lọc — hiển thị đầy đủ tất cả các Xã trong PGD!");
+      }
+      return hadAny;
+    }
+
     function switchReport4336View(view) {
+      const prevView = report4336State.viewMode;
       report4336State.viewMode = view;
       document.querySelectorAll(".r4336-view-btn").forEach(btn => {
         const active = btn.dataset.r4336View === view;
@@ -5602,6 +7183,15 @@
         btn.classList.toggle("text-slate-700", !active);
         btn.classList.toggle("font-bold", !active);
       });
+      // Khi chuyển sang Biểu tổng hợp 4336 hoặc BC phụ: tự động bỏ từ khóa tìm kiếm / lọc cũ để luôn nhặt đủ tất cả các Xã (Mường Luân, Na Son, Phình Giàng, Pu Nhi, Tìa Dình, Xa Dung)
+      if ((view === "summary" || view === "mergers") && prevView !== view) {
+        const hadFilters = resetReport4336Filters(true);
+        if (hadFilters) {
+          showToast("📊 Đã tự động bỏ bộ lọc tìm kiếm trước đó để tổng hợp đầy đủ tất cả các Xã trong PGD!");
+        }
+        return;
+      }
+      populateReport4336Filters();
       renderReport4336();
     }
 
@@ -5929,11 +7519,11 @@
       const q = normVn((document.getElementById("mpSearchGroup")?.value || "").trim());
       const list = (report4336State.groups || []).filter(g => {
         if (fXa && g.xa !== fXa) return false;
-        if (q && !normVn(`${g.code} ${g.leader} ${g.xa} ${g.dgd}`).includes(q)) return false;
+        if (q && !normVn(`${g.code} ${g.leader} ${g.village || ""} ${g.xa} ${g.dgd}`).includes(q)) return false;
         return true;
       });
       const opts = list.map(g =>
-        `<option value="${escapeHtml(g.code)}">${escapeHtml(g.code)} · ${escapeHtml(g.leader)} (${escapeHtml(g.dgd)} · ${g.memberCount} TV)</option>`
+        `<option value="${escapeHtml(g.code)}">${escapeHtml(g.code)} · ${escapeHtml(g.leader)}${g.village ? " — " + escapeHtml(g.village) : ""} (${escapeHtml(g.dgd)} · ${g.memberCount} TV)</option>`
       ).join("");
       const oldSel = document.getElementById("mpOldGroup");
       const newSel = document.getElementById("mpNewGroup");
@@ -6241,8 +7831,10 @@
       saveReport4336NoteModal(null);
     }
 
-    function getFilteredReport4336Groups() {
-      const groups = report4336State.groups || [];
+    function getFilteredReport4336Groups(useAllPgd) {
+      const groups = (useAllPgd && Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
+        ? report4336State.allGroups
+        : (report4336State.groups || []);
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
       const fDgd = document.getElementById("r4336FilterDgd")?.value || "";
       const fMode = document.getElementById("r4336FilterMode")?.value || "all";
@@ -6268,7 +7860,7 @@
           const mergedFromTxt = Array.isArray(rec.mergedFromList)
             ? rec.mergedFromList.map(m => `${m.oldCode || ""} ${m.oldLeader || ""}`).join(" ")
             : "";
-          const hay = normVn(`${g.code} ${g.leader} ${g.xa} ${g.dgd} ${g.hdt} ${rec.note} ${rec.extraNote || ""} ${rec.extraNoteBy || ""} ${rec.mergeToCode || ""} ${rec.mergeToLeader || ""} ${mergedFromTxt}`);
+          const hay = normVn(`${g.code} ${g.leader} ${g.village || ""} ${g.xa} ${g.dgd} ${g.hdt} ${rec.note} ${rec.extraNote || ""} ${rec.extraNoteBy || ""} ${rec.mergeToCode || ""} ${rec.mergeToLeader || ""} ${mergedFromTxt}`);
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -6284,6 +7876,22 @@
       renderReport4336();
     }
 
+    function formatOldGroupActiveBreakdown(o) {
+      const parts = [];
+      if (o.liveLoanMemberCount > 0) parts.push(`${o.liveLoanMemberCount} TV vay · Dư nợ ${fmtMoney(o.liveTotalBal)}`);
+      if (o.liveCasaOnlyCount > 0) parts.push(`${o.liveCasaOnlyCount} TV còn TK CASA`);
+      if (parts.length === 0 && o.liveTotalBal > 0) parts.push(`Dư nợ ${fmtMoney(o.liveTotalBal)}`);
+      const detailTxt = parts.length > 0 ? ` (${parts.join(" · ")})` : "";
+      const list = Array.isArray(o.liveActiveMembersList) ? o.liveActiveMembersList : [];
+      const preview = list.slice(0, 6).map(m => {
+        const tag = m.loanCnt > 0
+          ? (m.casaCnt > 0 ? `${m.loanCnt} MV+CASA` : `${m.loanCnt} MV`)
+          : `CASA`;
+        return `${m.name} (${tag})`;
+      }).join(", ") + (list.length > 6 ? `, +${list.length - 6} TV khác` : "");
+      return { detailTxt, preview };
+    }
+
     function renderOldMergedCloseWarningPanel(fXa, qNorm) {
       const oldList = getOldMergedGroupsToCloseList(fXa, qNorm);
       const stillOpenCnt = oldList.filter(x => x.stillInLoans).length;
@@ -6295,35 +7903,42 @@
           <div class="px-3.5 py-2.5 bg-amber-600 text-white flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 class="text-xs sm:text-sm font-extrabold">⚠️ LƯU Ý ĐÓNG CÁC MÃ TỔ CŨ ĐÃ SÁP NHẬP (${oldList.length} mã tổ cũ)</h4>
-              <div class="text-[10.5px] text-amber-100">Các mã tổ cũ dưới đây đã sáp nhập sang Tổ mới ở Mục I — ${stillOpenCnt > 0 ? `<strong class="underline">${stillOpenCnt} mã tổ cũ VẪN CÒN DƯ NỢ/TV</strong> cần xử lý tất toán &amp; đóng mã tổ ngay!` : `đã chuyển hết dư nợ, đề nghị rà soát đóng mã tổ trên Intellect.`}</div>
+              <div class="text-[10.5px] text-amber-100">Chỉ đếm thành viên còn <strong>tài khoản hiệu lực</strong> (món vay còn dư nợ/lãi tồn hoặc TK CASA đang hoạt động) — ${stillOpenCnt > 0 ? `<strong class="underline">${stillOpenCnt} mã tổ cũ CÒN TV có TK hiệu lực</strong> cần xử lý &amp; đóng mã tổ!` : `đã hết TV có TK hiệu lực, đề nghị rà soát đóng mã tổ trên Intellect.`}</div>
             </div>
-            <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">${stillOpenCnt} còn dư nợ · ${oldList.length - stillOpenCnt} đã hết TV</span>
+            <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">${stillOpenCnt} còn TV hiệu lực · ${oldList.length - stillOpenCnt} đã hết TV</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-[11px] border-collapse">
               <thead>
                 <tr class="bg-amber-50 text-amber-950 font-extrabold">
                   <th class="px-2 py-1.5 border border-amber-200 text-center w-8">STT</th>
-                  <th class="px-2 py-1.5 border border-amber-200 text-left">Xã / Địa bàn</th>
-                  <th class="px-2 py-1.5 border border-amber-200 text-left">Mã Tổ cũ đã sáp nhập</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Xã / Điểm GD</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Mã Tổ cũ, Tổ trưởng &amp; Bản</th>
                   <th class="px-2 py-1.5 border border-amber-200 text-left">Đã sáp nhập sang Tổ mới (Mục I)</th>
-                  <th class="px-2 py-1.5 border border-amber-200 text-left">Tình trạng &amp; Lưu ý đóng tổ</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Tình trạng TV còn TK hiệu lực &amp; Lưu ý đóng tổ</th>
                 </tr>
               </thead>
               <tbody>
-                ${oldList.map((o, i) => `
+                ${oldList.map((o, i) => {
+                  const bd = formatOldGroupActiveBreakdown(o);
+                  return `
                   <tr class="${o.stillInLoans ? 'bg-rose-50/70' : 'hover:bg-amber-50/40'}">
                     <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
                     <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(o.xa || o.diaBan)}</div><div class="text-[10px] text-slate-500">${escapeHtml(o.dgd || "")}</div></td>
-                    <td class="px-2 py-1.5 border border-slate-200 font-extrabold text-amber-950">${escapeHtml(o.oldLeader)} <span class="font-mono text-rose-700">(${escapeHtml(o.oldCode)})</span></td>
+                    <td class="px-2 py-1.5 border border-slate-200">
+                      <div class="font-extrabold text-amber-950">${escapeHtml(o.oldLeader)} <span class="font-mono text-rose-700">(${escapeHtml(o.oldCode)})</span></div>
+                      ${o.village ? `<div class="text-[10px] text-slate-600 font-semibold">🏡 ${escapeHtml(o.village)}</div>` : ""}
+                    </td>
                     <td class="px-2 py-1.5 border border-slate-200 text-sky-900 font-bold">➜ ${escapeHtml(o.targets.join("; "))} <span class="text-[10px] font-normal text-slate-500">(${o.soSn} TV)</span></td>
                     <td class="px-2 py-1.5 border border-slate-200">
                       ${o.stillInLoans
-                        ? `<span class="inline-block px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">🔴 CÒN ${o.liveMemberCount} TV · Dư nợ ${fmtMoney(o.liveTotalBal)} — LƯU Ý ĐÓNG TỔ NGAY</span>`
-                        : `<span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">⚠️ Đã chuyển hết TV — Kiểm tra đóng mã tổ cũ trên hệ thống</span>`}
+                        ? `<span class="inline-block px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">🔴 CÒN ${o.liveMemberCount} TV CÓ TK HIỆU LỰC${escapeHtml(bd.detailTxt)} — LƯU Ý ĐÓNG TỔ</span>`
+                        : `<span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-300 text-[10px] font-extrabold">✅ Đã hết TV có TK hiệu lực (0 vay · 0 CASA) — Kiểm tra đóng mã tổ cũ</span>`}
+                      ${o.stillInLoans && bd.preview ? `<div class="text-[10px] text-rose-900 font-semibold mt-0.5">👤 TV còn lại: ${escapeHtml(bd.preview)}</div>` : ""}
                       ${o.notes.length ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(o.notes.join("; "))}</div>` : ""}
                     </td>
-                  </tr>`).join("")}
+                  </tr>`;
+                }).join("")}
               </tbody>
             </table>
           </div>
@@ -6331,7 +7946,10 @@
     }
 
     function renderReport4336() {
-      const allGroups = report4336State.groups || [];
+      const isSummaryOrMergers = report4336State.viewMode === "summary" || report4336State.viewMode === "mergers";
+      const allGroups = (isSummaryOrMergers && Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
+        ? report4336State.allGroups
+        : (report4336State.groups || []);
       let activeTotalCnt = 0, mergedCnt = 0, consolidatedCnt = 0, fullDocsCnt = 0, missingDocsCnt = 0;
       allGroups.forEach(g => {
         const rec = getReport4336Record(g.code, g);
@@ -6358,14 +7976,14 @@
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
       const rawSearch = (document.getElementById("r4336Search")?.value || "").trim();
       const qNorm = normVn(rawSearch);
-      const filtered = getFilteredReport4336Groups();
+      const filtered = getFilteredReport4336Groups(isSummaryOrMergers);
       const clearBtn = document.getElementById("r4336SearchClear");
       if (clearBtn) clearBtn.classList.toggle("hidden", !rawSearch);
       const resBadge = document.getElementById("r4336SearchResultBadge");
       if (resBadge) {
         if (report4336State.viewMode === "mergers") {
           const mCnt = getActiveUnitMergerSubreport().filter(m => {
-            if (fXa && !normVn(m.diaBan).includes(normVn(fXa))) return false;
+            if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
             if (qNorm && !normVn(`${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode} ${m.note}`).includes(qNorm)) return false;
             return true;
           }).length;
@@ -6384,7 +8002,7 @@
       }
 
       if (report4336State.viewMode === "summary") {
-        renderReport4336SummaryView(box, filtered);
+        renderReport4336SummaryView(box, filtered, activeTotalCnt);
         return;
       }
 
@@ -6418,8 +8036,8 @@
         html += `
           <div class="rounded-2xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
             <div>
-              <strong>⚠️ Lưu ý đóng mã tổ cũ đã sáp nhập:</strong> Phát hiện <strong>${oldStillOpen.length} mã tổ cũ</strong> đã sáp nhập nhưng vẫn còn dư nợ/TV trên dữ liệu (đã tự động lọc khỏi danh sách thiếu hồ sơ):
-              <span class="font-mono font-bold text-rose-700">${oldStillOpen.map(o => `${o.oldLeader} (${o.oldCode})`).join(", ")}</span>
+              <strong>⚠️ Lưu ý đóng mã tổ cũ đã sáp nhập:</strong> Phát hiện <strong>${oldStillOpen.length} mã tổ cũ</strong> đã sáp nhập nhưng vẫn còn TV có tài khoản hiệu lực (vay/CASA) trên dữ liệu (đã tự động lọc khỏi danh sách thiếu hồ sơ):
+              <span class="font-mono font-bold text-rose-700">${oldStillOpen.map(o => `${o.oldLeader} (${o.oldCode}: ${o.liveMemberCount} TV)`).join(", ")}</span>
             </div>
             <button type="button" onclick="setReport4336FilterMode('old_merged_close')" class="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] cursor-pointer">🔍 Xem danh sách cần đóng</button>
           </div>`;
@@ -6502,6 +8120,7 @@
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="font-mono font-extrabold text-emerald-950">${escapeHtml(g.code)}</span>
                         <span class="font-extrabold text-slate-900">${escapeHtml(g.leader)}</span>
+                        ${g.village ? `<span class="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-teal-900 text-[10.5px] font-bold">🏡 ${escapeHtml(g.village)}</span>` : ""}
                         ${statusBadge}
                         ${st.isFull
                           ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold">✅ KT đã nhận đủ (${st.checked}/${st.total})</span>`
@@ -6551,13 +8170,9 @@
       box.innerHTML = html;
     }
 
-    function renderReport4336SummaryView(box, groups) {
-      const fXa = document.getElementById("r4336FilterXa")?.value || "";
-      const fMode = document.getElementById("r4336FilterMode")?.value || "all";
-      const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
-      const activeGroups = groups.filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
+    function buildReport4336PointRows(activeGroups) {
       const byPoint = new Map();
-      activeGroups.forEach(g => {
+      (activeGroups || []).forEach(g => {
         const key = `${g.xa}|||${g.dgd}`;
         if (!byPoint.has(key)) {
           byPoint.set(key, { xa: g.xa, dgd: g.dgd, total: 0, merged: 0, notMerged: 0, consolidated: 0, full: 0, missing: 0 });
@@ -6570,6 +8185,48 @@
         if (rec.status === "kien_toan" && !rec.isSeededNewMerger && !rec.isOldMergedToClose) row.consolidated++;
         if (st.isFull) row.full++; else row.missing++;
       });
+      return Array.from(byPoint.values()).sort((a, b) => a.xa.localeCompare(b.xa, "vi") || a.dgd.localeCompare(b.dgd, "vi"));
+    }
+
+    function renderReport4336SummaryView(box, groups, fullActiveTotal) {
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const fDgd = document.getElementById("r4336FilterDgd")?.value || "";
+      const fMode = document.getElementById("r4336FilterMode")?.value || "all";
+      const rawSearch = (document.getElementById("r4336Search")?.value || "").trim();
+      const qNorm = normVn(rawSearch);
+      const activeGroups = groups.filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
+      const pointRows = buildReport4336PointRows(activeGroups);
+      const uniqueXaCount = new Set(pointRows.map(p => p.xa)).size;
+      const totSummary = pointRows.reduce((acc, p) => {
+        acc.total += p.total;
+        acc.merged += p.merged;
+        acc.notMerged += p.notMerged;
+        acc.consolidated += p.consolidated;
+        acc.full += p.full;
+        acc.missing += p.missing;
+        return acc;
+      }, { total: 0, merged: 0, notMerged: 0, consolidated: 0, full: 0, missing: 0 });
+
+      const activeFilterTags = [];
+      if (fXa) activeFilterTags.push(`Xã: ${fXa}`);
+      if (fDgd) activeFilterTags.push(`Điểm GD: ${fDgd}`);
+      if (fMode !== "all") {
+        const modeLbl = document.querySelector(`#r4336FilterMode option[value="${fMode}"]`)?.textContent || fMode;
+        activeFilterTags.push(`Trạng thái: ${modeLbl}`);
+      }
+      if (rawSearch) activeFilterTags.push(`Từ khóa: "${rawSearch}"`);
+
+      const filterWarnBanner = activeFilterTags.length > 0 ? `
+        <div class="rounded-2xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+          <div>
+            <strong>⚠️ Biểu tổng hợp đang lọc riêng (${activeFilterTags.map(escapeHtml).join(" · ")}):</strong>
+            Chỉ hiển thị <strong>${activeGroups.length} / ${fullActiveTotal || activeGroups.length} Tổ</strong> (${uniqueXaCount} Xã). Bấm <strong>Hiện đầy đủ tất cả Xã</strong> để xem toàn bộ PGD!
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="resetReport4336Filters(false)" class="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] cursor-pointer">🌐 Hiện đầy đủ tất cả Xã (Toàn PGD)</button>
+            <button type="button" onclick="printReport4336(false)" class="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] cursor-pointer">🖨️ In riêng phạm vi đang lọc</button>
+          </div>
+        </div>` : "";
 
       const mergedList = activeGroups.filter(g => getReport4336Record(g.code, g).status === "sap_nhap");
       const consList = activeGroups.filter(g => {
@@ -6602,7 +8259,7 @@
                 <tr class="bg-slate-50 text-slate-700 font-bold">
                   <th class="px-2 py-1.5 border border-slate-200 text-center w-8">STT</th>
                   <th class="px-2 py-1.5 border border-slate-200 text-left">Xã / Điểm GD</th>
-                  <th class="px-2 py-1.5 border border-slate-200 text-left">${isMergedTable ? "Tổ mới nhận sáp nhập (từ Tổ cũ)" : "Mã tổ &amp; Tổ trưởng"}</th>
+                  <th class="px-2 py-1.5 border border-slate-200 text-left">${isMergedTable ? "Tổ mới nhận SN, Mã tổ &amp; Tên bản (từ Tổ cũ)" : "Mã tổ, Tổ trưởng &amp; Tên bản"}</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">KT nhận</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10A</th>
                   <th class="px-1.5 py-1.5 border border-slate-200 text-center">10B</th>
@@ -6625,7 +8282,7 @@
                       return `<tr>
                         <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
                         <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(g.xa)}</div><div class="text-[10px] text-slate-500">${escapeHtml(g.dgd)}</div></td>
-                        <td class="px-2 py-1.5 border border-slate-200"><div class="font-extrabold text-emerald-950">${escapeHtml(g.leader)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(g.code)})</span></div>${mergeInfo}${rec.note ? `<div class="text-[10px] text-slate-500">${escapeHtml(rec.note)}</div>` : ""}${rec.extraNote ? `<div onclick="openReport4336NoteModal('${escapeHtml(g.code)}')" class="text-[10px] text-amber-900 font-bold cursor-pointer hover:underline">📌 Ghi chú nhận thêm${rec.extraNoteBy ? " (" + escapeHtml(rec.extraNoteBy) + ")" : ""}: ${escapeHtml(rec.extraNote)}</div>` : ""}</td>
+                        <td class="px-2 py-1.5 border border-slate-200"><div class="font-extrabold text-emerald-950">${escapeHtml(g.leader)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(g.code)})</span>${g.village ? ` <span class="inline-block px-1.5 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-900 text-[10px] font-bold">🏡 ${escapeHtml(g.village)}</span>` : ""}</div>${mergeInfo}${rec.note ? `<div class="text-[10px] text-slate-500">${escapeHtml(rec.note)}</div>` : ""}${rec.extraNote ? `<div onclick="openReport4336NoteModal('${escapeHtml(g.code)}')" class="text-[10px] text-amber-900 font-bold cursor-pointer hover:underline">📌 Ghi chú nhận thêm${rec.extraNoteBy ? " (" + escapeHtml(rec.extraNoteBy) + ")" : ""}: ${escapeHtml(rec.extraNote)}</div>` : ""}</td>
                         <td class="px-1.5 py-1.5 border border-slate-200 text-center font-extrabold ${rec.acctReceived ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${rec.acctReceived ? "Đã nhận" : "Chưa"}</td>
                         ${renderDocCells(rec)}
                       </tr>`;
@@ -6636,10 +8293,11 @@
         </div>`;
 
       box.innerHTML = `
+        ${filterWarnBanner}
         <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
-          <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex items-center justify-between">
+          <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex flex-wrap items-center justify-between gap-2">
             <h4 class="text-xs font-extrabold">📊 Tổng hợp Sáp nhập &amp; Kiện toàn Tổ TK&amp;VV theo Xã → Điểm Giao dịch</h4>
-            <span class="text-[11px] font-bold">${byPoint.size} Điểm GD</span>
+            <span class="text-[11px] font-bold">${uniqueXaCount} Xã · ${pointRows.length} Điểm GD · ${totSummary.total} Tổ hoạt động</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-[11px] border-collapse">
@@ -6656,7 +8314,7 @@
                 </tr>
               </thead>
               <tbody>
-                ${Array.from(byPoint.values()).map(p => `
+                ${pointRows.map(p => `
                   <tr class="hover:bg-emerald-50/40">
                     <td class="px-2 py-1.5 border border-slate-200 font-bold">${escapeHtml(p.xa)}</td>
                     <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(p.dgd)}</td>
@@ -6667,6 +8325,15 @@
                     <td class="px-2 py-1.5 border border-slate-200 text-center font-extrabold text-emerald-700">${p.full}</td>
                     <td class="px-2 py-1.5 border border-slate-200 text-center font-extrabold ${p.missing > 0 ? 'bg-rose-100 text-rose-700' : 'text-emerald-700'}">${p.missing}</td>
                   </tr>`).join("")}
+                <tr class="bg-emerald-100/80 font-extrabold text-emerald-950">
+                  <td colspan="2" class="px-2 py-2 border border-emerald-300">TỔNG CỘNG (${uniqueXaCount} Xã · ${pointRows.length} Điểm GD)</td>
+                  <td class="px-2 py-2 border border-emerald-300 text-center">${totSummary.total}</td>
+                  <td class="px-2 py-2 border border-emerald-300 text-center text-sky-900">${totSummary.merged}</td>
+                  <td class="px-2 py-2 border border-emerald-300 text-center text-amber-900">${totSummary.notMerged}</td>
+                  <td class="px-2 py-2 border border-emerald-300 text-center text-indigo-900">${totSummary.consolidated}</td>
+                  <td class="px-2 py-2 border border-emerald-300 text-center text-emerald-800">${totSummary.full}</td>
+                  <td class="px-2 py-2 border border-emerald-300 text-center text-rose-700">${totSummary.missing}</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -6678,12 +8345,31 @@
       `;
     }
 
-    function printReport4336() {
-      const fXa = document.getElementById("r4336FilterXa")?.value || "";
-      const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
-      const groups = getFilteredReport4336Groups().filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
+    function printReport4336(forceFullPgd) {
+      const printFull = forceFullPgd !== false;
+      const fXa = printFull ? "" : (document.getElementById("r4336FilterXa")?.value || "");
+      const fDgd = printFull ? "" : (document.getElementById("r4336FilterDgd")?.value || "");
+      const rawSearch = printFull ? "" : (document.getElementById("r4336Search")?.value || "").trim();
+      const qNorm = printFull ? "" : normVn(rawSearch);
+      const baseAll = (Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
+        ? report4336State.allGroups
+        : (report4336State.groups || []);
+      const groups = (printFull ? baseAll : getFilteredReport4336Groups(true))
+        .filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const todayStr = new Date().toLocaleDateString("vi-VN");
+      const pointRows = buildReport4336PointRows(groups);
+      const uniqueXaCount = new Set(pointRows.map(p => p.xa)).size;
+      const totSummary = pointRows.reduce((acc, p) => {
+        acc.total += p.total;
+        acc.merged += p.merged;
+        acc.notMerged += p.notMerged;
+        acc.consolidated += p.consolidated;
+        acc.full += p.full;
+        acc.missing += p.missing;
+        return acc;
+      }, { total: 0, merged: 0, notMerged: 0, consolidated: 0, full: 0, missing: 0 });
+
       const mergedList = groups.filter(g => getReport4336Record(g.code, g).status === "sap_nhap");
       const consList = groups.filter(g => {
         const r = getReport4336Record(g.code, g);
@@ -6691,6 +8377,31 @@
       });
       const missingList = groups.filter(g => !getReport4336DocStats(getReport4336Record(g.code, g)).isFull);
       const oldCloseList = getOldMergedGroupsToCloseList(fXa, qNorm);
+
+      const scopeNote = printFull
+        ? `Phạm vi: Toàn PGD (${uniqueXaCount} Xã · ${pointRows.length} Điểm GD)`
+        : `Phạm vi lọc: ${[fXa, fDgd, rawSearch ? ('Tìm "' + rawSearch + '"') : ""].filter(Boolean).join(" · ") || "Theo bộ lọc hiện tại"}`;
+
+      const pointSummaryRowsHtml = pointRows.length === 0
+        ? `<tr><td colspan="8" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Chưa có dữ liệu</td></tr>`
+        : pointRows.map(p => `<tr style="break-inside:avoid;page-break-inside:avoid">
+            <td style="border:1px solid #333;padding:4px;font-weight:bold">${escapeHtml(p.xa)}</td>
+            <td style="border:1px solid #333;padding:4px">${escapeHtml(p.dgd)}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;font-weight:bold">${p.total}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;color:#0369a1;font-weight:bold">${p.merged}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center">${p.notMerged}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;color:#4338ca;font-weight:bold">${p.consolidated}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;color:#065f46;font-weight:bold">${p.full}</td>
+            <td style="border:1px solid #333;padding:4px;text-align:center;font-weight:bold;${p.missing > 0 ? 'color:#b91c1c;background:#fee2e2' : 'color:#065f46'}">${p.missing}</td>
+          </tr>`).join("") + `<tr style="font-weight:bold;background:#ecfdf5;break-inside:avoid;page-break-inside:avoid">
+            <td colspan="2" style="border:1px solid #333;padding:5px">TỔNG CỘNG (${uniqueXaCount} Xã · ${pointRows.length} Điểm GD)</td>
+            <td style="border:1px solid #333;padding:5px;text-align:center">${totSummary.total}</td>
+            <td style="border:1px solid #333;padding:5px;text-align:center;color:#0369a1">${totSummary.merged}</td>
+            <td style="border:1px solid #333;padding:5px;text-align:center">${totSummary.notMerged}</td>
+            <td style="border:1px solid #333;padding:5px;text-align:center;color:#4338ca">${totSummary.consolidated}</td>
+            <td style="border:1px solid #333;padding:5px;text-align:center;color:#065f46">${totSummary.full}</td>
+            <td style="border:1px solid #333;padding:5px;text-align:center;color:#b91c1c">${totSummary.missing}</td>
+          </tr>`;
 
       const mkRows = (list, isMerged) => list.length === 0
         ? `<tr><td colspan="12" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Không có tổ nào</td></tr>`
@@ -6712,11 +8423,11 @@
             const extraNotePrint = rec.extraNote
               ? `<br><span style="font-size:9pt;color:#92400e;font-weight:bold">📌 Ghi chú nhận thêm${rec.extraNoteBy ? " (" + escapeHtml(rec.extraNoteBy) + ")" : ""}: ${escapeHtml(rec.extraNote)}</span>`
               : "";
-            return `<tr>
+            return `<tr style="break-inside:avoid;page-break-inside:avoid">
               <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
               <td style="border:1px solid #333;padding:4px">${escapeHtml(g.xa)}</td>
               <td style="border:1px solid #333;padding:4px">${escapeHtml(g.dgd)}</td>
-              <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(g.leader)}</b> (${escapeHtml(g.code)})${extra}${extraNotePrint}</td>
+              <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(g.leader)}</b> (${escapeHtml(g.code)})${g.village ? `<br><span style="font-size:9pt;color:#0f766e;font-weight:bold">Bản: ${escapeHtml(g.village)}</span>` : ""}${extra}${extraNotePrint}</td>
               <td style="border:1px solid #333;padding:4px;text-align:center;font-weight:bold;${rec.acctReceived ? 'color:#065f46;background:#ecfdf5' : 'color:#b91c1c;background:#fee2e2'}">${rec.acctReceived ? 'Đã nhận' : 'Chưa'}</td>
               ${cDoc("10A")}${cDoc("10B")}${cDoc("10C_KN")}${cDoc("10C_CR")}${cDoc("10D")}${cDoc("11TD")}${cDoc("01BG_02BG")}
             </tr>`;
@@ -6724,19 +8435,22 @@
 
       const oldCloseRowsHtml = oldCloseList.length === 0
         ? `<tr><td colspan="5" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Không có mã tổ cũ đã sáp nhập cần lưu ý đóng</td></tr>`
-        : oldCloseList.map((o, i) => `<tr>
+        : oldCloseList.map((o, i) => {
+            const bd = formatOldGroupActiveBreakdown(o);
+            return `<tr style="break-inside:avoid;page-break-inside:avoid">
             <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
-            <td style="border:1px solid #333;padding:4px">${escapeHtml(o.xa || o.diaBan)}</td>
-            <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(o.oldLeader)}</b> (${escapeHtml(o.oldCode)})</td>
+            <td style="border:1px solid #333;padding:4px">${escapeHtml(o.xa || o.diaBan)}${o.dgd ? `<br><span style="font-size:9pt;color:#555">${escapeHtml(o.dgd)}</span>` : ""}</td>
+            <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(o.oldLeader)}</b> (${escapeHtml(o.oldCode)})${o.village ? `<br><span style="font-size:9pt;color:#0f766e">Bản: ${escapeHtml(o.village)}</span>` : ""}</td>
             <td style="border:1px solid #333;padding:4px">➜ ${escapeHtml(o.targets.join("; "))} (${o.soSn} TV)</td>
-            <td style="border:1px solid #333;padding:4px;font-weight:bold;${o.stillInLoans ? 'color:#b91c1c;background:#fee2e2' : 'color:#92400e;background:#fffbeb'}">${o.stillInLoans ? `Còn ${o.liveMemberCount} TV (${fmtMoney(o.liveTotalBal)}) — Cần xử lý &amp; đóng mã tổ cũ` : 'Đã chuyển hết TV — Rà soát đóng mã tổ cũ trên hệ thống'}</td>
-          </tr>`).join("");
+            <td style="border:1px solid #333;padding:4px;${o.stillInLoans ? 'color:#b91c1c;background:#fee2e2' : 'color:#065f46;background:#ecfdf5'}"><b>${o.stillInLoans ? `Còn ${o.liveMemberCount} TV có TK hiệu lực${escapeHtml(bd.detailTxt)} — Cần xử lý &amp; đóng mã tổ cũ` : 'Đã hết TV có TK hiệu lực (0 vay · 0 CASA) — Kiểm tra đóng mã tổ cũ'}</b>${o.stillInLoans && bd.preview ? `<br><span style="font-size:8.5pt;color:#7f1d1d">TV còn lại: ${escapeHtml(bd.preview)}</span>` : ""}</td>
+          </tr>`;
+          }).join("");
 
       const tblHead = `<thead><tr style="background:#eef2f6">
         <th style="border:1px solid #333;padding:4px">STT</th>
         <th style="border:1px solid #333;padding:4px">Xã/Phường</th>
         <th style="border:1px solid #333;padding:4px">Điểm GD</th>
-        <th style="border:1px solid #333;padding:4px">Tổ trưởng (Mã tổ)</th>
+        <th style="border:1px solid #333;padding:4px">Tổ trưởng (Mã tổ · Tên bản)</th>
         <th style="border:1px solid #333;padding:4px">KT nhận</th>
         <th style="border:1px solid #333;padding:4px">10A</th>
         <th style="border:1px solid #333;padding:4px">10B</th>
@@ -6753,7 +8467,22 @@
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
         <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO TÌNH HÌNH KIỆN TOÀN, SÁP NHẬP TỔ TK&amp;VV VÀ GIAO NHẬN HỒ SƠ THEO VB 4336</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:10px">Ngày lập: ${todayStr} · Tổng: ${groups.length} Tổ hoạt động (Đã sáp nhập: ${mergedList.length} · Lưu ý đóng mã tổ cũ: ${oldCloseList.length} · Tổ Kiện toàn: ${consList.length} · Thiếu hồ sơ: ${missingList.length})</div>
+        <div style="text-align:center;font-style:italic;margin-bottom:10px">Ngày lập: ${todayStr} · ${escapeHtml(scopeNote)} · Tổng: ${groups.length} Tổ hoạt động (Đã sáp nhập: ${mergedList.length} · Lưu ý đóng mã tổ cũ: ${oldCloseList.length} · Tổ Kiện toàn: ${consList.length} · Thiếu hồ sơ: ${missingList.length})</div>
+
+        <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">TỔNG HỢP SỐ LƯỢNG THEO XÃ → ĐIỂM GIAO DỊCH (${uniqueXaCount} Xã · ${pointRows.length} Điểm GD)</h3>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">
+          <thead><tr style="background:#eef2f6">
+            <th style="border:1px solid #333;padding:4px;text-align:left">Xã / Phường</th>
+            <th style="border:1px solid #333;padding:4px;text-align:left">Điểm Giao dịch</th>
+            <th style="border:1px solid #333;padding:4px">Tổng Tổ</th>
+            <th style="border:1px solid #333;padding:4px">Đã SN</th>
+            <th style="border:1px solid #333;padding:4px">Chưa SN</th>
+            <th style="border:1px solid #333;padding:4px">Đã KT</th>
+            <th style="border:1px solid #333;padding:4px">Đủ HS</th>
+            <th style="border:1px solid #333;padding:4px">Chưa nhận / Thiếu</th>
+          </tr></thead>
+          <tbody>${pointSummaryRowsHtml}</tbody>
+        </table></div>
 
         <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">I. DANH SÁCH TỔ TRƯỞNG ĐÃ SÁP NHẬP (${mergedList.length} tổ — Đủ 7 mẫu: 10A, 10B, 10C kết nạp, 10C cho ra, 10D, 11/TD, 01-02BG; ko 10B: 6 mẫu)</h3>
         <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(mergedList, true)}</tbody></table></div>
@@ -6776,7 +8505,7 @@
         <h3 style="margin:10px 0 4px;font-size:11.5pt;font-weight:bold">III. DANH SÁCH TỔ TK&amp;VV CHƯA NHẬN / CÒN THIẾU HỒ SƠ (${missingList.length} tổ)</h3>
         <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-bottom:10px">${tblHead}<tbody>${mkRows(missingList, false)}</tbody></table></div>
 
-        <table style="width:100%;margin-top:20px;text-align:center"><tr>
+        <table style="width:100%;margin-top:20px;text-align:center;break-inside:avoid;page-break-inside:avoid"><tr>
           <td style="width:33%;vertical-align:top"><b>KẾ TOÁN KIỂM TRA NHẬN HỒ SƠ</b><br><i>(Ký, ghi rõ họ tên)</i></td>
           <td style="width:33%;vertical-align:top"><b>TRƯỞNG PHÒNG KHNV</b><br><i>(Ký, ghi rõ họ tên)</i></td>
           <td style="width:33%;vertical-align:top"><b>GIÁM ĐỐC PGD</b><br><i>(Ký tên, đóng dấu)</i></td>
@@ -6790,7 +8519,7 @@
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const baseList = getActiveUnitMergerSubreport();
       const rows = baseList.filter(m => {
-        if (fXa && !normVn(m.diaBan).includes(normVn(fXa))) return false;
+        if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
         if (q && !normVn(`${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode} ${m.note}`).includes(q)) return false;
         return true;
       });
@@ -9639,13 +11368,16 @@ function doGet(e) {
   // =========================================================================
   // MỤC BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ (THEO PGD)
   // =========================================================================
-  if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete") {
+  if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete" || p.api === "task_notif_read") {
     var sTask = verifySessionToken(p.tk);
     if (!sTask) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
     var taskUnit = resolveAuthorizedUnit(sTask, p.unit || "");
     if (!taskUnit || taskUnit === "*") taskUnit = HTNV_DEFAULT_UNIT_CODE;
     var myPos = normalizePosition(sTask.position, sTask.username, sTask.role);
-    var nowTaskStr = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+    var myTaskUser = String(sTask.username || "").trim().toLowerCase();
+    var nowTaskDate = new Date();
+    var nowTaskStr = Utilities.formatDate(nowTaskDate, "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+    var todayIsoTask = Utilities.formatDate(nowTaskDate, "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
 
     var readUnitTasks = function(uc) {
       try {
@@ -9677,6 +11409,84 @@ function doGet(e) {
         lock.releaseLock();
       }
     };
+    var readUnitTaskNotifs = function(uc) {
+      var arrN = readDriveJsonHelper("htnv_task_notifs_" + uc + ".json", []);
+      return Array.isArray(arrN) ? arrN : [];
+    };
+    var saveUnitTaskNotifs = function(uc, arr) {
+      writeDriveJsonHelper("htnv_task_notifs_" + uc + ".json", (Array.isArray(arr) ? arr : []).slice(0, 250));
+    };
+    var pushPrivateTaskNotif = function(uc, toUser, taskObj, notifType, message, requireAction, alsoSendDm) {
+      var targetU = String(toUser || "").trim().toLowerCase();
+      if (!targetU) return;
+      var actorU = myTaskUser;
+      var actorNm = sTask.fullname || sTask.username;
+      var nowMsN = Date.now();
+      var notifObj = {
+        id: "TN_" + nowMsN.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+        taskId: taskObj ? String(taskObj.id || "") : "",
+        taskTitle: taskObj ? String(taskObj.title || "") : "",
+        type: String(notifType || "info"),
+        toUser: targetU,
+        fromUser: actorU,
+        fromName: actorNm,
+        message: String(message || "").trim(),
+        requireAction: String(requireAction || "none"),
+        at: nowTaskStr,
+        ts: nowMsN,
+        read: false
+      };
+      try {
+        var nList = readUnitTaskNotifs(uc);
+        nList.unshift(notifObj);
+        saveUnitTaskNotifs(uc, nList);
+      } catch (eNotif) {}
+
+      if (alsoSendDm && targetU !== actorU) {
+        try {
+          var dmParts = [actorU, targetU].sort();
+          var dmRoom = "dm_" + dmParts[0] + "__" + dmParts[1];
+          var dms = readDriveJsonHelper("htnv_chat_dms.json", {});
+          if (!dms || typeof dms !== "object") dms = {};
+          var dmArr = Array.isArray(dms[dmRoom]) ? dms[dmRoom] : [];
+          dmArr.push({
+            id: "M_" + nowMsN.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+            type: "text",
+            from: actorU,
+            fromName: actorNm,
+            fromPos: myPos,
+            fromUnit: sTask.unitCode || uc,
+            text: "📋 [GIAO VIỆC] " + (taskObj ? ("\"" + taskObj.title + "\" — ") : "") + message,
+            callUrl: "",
+            replyTo: null,
+            reactions: {},
+            pinned: false,
+            at: Utilities.formatDate(new Date(nowMsN), "Asia/Ho_Chi_Minh", "HH:mm dd/MM"),
+            ts: nowMsN
+          });
+          dms[dmRoom] = dmArr.slice(-120);
+          writeDriveJsonHelper("htnv_chat_dms.json", dms);
+        } catch (eDm) {}
+      }
+    };
+
+    if (p.api === "task_notif_read") {
+      var nid = String(p.nid || "").trim();
+      var allN = readUnitTaskNotifs(taskUnit);
+      var changedN = false;
+      for (var ni = 0; ni < allN.length; ni++) {
+        if (String(allN[ni].toUser || "").toLowerCase() === myTaskUser) {
+          if (!nid || nid === "ALL" || allN[ni].id === nid || allN[ni].taskId === nid) {
+            if (!allN[ni].read) {
+              allN[ni].read = true;
+              changedN = true;
+            }
+          }
+        }
+      }
+      if (changedN) saveUnitTaskNotifs(taskUnit, allN);
+      return outputJsonOrJsonp({ status: "ok" }, cb);
+    }
 
     if (p.api === "tasks_list") {
       var allStaff = getAccountsList()
@@ -9690,6 +11500,9 @@ function doGet(e) {
             unitCode: a.unitCode || taskUnit
           };
         });
+      var myNotifs = readUnitTaskNotifs(taskUnit)
+        .filter(function(n) { return String(n.toUser || "").toLowerCase() === myTaskUser; })
+        .slice(0, 40);
       return outputJsonOrJsonp({
         status: "ok",
         unitCode: taskUnit,
@@ -9698,7 +11511,8 @@ function doGet(e) {
         myPosition: myPos,
         myAssignedArea: String(sTask.assignedArea || "").trim(),
         staff: allStaff,
-        items: readUnitTasks(taskUnit)
+        items: readUnitTasks(taskUnit),
+        notifs: myNotifs
       }, cb);
     }
 
@@ -9717,6 +11531,12 @@ function doGet(e) {
         }
       }
       var defaultStatus = (tKind === "chung_tu") ? "cho_nhan" : ((tKind === "bao_cao") ? "da_gui" : "moi");
+      var remPct = parseInt(p.reminderPct || "30", 10);
+      if (isNaN(remPct) || remPct < 10 || remPct > 90) remPct = 30;
+      var tStartDate = String(p.startDate || todayIsoTask).trim() || todayIsoTask;
+      var tDueDate = String(p.dueDate || "").trim();
+      var tAssignee = String(p.assignee || "").trim().toLowerCase();
+      var tAssigneeName = String(p.assigneeName || "").trim();
       var recObj = {
         id: tid || ("TV_" + Date.now().toString(36) + "_" + Math.floor(100 + Math.random() * 900)),
         kind: tKind,
@@ -9724,31 +11544,49 @@ function doGet(e) {
         title: tTitle,
         desc: String(p.desc || "").trim(),
         priority: String(p.priority || "thuong").trim(),
-        dueDate: String(p.dueDate || "").trim(),
+        startDate: tStartDate,
+        dueDate: tDueDate,
+        reminderPct: remPct,
         docCode: String(p.docCode || "").trim(),
         docQty: String(p.docQty || "").trim(),
         period: String(p.period || "").trim(),
         attachUrl: String(p.attachUrl || "").trim(),
-        createdBy: sTask.username,
+        createdBy: myTaskUser,
         createdByName: sTask.fullname || sTask.username,
         createdByPos: myPos,
         createdAt: nowTaskStr,
         updatedAt: nowTaskStr,
-        assignee: String(p.assignee || "").trim().toLowerCase(),
-        assigneeName: String(p.assigneeName || "").trim(),
+        assignee: tAssignee,
+        assigneeName: tAssigneeName,
         assigneePos: String(p.assigneePos || "").trim(),
         subAssignee: "",
         subAssigneeName: "",
         delegatedBy: "",
         delegatedByName: "",
         delegatedAt: "",
+        acceptedBy: "",
+        acceptedByUser: "",
+        acceptedAt: "",
+        remindCount: 0,
+        lastRemindAt: "",
+        lastRemindBy: "",
+        lastRemindNote: "",
+        pendingProgressReport: false,
+        lastProgressAt: "",
+        progressHistory: [],
+        completionReport: "",
+        completionAttachUrl: "",
+        completedSubmittedAt: "",
+        completedSubmittedBy: "",
         progress: Number(p.progress) || 0,
         status: String(p.status || defaultStatus).trim(),
         confirmedBy: "",
         confirmedAt: "",
         approvedBy: "",
         approvedAt: "",
-        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : "Khởi tạo & giao việc") }]
+        approvalRating: "",
+        approvalNote: "",
+        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : ("Khởi tạo & giao việc (từ " + tStartDate + " đến " + (tDueDate || "—") + ", nhắc mốc " + remPct + "%)")) }]
       };
       if (idxT >= 0) {
         var old = listT[idxT];
@@ -9761,19 +11599,46 @@ function doGet(e) {
         recObj.delegatedBy = old.delegatedBy || "";
         recObj.delegatedByName = old.delegatedByName || "";
         recObj.delegatedAt = old.delegatedAt || "";
+        recObj.acceptedBy = old.acceptedBy || "";
+        recObj.acceptedByUser = old.acceptedByUser || "";
+        recObj.acceptedAt = old.acceptedAt || "";
+        recObj.remindCount = Number(old.remindCount) || 0;
+        recObj.lastRemindAt = old.lastRemindAt || "";
+        recObj.lastRemindBy = old.lastRemindBy || "";
+        recObj.lastRemindNote = old.lastRemindNote || "";
+        recObj.pendingProgressReport = !!old.pendingProgressReport;
+        recObj.lastProgressAt = old.lastProgressAt || "";
+        recObj.progressHistory = Array.isArray(old.progressHistory) ? old.progressHistory : [];
+        recObj.completionReport = old.completionReport || "";
+        recObj.completionAttachUrl = old.completionAttachUrl || "";
+        recObj.completedSubmittedAt = old.completedSubmittedAt || "";
+        recObj.completedSubmittedBy = old.completedSubmittedBy || "";
         recObj.confirmedBy = old.confirmedBy || "";
         recObj.confirmedAt = old.confirmedAt || "";
         recObj.approvedBy = old.approvedBy || "";
         recObj.approvedAt = old.approvedAt || "";
+        recObj.approvalRating = old.approvalRating || "";
+        recObj.approvalNote = old.approvalNote || "";
         recObj.logs = Array.isArray(old.logs) ? old.logs : [];
         recObj.logs.unshift({ at: nowTaskStr, by: sTask.fullname || sTask.username, text: "Cập nhật nội dung" });
         listT[idxT] = recObj;
       } else {
         listT.unshift(recObj);
+        if (tKind === "giao_viec" && tAssignee) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            tAssignee,
+            recObj,
+            "new_task",
+            "Bạn vừa được giao việc mới (từ " + tStartDate + " đến " + (tDueDate || "—") + "). Vui lòng xác nhận đã nhận việc!",
+            "accept",
+            true
+          );
+        }
       }
       if (listT.length > 500) listT = listT.slice(0, 500);
       saveUnitTasks(taskUnit, listT);
-      return outputJsonOrJsonp({ status: "ok", item: recObj, message: "✅ Đã lưu thành công!" }, cb);
+      return outputJsonOrJsonp({ status: "ok", item: recObj, message: "✅ Đã lưu & gửi thông báo giao việc!" }, cb);
     }
 
     if (p.api === "task_action") {
@@ -9788,7 +11653,10 @@ function doGet(e) {
       if (aIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần cập nhật." }, cb);
       var itemA = listA[aIdx];
       if (!Array.isArray(itemA.logs)) itemA.logs = [];
+      if (!Array.isArray(itemA.progressHistory)) itemA.progressHistory = [];
       var actorName = sTask.fullname || sTask.username;
+      var currentExecutor = String(itemA.subAssignee || itemA.assignee || "").trim().toLowerCase();
+      var currentLeader = String(itemA.delegatedBy || itemA.createdBy || "").trim().toLowerCase();
 
       if (aAct === "delegate") {
         var delUser = String(p.delegateTo || "").trim().toLowerCase();
@@ -9796,22 +11664,121 @@ function doGet(e) {
         if (!delUser) return outputJsonOrJsonp({ status: "error", message: "Vui lòng chọn cán bộ quản lý nhận việc." }, cb);
         itemA.subAssignee = delUser;
         itemA.subAssigneeName = delName;
-        itemA.delegatedBy = sTask.username;
+        itemA.delegatedBy = myTaskUser;
         itemA.delegatedByName = actorName;
         itemA.delegatedAt = nowTaskStr;
+        itemA.acceptedBy = "";
+        itemA.acceptedByUser = "";
+        itemA.acceptedAt = "";
+        if (itemA.status !== "hoan_thanh") itemA.status = "moi";
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Giao tiếp cho cán bộ " + delName + " (chờ xác nhận nhận việc)" + (aNote ? (": " + aNote) : "") });
+        pushPrivateTaskNotif(
+          taskUnit,
+          delUser,
+          itemA,
+          "new_task",
+          "Bạn vừa được giao tiếp công việc mới (hạn " + (itemA.dueDate || "—") + "). Vui lòng xác nhận đã nhận việc!" + (aNote ? (" Ghi chú: " + aNote) : ""),
+          "accept",
+          true
+        );
+      } else if (aAct === "accept") {
+        itemA.acceptedBy = actorName;
+        itemA.acceptedByUser = myTaskUser;
+        itemA.acceptedAt = nowTaskStr;
         if (itemA.status === "moi") itemA.status = "dang_lam";
-        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Giao tiếp cho cán bộ " + delName + (aNote ? (": " + aNote) : "") });
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✋ Đã xác nhận tiếp nhận công việc" + (aNote ? (" — " + aNote) : "") });
+        if (currentLeader && currentLeader !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentLeader,
+            itemA,
+            "accept_done",
+            actorName + " đã xác nhận tiếp nhận công việc." + (aNote ? (" Ghi chú: " + aNote) : ""),
+            "none",
+            false
+          );
+        }
+      } else if (aAct === "remind") {
+        var remTarget = currentExecutor || String(itemA.assignee || "").trim().toLowerCase();
+        if (!remTarget) return outputJsonOrJsonp({ status: "error", message: "Công việc chưa có cán bộ nhận việc để nhắc." }, cb);
+        itemA.remindCount = (Number(itemA.remindCount) || 0) + 1;
+        itemA.lastRemindAt = nowTaskStr;
+        itemA.lastRemindBy = actorName;
+        itemA.lastRemindNote = aNote || "Đề nghị cập nhật tiến độ hoàn thành công việc (%)";
+        itemA.pendingProgressReport = true;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "🔔 Nhắc việc & yêu cầu báo tiến độ (lần " + itemA.remindCount + ")" + (aNote ? (": " + aNote) : "") });
+        pushPrivateTaskNotif(
+          taskUnit,
+          remTarget,
+          itemA,
+          "remind_progress",
+          "🔔 Nhắc tiến độ: " + (aNote || "Đề nghị đồng chí báo cáo tiến độ hoàn thành công việc (%) ngay trên ứng dụng."),
+          "progress",
+          true
+        );
       } else if (aAct === "progress") {
         var pct = Math.max(0, Math.min(100, parseInt(p.progress || "0", 10) || 0));
         itemA.progress = pct;
+        itemA.lastProgressAt = nowTaskStr;
+        itemA.pendingProgressReport = false;
+        if (!itemA.acceptedAt && (myTaskUser === currentExecutor)) {
+          itemA.acceptedBy = actorName;
+          itemA.acceptedByUser = myTaskUser;
+          itemA.acceptedAt = nowTaskStr;
+        }
         if (p.status) {
           itemA.status = String(p.status).trim();
         } else if (pct >= 100) {
           itemA.status = "cho_duyet";
-        } else if (pct > 0) {
+        } else {
           itemA.status = "dang_lam";
         }
-        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Cập nhật tiến độ " + pct + "%" + (aNote ? (" — " + aNote) : "") });
+        itemA.progressHistory.unshift({ at: nowTaskStr, by: actorName, progress: pct, note: aNote });
+        if (itemA.progressHistory.length > 20) itemA.progressHistory = itemA.progressHistory.slice(0, 20);
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "📈 Báo cáo tiến độ " + pct + "%" + (aNote ? (" — " + aNote) : "") });
+        if (currentLeader && currentLeader !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentLeader,
+            itemA,
+            "progress_update",
+            actorName + " báo cáo tiến độ đạt " + pct + "%" + (aNote ? (": " + aNote) : "."),
+            itemA.status === "cho_duyet" ? "approve" : "none",
+            false
+          );
+        }
+      } else if (aAct === "submit_completion") {
+        itemA.progress = 100;
+        itemA.status = "cho_duyet";
+        itemA.pendingProgressReport = false;
+        itemA.lastProgressAt = nowTaskStr;
+        if (!itemA.acceptedAt) {
+          itemA.acceptedBy = actorName;
+          itemA.acceptedByUser = myTaskUser;
+          itemA.acceptedAt = nowTaskStr;
+        }
+        itemA.completionReport = aNote || "Đã hoàn thành công việc theo yêu cầu.";
+        if (p.attachUrl) itemA.completionAttachUrl = String(p.attachUrl).trim();
+        itemA.completedSubmittedAt = nowTaskStr;
+        itemA.completedSubmittedBy = actorName;
+        itemA.progressHistory.unshift({ at: nowTaskStr, by: actorName, progress: 100, note: "Báo cáo hoàn thành: " + itemA.completionReport });
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "📤 Gửi báo cáo hoàn thành (100%) trình Lãnh đạo duyệt — " + itemA.completionReport });
+        var notifyLeaders = {};
+        if (itemA.createdBy) notifyLeaders[String(itemA.createdBy).toLowerCase()] = true;
+        if (itemA.delegatedBy) notifyLeaders[String(itemA.delegatedBy).toLowerCase()] = true;
+        Object.keys(notifyLeaders).forEach(function(lu) {
+          if (lu && lu !== myTaskUser) {
+            pushPrivateTaskNotif(
+              taskUnit,
+              lu,
+              itemA,
+              "completion_submitted",
+              "📤 " + actorName + " đã gửi báo cáo hoàn thành công việc, đề nghị Lãnh đạo xem và duyệt: " + itemA.completionReport,
+              "approve",
+              true
+            );
+          }
+        });
       } else if (aAct === "handover_confirm") {
         itemA.status = "da_nhan";
         itemA.progress = 100;
@@ -9821,15 +11788,42 @@ function doGet(e) {
       } else if (aAct === "approve") {
         itemA.status = "hoan_thanh";
         itemA.progress = 100;
+        itemA.pendingProgressReport = false;
         itemA.approvedBy = actorName;
         itemA.approvedAt = nowTaskStr;
-        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✅ Đã duyệt hoàn thành" + (aNote ? (" — " + aNote) : "") });
+        itemA.approvalRating = String(p.rating || "tot").trim();
+        itemA.approvalNote = aNote;
+        var ratingTxt = itemA.approvalRating === "xuat_sac" ? "Xuất sắc" : (itemA.approvalRating === "hoan_thanh" ? "Hoàn thành" : "Hoàn thành tốt");
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✅ Đã duyệt hoàn thành (" + ratingTxt + ")" + (aNote ? (" — " + aNote) : "") });
+        if (currentExecutor && currentExecutor !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentExecutor,
+            itemA,
+            "approved",
+            "✅ Lãnh đạo " + actorName + " đã duyệt hoàn thành (" + ratingTxt + ") và lưu vào lịch sử tháng." + (aNote ? (" Nhận xét: " + aNote) : ""),
+            "none",
+            true
+          );
+        }
       } else if (aAct === "reject") {
         itemA.status = "dang_lam";
+        itemA.pendingProgressReport = true;
         if (itemA.progress >= 100) itemA.progress = 80;
         itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "↩️ Yêu cầu bổ sung" + (aNote ? (": " + aNote) : "") });
+        if (currentExecutor && currentExecutor !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentExecutor,
+            itemA,
+            "rejected",
+            "↩️ Lãnh đạo " + actorName + " yêu cầu bổ sung trước khi duyệt hoàn thành" + (aNote ? (": " + aNote) : "."),
+            "progress",
+            true
+          );
+        }
       }
-      if (itemA.logs.length > 30) itemA.logs = itemA.logs.slice(0, 30);
+      if (itemA.logs.length > 40) itemA.logs = itemA.logs.slice(0, 40);
       itemA.updatedAt = nowTaskStr;
       listA[aIdx] = itemA;
       saveUnitTasks(taskUnit, listA);
@@ -9844,7 +11838,7 @@ function doGet(e) {
         if (listD[di].id === dId) { targetD = listD[di]; break; }
       }
       if (!targetD) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần xóa." }, cb);
-      if (myPos !== "lanh_dao" && sTask.role !== "admin" && targetD.createdBy !== sTask.username) {
+      if (myPos !== "lanh_dao" && sTask.role !== "admin" && targetD.createdBy !== myTaskUser) {
         return outputJsonOrJsonp({ status: "error", message: "Chỉ Lãnh đạo hoặc người lập mới được xóa bản ghi này." }, cb);
       }
       var nextD = listD.filter(function(x) { return x.id !== dId; });
@@ -10542,7 +12536,7 @@ function doPost(e) {
     return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
   }
 }
-  </script>
+</script>
 
   <script>
     // ==================== KHÓA ADMIN & COPY NHANH HTML / HTNV.GS ====================

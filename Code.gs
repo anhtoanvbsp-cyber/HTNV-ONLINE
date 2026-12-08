@@ -1164,13 +1164,16 @@ function doGet(e) {
   // =========================================================================
   // MỤC BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ (THEO PGD)
   // =========================================================================
-  if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete") {
+  if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete" || p.api === "task_notif_read") {
     var sTask = verifySessionToken(p.tk);
     if (!sTask) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
     var taskUnit = resolveAuthorizedUnit(sTask, p.unit || "");
     if (!taskUnit || taskUnit === "*") taskUnit = HTNV_DEFAULT_UNIT_CODE;
     var myPos = normalizePosition(sTask.position, sTask.username, sTask.role);
-    var nowTaskStr = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+    var myTaskUser = String(sTask.username || "").trim().toLowerCase();
+    var nowTaskDate = new Date();
+    var nowTaskStr = Utilities.formatDate(nowTaskDate, "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+    var todayIsoTask = Utilities.formatDate(nowTaskDate, "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
 
     var readUnitTasks = function(uc) {
       try {
@@ -1202,6 +1205,84 @@ function doGet(e) {
         lock.releaseLock();
       }
     };
+    var readUnitTaskNotifs = function(uc) {
+      var arrN = readDriveJsonHelper("htnv_task_notifs_" + uc + ".json", []);
+      return Array.isArray(arrN) ? arrN : [];
+    };
+    var saveUnitTaskNotifs = function(uc, arr) {
+      writeDriveJsonHelper("htnv_task_notifs_" + uc + ".json", (Array.isArray(arr) ? arr : []).slice(0, 250));
+    };
+    var pushPrivateTaskNotif = function(uc, toUser, taskObj, notifType, message, requireAction, alsoSendDm) {
+      var targetU = String(toUser || "").trim().toLowerCase();
+      if (!targetU) return;
+      var actorU = myTaskUser;
+      var actorNm = sTask.fullname || sTask.username;
+      var nowMsN = Date.now();
+      var notifObj = {
+        id: "TN_" + nowMsN.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+        taskId: taskObj ? String(taskObj.id || "") : "",
+        taskTitle: taskObj ? String(taskObj.title || "") : "",
+        type: String(notifType || "info"),
+        toUser: targetU,
+        fromUser: actorU,
+        fromName: actorNm,
+        message: String(message || "").trim(),
+        requireAction: String(requireAction || "none"),
+        at: nowTaskStr,
+        ts: nowMsN,
+        read: false
+      };
+      try {
+        var nList = readUnitTaskNotifs(uc);
+        nList.unshift(notifObj);
+        saveUnitTaskNotifs(uc, nList);
+      } catch (eNotif) {}
+
+      if (alsoSendDm && targetU !== actorU) {
+        try {
+          var dmParts = [actorU, targetU].sort();
+          var dmRoom = "dm_" + dmParts[0] + "__" + dmParts[1];
+          var dms = readDriveJsonHelper("htnv_chat_dms.json", {});
+          if (!dms || typeof dms !== "object") dms = {};
+          var dmArr = Array.isArray(dms[dmRoom]) ? dms[dmRoom] : [];
+          dmArr.push({
+            id: "M_" + nowMsN.toString(36) + "_" + Math.floor(100 + Math.random() * 900),
+            type: "text",
+            from: actorU,
+            fromName: actorNm,
+            fromPos: myPos,
+            fromUnit: sTask.unitCode || uc,
+            text: "📋 [GIAO VIỆC] " + (taskObj ? ("\"" + taskObj.title + "\" — ") : "") + message,
+            callUrl: "",
+            replyTo: null,
+            reactions: {},
+            pinned: false,
+            at: Utilities.formatDate(new Date(nowMsN), "Asia/Ho_Chi_Minh", "HH:mm dd/MM"),
+            ts: nowMsN
+          });
+          dms[dmRoom] = dmArr.slice(-120);
+          writeDriveJsonHelper("htnv_chat_dms.json", dms);
+        } catch (eDm) {}
+      }
+    };
+
+    if (p.api === "task_notif_read") {
+      var nid = String(p.nid || "").trim();
+      var allN = readUnitTaskNotifs(taskUnit);
+      var changedN = false;
+      for (var ni = 0; ni < allN.length; ni++) {
+        if (String(allN[ni].toUser || "").toLowerCase() === myTaskUser) {
+          if (!nid || nid === "ALL" || allN[ni].id === nid || allN[ni].taskId === nid) {
+            if (!allN[ni].read) {
+              allN[ni].read = true;
+              changedN = true;
+            }
+          }
+        }
+      }
+      if (changedN) saveUnitTaskNotifs(taskUnit, allN);
+      return outputJsonOrJsonp({ status: "ok" }, cb);
+    }
 
     if (p.api === "tasks_list") {
       var allStaff = getAccountsList()
@@ -1215,6 +1296,9 @@ function doGet(e) {
             unitCode: a.unitCode || taskUnit
           };
         });
+      var myNotifs = readUnitTaskNotifs(taskUnit)
+        .filter(function(n) { return String(n.toUser || "").toLowerCase() === myTaskUser; })
+        .slice(0, 40);
       return outputJsonOrJsonp({
         status: "ok",
         unitCode: taskUnit,
@@ -1223,7 +1307,8 @@ function doGet(e) {
         myPosition: myPos,
         myAssignedArea: String(sTask.assignedArea || "").trim(),
         staff: allStaff,
-        items: readUnitTasks(taskUnit)
+        items: readUnitTasks(taskUnit),
+        notifs: myNotifs
       }, cb);
     }
 
@@ -1242,6 +1327,12 @@ function doGet(e) {
         }
       }
       var defaultStatus = (tKind === "chung_tu") ? "cho_nhan" : ((tKind === "bao_cao") ? "da_gui" : "moi");
+      var remPct = parseInt(p.reminderPct || "30", 10);
+      if (isNaN(remPct) || remPct < 10 || remPct > 90) remPct = 30;
+      var tStartDate = String(p.startDate || todayIsoTask).trim() || todayIsoTask;
+      var tDueDate = String(p.dueDate || "").trim();
+      var tAssignee = String(p.assignee || "").trim().toLowerCase();
+      var tAssigneeName = String(p.assigneeName || "").trim();
       var recObj = {
         id: tid || ("TV_" + Date.now().toString(36) + "_" + Math.floor(100 + Math.random() * 900)),
         kind: tKind,
@@ -1249,31 +1340,49 @@ function doGet(e) {
         title: tTitle,
         desc: String(p.desc || "").trim(),
         priority: String(p.priority || "thuong").trim(),
-        dueDate: String(p.dueDate || "").trim(),
+        startDate: tStartDate,
+        dueDate: tDueDate,
+        reminderPct: remPct,
         docCode: String(p.docCode || "").trim(),
         docQty: String(p.docQty || "").trim(),
         period: String(p.period || "").trim(),
         attachUrl: String(p.attachUrl || "").trim(),
-        createdBy: sTask.username,
+        createdBy: myTaskUser,
         createdByName: sTask.fullname || sTask.username,
         createdByPos: myPos,
         createdAt: nowTaskStr,
         updatedAt: nowTaskStr,
-        assignee: String(p.assignee || "").trim().toLowerCase(),
-        assigneeName: String(p.assigneeName || "").trim(),
+        assignee: tAssignee,
+        assigneeName: tAssigneeName,
         assigneePos: String(p.assigneePos || "").trim(),
         subAssignee: "",
         subAssigneeName: "",
         delegatedBy: "",
         delegatedByName: "",
         delegatedAt: "",
+        acceptedBy: "",
+        acceptedByUser: "",
+        acceptedAt: "",
+        remindCount: 0,
+        lastRemindAt: "",
+        lastRemindBy: "",
+        lastRemindNote: "",
+        pendingProgressReport: false,
+        lastProgressAt: "",
+        progressHistory: [],
+        completionReport: "",
+        completionAttachUrl: "",
+        completedSubmittedAt: "",
+        completedSubmittedBy: "",
         progress: Number(p.progress) || 0,
         status: String(p.status || defaultStatus).trim(),
         confirmedBy: "",
         confirmedAt: "",
         approvedBy: "",
         approvedAt: "",
-        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : "Khởi tạo & giao việc") }]
+        approvalRating: "",
+        approvalNote: "",
+        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : ("Khởi tạo & giao việc (từ " + tStartDate + " đến " + (tDueDate || "—") + ", nhắc mốc " + remPct + "%)")) }]
       };
       if (idxT >= 0) {
         var old = listT[idxT];
@@ -1286,19 +1395,46 @@ function doGet(e) {
         recObj.delegatedBy = old.delegatedBy || "";
         recObj.delegatedByName = old.delegatedByName || "";
         recObj.delegatedAt = old.delegatedAt || "";
+        recObj.acceptedBy = old.acceptedBy || "";
+        recObj.acceptedByUser = old.acceptedByUser || "";
+        recObj.acceptedAt = old.acceptedAt || "";
+        recObj.remindCount = Number(old.remindCount) || 0;
+        recObj.lastRemindAt = old.lastRemindAt || "";
+        recObj.lastRemindBy = old.lastRemindBy || "";
+        recObj.lastRemindNote = old.lastRemindNote || "";
+        recObj.pendingProgressReport = !!old.pendingProgressReport;
+        recObj.lastProgressAt = old.lastProgressAt || "";
+        recObj.progressHistory = Array.isArray(old.progressHistory) ? old.progressHistory : [];
+        recObj.completionReport = old.completionReport || "";
+        recObj.completionAttachUrl = old.completionAttachUrl || "";
+        recObj.completedSubmittedAt = old.completedSubmittedAt || "";
+        recObj.completedSubmittedBy = old.completedSubmittedBy || "";
         recObj.confirmedBy = old.confirmedBy || "";
         recObj.confirmedAt = old.confirmedAt || "";
         recObj.approvedBy = old.approvedBy || "";
         recObj.approvedAt = old.approvedAt || "";
+        recObj.approvalRating = old.approvalRating || "";
+        recObj.approvalNote = old.approvalNote || "";
         recObj.logs = Array.isArray(old.logs) ? old.logs : [];
         recObj.logs.unshift({ at: nowTaskStr, by: sTask.fullname || sTask.username, text: "Cập nhật nội dung" });
         listT[idxT] = recObj;
       } else {
         listT.unshift(recObj);
+        if (tKind === "giao_viec" && tAssignee) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            tAssignee,
+            recObj,
+            "new_task",
+            "Bạn vừa được giao việc mới (từ " + tStartDate + " đến " + (tDueDate || "—") + "). Vui lòng xác nhận đã nhận việc!",
+            "accept",
+            true
+          );
+        }
       }
       if (listT.length > 500) listT = listT.slice(0, 500);
       saveUnitTasks(taskUnit, listT);
-      return outputJsonOrJsonp({ status: "ok", item: recObj, message: "✅ Đã lưu thành công!" }, cb);
+      return outputJsonOrJsonp({ status: "ok", item: recObj, message: "✅ Đã lưu & gửi thông báo giao việc!" }, cb);
     }
 
     if (p.api === "task_action") {
@@ -1313,7 +1449,10 @@ function doGet(e) {
       if (aIdx < 0) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần cập nhật." }, cb);
       var itemA = listA[aIdx];
       if (!Array.isArray(itemA.logs)) itemA.logs = [];
+      if (!Array.isArray(itemA.progressHistory)) itemA.progressHistory = [];
       var actorName = sTask.fullname || sTask.username;
+      var currentExecutor = String(itemA.subAssignee || itemA.assignee || "").trim().toLowerCase();
+      var currentLeader = String(itemA.delegatedBy || itemA.createdBy || "").trim().toLowerCase();
 
       if (aAct === "delegate") {
         var delUser = String(p.delegateTo || "").trim().toLowerCase();
@@ -1321,22 +1460,121 @@ function doGet(e) {
         if (!delUser) return outputJsonOrJsonp({ status: "error", message: "Vui lòng chọn cán bộ quản lý nhận việc." }, cb);
         itemA.subAssignee = delUser;
         itemA.subAssigneeName = delName;
-        itemA.delegatedBy = sTask.username;
+        itemA.delegatedBy = myTaskUser;
         itemA.delegatedByName = actorName;
         itemA.delegatedAt = nowTaskStr;
+        itemA.acceptedBy = "";
+        itemA.acceptedByUser = "";
+        itemA.acceptedAt = "";
+        if (itemA.status !== "hoan_thanh") itemA.status = "moi";
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Giao tiếp cho cán bộ " + delName + " (chờ xác nhận nhận việc)" + (aNote ? (": " + aNote) : "") });
+        pushPrivateTaskNotif(
+          taskUnit,
+          delUser,
+          itemA,
+          "new_task",
+          "Bạn vừa được giao tiếp công việc mới (hạn " + (itemA.dueDate || "—") + "). Vui lòng xác nhận đã nhận việc!" + (aNote ? (" Ghi chú: " + aNote) : ""),
+          "accept",
+          true
+        );
+      } else if (aAct === "accept") {
+        itemA.acceptedBy = actorName;
+        itemA.acceptedByUser = myTaskUser;
+        itemA.acceptedAt = nowTaskStr;
         if (itemA.status === "moi") itemA.status = "dang_lam";
-        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Giao tiếp cho cán bộ " + delName + (aNote ? (": " + aNote) : "") });
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✋ Đã xác nhận tiếp nhận công việc" + (aNote ? (" — " + aNote) : "") });
+        if (currentLeader && currentLeader !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentLeader,
+            itemA,
+            "accept_done",
+            actorName + " đã xác nhận tiếp nhận công việc." + (aNote ? (" Ghi chú: " + aNote) : ""),
+            "none",
+            false
+          );
+        }
+      } else if (aAct === "remind") {
+        var remTarget = currentExecutor || String(itemA.assignee || "").trim().toLowerCase();
+        if (!remTarget) return outputJsonOrJsonp({ status: "error", message: "Công việc chưa có cán bộ nhận việc để nhắc." }, cb);
+        itemA.remindCount = (Number(itemA.remindCount) || 0) + 1;
+        itemA.lastRemindAt = nowTaskStr;
+        itemA.lastRemindBy = actorName;
+        itemA.lastRemindNote = aNote || "Đề nghị cập nhật tiến độ hoàn thành công việc (%)";
+        itemA.pendingProgressReport = true;
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "🔔 Nhắc việc & yêu cầu báo tiến độ (lần " + itemA.remindCount + ")" + (aNote ? (": " + aNote) : "") });
+        pushPrivateTaskNotif(
+          taskUnit,
+          remTarget,
+          itemA,
+          "remind_progress",
+          "🔔 Nhắc tiến độ: " + (aNote || "Đề nghị đồng chí báo cáo tiến độ hoàn thành công việc (%) ngay trên ứng dụng."),
+          "progress",
+          true
+        );
       } else if (aAct === "progress") {
         var pct = Math.max(0, Math.min(100, parseInt(p.progress || "0", 10) || 0));
         itemA.progress = pct;
+        itemA.lastProgressAt = nowTaskStr;
+        itemA.pendingProgressReport = false;
+        if (!itemA.acceptedAt && (myTaskUser === currentExecutor)) {
+          itemA.acceptedBy = actorName;
+          itemA.acceptedByUser = myTaskUser;
+          itemA.acceptedAt = nowTaskStr;
+        }
         if (p.status) {
           itemA.status = String(p.status).trim();
         } else if (pct >= 100) {
           itemA.status = "cho_duyet";
-        } else if (pct > 0) {
+        } else {
           itemA.status = "dang_lam";
         }
-        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Cập nhật tiến độ " + pct + "%" + (aNote ? (" — " + aNote) : "") });
+        itemA.progressHistory.unshift({ at: nowTaskStr, by: actorName, progress: pct, note: aNote });
+        if (itemA.progressHistory.length > 20) itemA.progressHistory = itemA.progressHistory.slice(0, 20);
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "📈 Báo cáo tiến độ " + pct + "%" + (aNote ? (" — " + aNote) : "") });
+        if (currentLeader && currentLeader !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentLeader,
+            itemA,
+            "progress_update",
+            actorName + " báo cáo tiến độ đạt " + pct + "%" + (aNote ? (": " + aNote) : "."),
+            itemA.status === "cho_duyet" ? "approve" : "none",
+            false
+          );
+        }
+      } else if (aAct === "submit_completion") {
+        itemA.progress = 100;
+        itemA.status = "cho_duyet";
+        itemA.pendingProgressReport = false;
+        itemA.lastProgressAt = nowTaskStr;
+        if (!itemA.acceptedAt) {
+          itemA.acceptedBy = actorName;
+          itemA.acceptedByUser = myTaskUser;
+          itemA.acceptedAt = nowTaskStr;
+        }
+        itemA.completionReport = aNote || "Đã hoàn thành công việc theo yêu cầu.";
+        if (p.attachUrl) itemA.completionAttachUrl = String(p.attachUrl).trim();
+        itemA.completedSubmittedAt = nowTaskStr;
+        itemA.completedSubmittedBy = actorName;
+        itemA.progressHistory.unshift({ at: nowTaskStr, by: actorName, progress: 100, note: "Báo cáo hoàn thành: " + itemA.completionReport });
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "📤 Gửi báo cáo hoàn thành (100%) trình Lãnh đạo duyệt — " + itemA.completionReport });
+        var notifyLeaders = {};
+        if (itemA.createdBy) notifyLeaders[String(itemA.createdBy).toLowerCase()] = true;
+        if (itemA.delegatedBy) notifyLeaders[String(itemA.delegatedBy).toLowerCase()] = true;
+        Object.keys(notifyLeaders).forEach(function(lu) {
+          if (lu && lu !== myTaskUser) {
+            pushPrivateTaskNotif(
+              taskUnit,
+              lu,
+              itemA,
+              "completion_submitted",
+              "📤 " + actorName + " đã gửi báo cáo hoàn thành công việc, đề nghị Lãnh đạo xem và duyệt: " + itemA.completionReport,
+              "approve",
+              true
+            );
+          }
+        });
       } else if (aAct === "handover_confirm") {
         itemA.status = "da_nhan";
         itemA.progress = 100;
@@ -1346,15 +1584,42 @@ function doGet(e) {
       } else if (aAct === "approve") {
         itemA.status = "hoan_thanh";
         itemA.progress = 100;
+        itemA.pendingProgressReport = false;
         itemA.approvedBy = actorName;
         itemA.approvedAt = nowTaskStr;
-        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✅ Đã duyệt hoàn thành" + (aNote ? (" — " + aNote) : "") });
+        itemA.approvalRating = String(p.rating || "tot").trim();
+        itemA.approvalNote = aNote;
+        var ratingTxt = itemA.approvalRating === "xuat_sac" ? "Xuất sắc" : (itemA.approvalRating === "hoan_thanh" ? "Hoàn thành" : "Hoàn thành tốt");
+        itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "✅ Đã duyệt hoàn thành (" + ratingTxt + ")" + (aNote ? (" — " + aNote) : "") });
+        if (currentExecutor && currentExecutor !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentExecutor,
+            itemA,
+            "approved",
+            "✅ Lãnh đạo " + actorName + " đã duyệt hoàn thành (" + ratingTxt + ") và lưu vào lịch sử tháng." + (aNote ? (" Nhận xét: " + aNote) : ""),
+            "none",
+            true
+          );
+        }
       } else if (aAct === "reject") {
         itemA.status = "dang_lam";
+        itemA.pendingProgressReport = true;
         if (itemA.progress >= 100) itemA.progress = 80;
         itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "↩️ Yêu cầu bổ sung" + (aNote ? (": " + aNote) : "") });
+        if (currentExecutor && currentExecutor !== myTaskUser) {
+          pushPrivateTaskNotif(
+            taskUnit,
+            currentExecutor,
+            itemA,
+            "rejected",
+            "↩️ Lãnh đạo " + actorName + " yêu cầu bổ sung trước khi duyệt hoàn thành" + (aNote ? (": " + aNote) : "."),
+            "progress",
+            true
+          );
+        }
       }
-      if (itemA.logs.length > 30) itemA.logs = itemA.logs.slice(0, 30);
+      if (itemA.logs.length > 40) itemA.logs = itemA.logs.slice(0, 40);
       itemA.updatedAt = nowTaskStr;
       listA[aIdx] = itemA;
       saveUnitTasks(taskUnit, listA);
@@ -1369,7 +1634,7 @@ function doGet(e) {
         if (listD[di].id === dId) { targetD = listD[di]; break; }
       }
       if (!targetD) return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy bản ghi cần xóa." }, cb);
-      if (myPos !== "lanh_dao" && sTask.role !== "admin" && targetD.createdBy !== sTask.username) {
+      if (myPos !== "lanh_dao" && sTask.role !== "admin" && targetD.createdBy !== myTaskUser) {
         return outputJsonOrJsonp({ status: "error", message: "Chỉ Lãnh đạo hoặc người lập mới được xóa bản ghi này." }, cb);
       }
       var nextD = listD.filter(function(x) { return x.id !== dId; });
