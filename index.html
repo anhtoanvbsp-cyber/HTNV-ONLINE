@@ -412,15 +412,28 @@
       <section id="tabLookup" class="tab-panel space-y-3">
         <!-- Search & Filter Card -->
         <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-200/80 p-3 space-y-2.5">
+          <!-- Mode Switcher: KH Cá nhân & Món vay / KH Tổ chức -->
+          <div class="grid grid-cols-2 gap-1.5 bg-emerald-50/80 p-1 rounded-xl border border-emerald-200/80">
+            <button type="button" id="btnLookupModeIndividual" onclick="setLookupMode('individual')"
+              class="py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>👤 KH Cá nhân &amp; Món vay</span>
+            </button>
+            <button type="button" id="btnLookupModeOrg" onclick="setLookupMode('org')"
+              class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-emerald-900 hover:bg-white/80 transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>🏛️ KH Tổ chức</span>
+              <span id="lookupOrgCountBadge" class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">0</span>
+            </button>
+          </div>
+
           <div class="relative">
             <input id="searchQuery" type="search" oninput="debouncedSearch()"
-              placeholder="🔍 Nhập Tên KH, CCCD, Mã KH, Mã món vay, SĐT, Tên Tổ trưởng..."
+              placeholder="🔍 Nhập Tên KH, CCCD, Mã KH, Số TK CASA, Mã món vay, SĐT, Tên Tổ trưởng..."
               class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border-2 border-emerald-500/45 focus:border-emerald-600 focus:outline-none text-sm font-medium bg-emerald-50/30 focus:bg-white transition" />
             <button onclick="clearSearchQuery()" title="Xoá từ khoá"
               class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold text-sm px-1.5 cursor-pointer">✕</button>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div id="lookupIndividualFilters" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <select id="filterXa" onchange="onFilterXaChange()" class="px-2.5 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white focus:border-emerald-500 focus:outline-none">
               <option value="">-- Tất cả Xã --</option>
             </select>
@@ -437,6 +450,23 @@
               <option value="QH">⚠️ Nợ quá hạn (QH)</option>
               <option value="KHOANH">⏳ Nợ khoanh</option>
               <option value="PROFILE">Hồ sơ chưa có khoản vay</option>
+            </select>
+          </div>
+
+          <div id="lookupOrgFilters" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="filterOrgXa" onchange="runLookupSearch()" class="px-2.5 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white focus:border-emerald-500 focus:outline-none">
+              <option value="">-- Tất cả Xã --</option>
+            </select>
+            <select id="filterOrgType" onchange="runLookupSearch()" class="px-2.5 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white focus:border-emerald-500 focus:outline-none">
+              <option value="">-- Tất cả Loại tổ chức --</option>
+              <option value="HOI">🤝 Hội đoàn thể (HND, HPN, HCCB, ĐTN)</option>
+              <option value="COQUAN">🏛️ Cơ quan / Đơn vị / Quỹ</option>
+              <option value="DN">🏢 Doanh nghiệp / HTX</option>
+            </select>
+            <select id="filterOrgCasa" onchange="runLookupSearch()" class="px-2.5 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white focus:border-emerald-500 focus:outline-none">
+              <option value="">-- Tất cả TK CASA --</option>
+              <option value="HAS_CASA">💳 Có TK CASA hoạt động</option>
+              <option value="HAS_BAL">💰 Có số dư CASA &gt; 0 đ</option>
             </select>
           </div>
 
@@ -1362,6 +1392,69 @@
     </div>
   </div>
 
+  <!-- ==================== VIETQR TRANSFER MODAL (TK CASA VBSP · BIN 999888) ==================== -->
+  <div id="vietQrTransferModal" class="fixed inset-0 z-[60] bg-emerald-950/75 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[94vh] flex flex-col overflow-hidden border border-emerald-300">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <div class="min-w-0 pr-2">
+          <h3 class="font-extrabold text-sm sm:text-base flex items-center gap-1.5">📱 Mã VietQR Chuyển Tiền CASA</h3>
+          <p id="vqrModalSub" class="text-[11px] text-emerald-50 truncate">NHCSXH (VBSP · BIN 999888 · NAPAS 247)</p>
+        </div>
+        <button type="button" onclick="closeVietQrModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-3.5 overflow-y-auto space-y-3 text-xs bg-slate-50/80">
+        <div class="space-y-2 bg-white rounded-xl p-3 border border-emerald-200/80 shadow-xs">
+          <div>
+            <label for="vqrAccountSelect" class="block text-[11px] font-bold text-slate-700 mb-1">Chọn tài khoản CASA nhận tiền</label>
+            <select id="vqrAccountSelect" onchange="updateVietQrModalCard()"
+              class="w-full px-2.5 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-slate-900 focus:border-emerald-600 focus:outline-none"></select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="vqrAmountInput" class="block text-[11px] font-bold text-slate-700 mb-1">Số tiền chuyển (đồng)</label>
+              <input id="vqrAmountInput" type="text" inputmode="numeric" oninput="onVietQrAmountInput()"
+                placeholder="Để trống nếu KH tự nhập"
+                class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-emerald-800 focus:border-emerald-600 focus:outline-none" />
+            </div>
+            <div>
+              <label for="vqrMemoInput" class="block text-[11px] font-bold text-slate-700 mb-1">Nội dung CK (không dấu, ≤ 25 ký tự)</label>
+              <input id="vqrMemoInput" type="text" maxlength="25" oninput="updateVietQrModalCard()"
+                placeholder="VD: NOP LAI / GUI TK"
+                class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none" />
+            </div>
+          </div>
+          <div id="vqrQuickAmounts" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <!-- Live VietQR Card -->
+        <div id="vqrPreviewCard" class="bg-white rounded-2xl border-2 border-emerald-600 shadow-sm p-4 text-center space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-500">Quét mã VietQR để chuyển tiền đến</div>
+          <div id="vqrCardName" class="text-base font-black text-slate-900 uppercase tracking-tight leading-snug break-words">—</div>
+          <div id="vqrCardAccount" class="text-xl font-black font-mono text-emerald-700 tracking-wider">—</div>
+          <div id="vqrCardBank" class="text-[11px] font-semibold text-slate-500">NHCSXH (VBSP)</div>
+          <div class="flex items-center justify-center py-1.5">
+            <canvas id="vqrQrCanvas" width="246" height="246" class="rounded-lg border border-slate-200 bg-white max-w-full h-auto"></canvas>
+          </div>
+          <div id="vqrCardError" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"></div>
+          <div id="vqrCardMeta" class="text-[11px] text-slate-600 font-semibold">—</div>
+          <div id="vqrCardAmountDisplay" class="text-xs font-extrabold text-emerald-700"></div>
+          <div id="vqrCardMemoDisplay" class="text-[11px] font-semibold text-slate-600"></div>
+        </div>
+
+        <!-- Actions -->
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <button type="button" onclick="downloadVietQrCardPng()"
+            class="py-2 px-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-xs cursor-pointer">💾 Lưu ảnh QR</button>
+          <button type="button" onclick="shareVietQrCardPng()"
+            class="py-2 px-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs shadow-xs cursor-pointer">📤 Chia sẻ</button>
+          <button type="button" onclick="copyVietQrAccountNumber()"
+            class="py-2 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs cursor-pointer">📋 Copy STK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL TẠO / SỬA GIAO VIỆC · CHỨNG TỪ · BÁO CÁO ==================== -->
   <div id="taskFormModal" class="fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden border border-emerald-200">
@@ -1815,22 +1908,23 @@
     const IDB_NAME = "htnv_online_cache_db_v1";
     const IDB_STORE = "snapshots";
 
-    // Danh mục PGD thuộc Chi nhánh NHCSXH tỉnh Điện Biên (tự động cập nhật chính xác theo Oracle dmpos khi đồng bộ)
+    // Danh mục PGD thuộc Chi nhánh NHCSXH tỉnh Điện Biên (khớp chính xác 100% mã PGD từ Oracle dmpos)
     const DIEN_BIEN_DEFAULT_UNITS = [
-      { unitCode: "006301", unitName: "Hội sở tỉnh (CN Điện Biên)" },
-      { unitCode: "006302", unitName: "PGD TP Điện Biên Phủ" },
-      { unitCode: "006303", unitName: "PGD Thị xã Mường Lay" },
-      { unitCode: "006304", unitName: "PGD Điện Biên" },
-      { unitCode: "006305", unitName: "PGD Tuần Giáo" },
-      { unitCode: "006306", unitName: "PGD Mường Chà" },
-      { unitCode: "006307", unitName: "PGD Tủa Chùa" },
-      { unitCode: "006308", unitName: "PGD Mường Nhé" },
-      { unitCode: "006309", unitName: "PGD Mường Ảng" },
+      { unitCode: "006301", unitName: "PGD Mường Lay" },
+      { unitCode: "006302", unitName: "PGD Mường Chà" },
+      { unitCode: "006304", unitName: "PGD Tuần Giáo" },
+      { unitCode: "006305", unitName: "PGD Tủa Chùa" },
+      { unitCode: "006306", unitName: "PGD Mường Ảng" },
+      { unitCode: "006309", unitName: "Hội sở CN Điện Biên" },
       { unitCode: "006310", unitName: "PGD Điện Biên Đông" },
-      { unitCode: "006311", unitName: "PGD Nậm Pồ" }
+      { unitCode: "006311", unitName: "PGD Mường Thanh" },
+      { unitCode: "006312", unitName: "PGD Nậm Pồ" },
+      { unitCode: "006313", unitName: "PGD Mường Nhé" }
     ];
 
-    let appData = { meta: null, loans: [], profiles: [], plan: null };
+    let appData = { meta: null, loans: [], profiles: [], orgs: [], plan: null };
+    let currentLookupMode = "individual"; // "individual" | "org"
+    let lookupMatchedOrgs = [];
     let sessionState = null; // { token, user: { username, fullname, role, unitCode }, activeUnit, availableUnits, branchUnits }
     let activeUnitCode = "";
     let availableUnits = [];
@@ -2542,27 +2636,41 @@
           return true;
         });
       }
+      const orgsArr = Array.isArray(parsed.orgs) ? parsed.orgs : [];
+      if (isDbdUnit) {
+        orgsArr.forEach(o => {
+          const mapped = normalizeDbdCommuneClient(o[7], "", o[8]);
+          if (mapped) o[7] = mapped;
+        });
+      }
       appData = {
         meta: rawMeta,
         loans: loansArr,
         profiles: profilesArr,
+        orgs: orgsArr,
         plan: parsed.plan || null,
         vb4336Mergers: Array.isArray(parsed.vb4336Mergers) ? parsed.vb4336Mergers : [],
         vb4336MergerPeriod: String(parsed.vb4336MergerPeriod || (rawMeta && rawMeta.vb4336MergerPeriod) || "")
       };
-      // Build normalized search index once in memory for <20ms instant search
+      // Build normalized search index once in memory for <20ms instant search (bao gồm cả Số TK CASA/TIDE)
       appData.loans.forEach(r => {
-        r._s = normVn(`${r[0]} ${r[1]} ${r[2]} ${r[3]} ${r[4]} ${r[5]} ${r[6]} ${r[7]} ${r[9]} ${r[10]}`);
+        r._s = normVn(`${r[0]} ${r[1]} ${r[2]} ${r[3]} ${r[4]} ${r[5]} ${r[6]} ${r[7]} ${r[9]} ${r[10]} ${r[26] || ""} ${r[35] || ""}`);
       });
       appData.profiles.forEach(p => {
-        p._s = normVn(`${p[0]} ${p[1]} ${p[2]} ${p[3]} ${p[4]} ${p[5]} ${p[10]} ${p[11]}`);
+        p._s = normVn(`${p[0]} ${p[1]} ${p[2]} ${p[3]} ${p[4]} ${p[5]} ${p[10]} ${p[11]} ${p[14] || ""} ${p[16] || ""}`);
       });
+      appData.orgs.forEach(o => {
+        o._s = normVn(`${o[0]} ${o[1]} ${o[2]} ${o[3]} ${o[6]} ${o[7]} ${o[8]} ${o[9]} ${o[10]} ${o[12] || ""} ${o[13] || ""}`);
+      });
+
+      const orgBadge = document.getElementById("lookupOrgCountBadge");
+      if (orgBadge) orgBadge.textContent = appData.orgs.length.toLocaleString("vi-VN");
 
       const m = appData.meta;
       document.getElementById("hdrUnitName").textContent = m.unitName ? `HTNV · ${m.unitName}` : "HTNV Online";
       document.getElementById("hdrSyncBadge").textContent = m.snapshotDate ? `SL ${m.snapshotDate}` : "Đã đồng bộ";
       document.getElementById("hdrSubInfo").textContent =
-        `${appData.loans.length.toLocaleString("vi-VN")} món vay • ${appData.profiles.length.toLocaleString("vi-VN")} hồ sơ khác • Cập nhật ${m.syncedAt || ""}`;
+        `${appData.loans.length.toLocaleString("vi-VN")} món vay • ${appData.profiles.length.toLocaleString("vi-VN")} hồ sơ${appData.orgs.length > 0 ? ` • ${appData.orgs.length.toLocaleString("vi-VN")} tổ chức` : ""} • Cập nhật ${m.syncedAt || ""}`;
 
       populateFilterDropdowns();
       runLookupSearch();
@@ -2609,10 +2717,13 @@
           [...items].sort((a, b) => a.localeCompare(b, "vi")).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
         el.value = cur;
       };
+      const orgXaSet = new Set();
+      (appData.orgs || []).forEach(o => { if (o[7]) orgXaSet.add(o[7]); });
       fillSel("filterXa", "-- Tất cả Xã --", xaSet);
       fillSel("filterDgd", "-- Tất cả Điểm GD --", dgdSet);
       fillSel("filterProgram", "-- Tất cả Chương trình --", progSet);
       fillSel("overdueFilterXa", "-- Tất cả Xã --", xaSet);
+      fillSel("filterOrgXa", "-- Tất cả Xã --", orgXaSet.size > 0 ? orgXaSet : xaSet);
     }
 
     function onFilterXaChange() {
@@ -2636,12 +2747,49 @@
       runLookupSearch();
     }
 
+    function setLookupMode(mode) {
+      currentLookupMode = mode === "org" ? "org" : "individual";
+      const isOrg = currentLookupMode === "org";
+      const bInd = document.getElementById("btnLookupModeIndividual");
+      const bOrg = document.getElementById("btnLookupModeOrg");
+      const fInd = document.getElementById("lookupIndividualFilters");
+      const fOrg = document.getElementById("lookupOrgFilters");
+      const inp = document.getElementById("searchQuery");
+      if (bInd) {
+        bInd.className = !isOrg
+          ? "py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+          : "py-1.5 px-2.5 rounded-lg text-xs font-bold text-emerald-900 hover:bg-white/80 transition cursor-pointer flex items-center justify-center gap-1.5";
+      }
+      if (bOrg) {
+        bOrg.className = isOrg
+          ? "py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+          : "py-1.5 px-2.5 rounded-lg text-xs font-bold text-emerald-900 hover:bg-white/80 transition cursor-pointer flex items-center justify-center gap-1.5";
+      }
+      if (fInd) fInd.classList.toggle("hidden", isOrg);
+      if (fOrg) fOrg.classList.toggle("hidden", !isOrg);
+      if (inp) {
+        inp.placeholder = isOrg
+          ? "🔍 Nhập Tên tổ chức, Mã KH, Số TK CASA, MST/Số QĐ, Người đại diện, SĐT..."
+          : "🔍 Nhập Tên KH, CCCD, Mã KH, Số TK CASA, Mã món vay, SĐT, Tên Tổ trưởng...";
+      }
+      runLookupSearch();
+    }
+
     function resetLookupFilters() {
       document.getElementById("searchQuery").value = "";
-      document.getElementById("filterXa").value = "";
-      onFilterXaChange();
-      document.getElementById("filterProgram").value = "";
-      document.getElementById("filterStatus").value = "";
+      if (currentLookupMode === "org") {
+        const fx = document.getElementById("filterOrgXa");
+        const ft = document.getElementById("filterOrgType");
+        const fc = document.getElementById("filterOrgCasa");
+        if (fx) fx.value = "";
+        if (ft) ft.value = "";
+        if (fc) fc.value = "";
+      } else {
+        document.getElementById("filterXa").value = "";
+        onFilterXaChange();
+        document.getElementById("filterProgram").value = "";
+        document.getElementById("filterStatus").value = "";
+      }
       runLookupSearch();
     }
 
@@ -2650,8 +2798,8 @@
       const nameNorm = normVn(row[1] || "").replace(/\s+/g, " ").trim();
       if (isNumericQuery) {
         const idFields = type === "loan"
-          ? [row[0], row[2], row[3], row[6], row[9], row[26]]
-          : [row[0], row[2], row[3], row[14]];
+          ? [row[0], row[2], row[3], row[6], row[9], row[26], row[35]]
+          : [row[0], row[2], row[3], row[14], row[16]];
         const hit = idFields.some(v => String(v || "").toLowerCase().includes(qNorm));
         return hit ? 1 : 0;
       }
@@ -2665,7 +2813,194 @@
       return 0;
     }
 
+    function runOrgLookupSearch() {
+      const qRaw = (document.getElementById("searchQuery").value || "").trim();
+      const qNorm = normVn(qRaw).replace(/\s+/g, " ").trim();
+      const qTokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
+      const fXa = (document.getElementById("filterOrgXa")?.value || "").trim();
+      const fType = (document.getElementById("filterOrgType")?.value || "").trim();
+      const fCasa = (document.getElementById("filterOrgCasa")?.value || "").trim();
+
+      lookupDisplayLimit = 60;
+      const orgs = Array.isArray(appData.orgs) ? appData.orgs : [];
+      const matched = [];
+
+      for (let i = 0; i < orgs.length; i++) {
+        const o = orgs[i];
+        if (fXa && o[7] !== fXa) continue;
+        if (fType) {
+          const lt = normVn(o[9] || "");
+          if (fType === "HOI" && !lt.includes("hoi") && !lt.includes("doan")) continue;
+          if (fType === "COQUAN" && !lt.includes("co quan") && !lt.includes("quy") && !lt.includes("don vi")) continue;
+          if (fType === "DN" && !lt.includes("doanh nghiep") && !lt.includes("htx")) continue;
+        }
+        const casaCnt = Number(o[14]) || 0;
+        const casaBal = Number(o[11]) || 0;
+        if (fCasa === "HAS_CASA" && casaCnt <= 0) continue;
+        if (fCasa === "HAS_BAL" && casaBal <= 0) continue;
+        if (qTokens.length > 0 && !qTokens.every(t => (o._s || "").includes(t))) continue;
+        matched.push(o);
+      }
+
+      lookupMatchedOrgs = matched;
+      const withCasa = matched.filter(o => (Number(o[14]) || 0) > 0).length;
+      const sumCasa = matched.reduce((s, o) => s + (Number(o[11]) || 0), 0);
+      document.getElementById("lookupResultStats").textContent =
+        `Tìm thấy ${matched.length.toLocaleString("vi-VN")} khách hàng tổ chức • ${withCasa.toLocaleString("vi-VN")} tổ chức có TK CASA • Tổng số dư CASA: ${fmtMoney(sumCasa)}`;
+      renderOrgLookupResults();
+    }
+
+    function renderOrgLookupResults() {
+      const container = document.getElementById("lookupResultsList");
+      const loadMore = document.getElementById("lookupLoadMoreWrap");
+      if (!appData.orgs || appData.orgs.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-amber-200 p-6 text-center space-y-1.5">
+            <div class="text-2xl">🏛️</div>
+            <div class="text-xs font-extrabold text-slate-800">Chưa có dữ liệu Khách hàng Tổ chức trong bản đồng bộ hiện tại</div>
+            <div class="text-[11px] text-slate-500">Vui lòng mở <strong>HTNV Desktop</strong> (bản mới) trên máy chủ và bấm <strong>Đồng bộ HTNV Online</strong> để tải danh sách Khách hàng Tổ chức &amp; tài khoản CASA từ Oracle.</div>
+          </div>`;
+        loadMore.classList.add("hidden");
+        return;
+      }
+      if (lookupMatchedOrgs.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Không tìm thấy khách hàng tổ chức phù hợp.</div>`;
+        loadMore.classList.add("hidden");
+        return;
+      }
+
+      const slice = lookupMatchedOrgs.slice(0, lookupDisplayLimit);
+      container.innerHTML = slice.map((o, idx) => {
+        const dep = parseCustomerDepositAccounts(o[13], o[12], o[11], o[1]);
+        const validQrCasa = dep.casaAccounts.filter(a => isValidVietQrAccountNumber(a.account));
+        const qrBtn = validQrCasa.length > 0
+          ? `<button type="button" onclick="event.stopPropagation(); openOrgQuickVietQr(${idx})"
+               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10.5px] font-extrabold shadow-xs cursor-pointer">📱 QR CK</button>`
+          : "";
+        const accPreview = dep.casaAccounts.slice(0, 2).map(a =>
+          `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-[10px] font-bold">CASA ${escapeHtml(a.productCode)}: ${escapeHtml(a.account)}</span>`
+        ).join(" ");
+        const moreAcc = dep.casaAccounts.length > 2 ? `<span class="text-[10px] font-bold text-slate-500">+${dep.casaAccounts.length - 2} TK</span>` : "";
+        return `
+          <div onclick="openOrganizationDetail(${idx})"
+            class="bg-white hover:bg-emerald-50/50 active:bg-emerald-50 rounded-2xl border ${validQrCasa.length > 0 ? 'border-emerald-200' : 'border-slate-200'} p-3 shadow-sm cursor-pointer transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-extrabold text-sm text-slate-900">${escapeHtml(o[1] || "Tổ chức")}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">${escapeHtml(o[9] || "Tổ chức")}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  Mã KH: <strong class="font-mono text-slate-700">${escapeHtml(o[0])}</strong>
+                  ${o[2] ? ` • MST/QĐ: <strong class="font-mono text-slate-700">${escapeHtml(o[2])}</strong>` : (o[3] ? ` • Số GPHĐ: <strong class="font-mono text-slate-700">${escapeHtml(o[3])}</strong>` : "")}
+                </div>
+                ${o[10] ? `<div class="text-[11px] text-slate-600 mt-0.5 truncate">👤 ${escapeHtml(o[10])}</div>` : ""}
+              </div>
+              <div class="text-right flex-shrink-0 space-y-1">
+                <div class="font-extrabold text-sm ${Number(o[11]) > 0 ? 'text-emerald-700' : 'text-slate-500'}">${fmtMoney(o[11])}</div>
+                <div class="text-[10px] font-bold text-slate-500">${dep.casaAccounts.length} TK CASA${dep.tideAccounts.length > 0 ? ` · ${dep.tideAccounts.length} TIDE` : ""}</div>
+                ${qrBtn}
+              </div>
+            </div>
+            <div class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+              <span class="truncate">📍 ${escapeHtml(o[7] || o[8] || "Chưa rõ địa bàn")}</span>
+              <div class="flex flex-wrap items-center gap-1">${accPreview} ${moreAcc}</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      loadMore.classList.toggle("hidden", lookupMatchedOrgs.length <= lookupDisplayLimit);
+    }
+
+    function openOrgQuickVietQr(idx) {
+      const o = lookupMatchedOrgs[idx];
+      if (!o) return;
+      const dep = parseCustomerDepositAccounts(o[13], o[12], o[11], o[1]);
+      openVietQrModal(o[1] || "Khách hàng Tổ chức", dep.casaAccounts, 0, []);
+    }
+
+    function openOrganizationDetail(idx) {
+      const o = lookupMatchedOrgs[idx];
+      if (!o) return;
+      const maKh = o[0];
+      const orgName = o[1] || "Khách hàng Tổ chức";
+      const dep = parseCustomerDepositAccounts(o[13], o[12], o[11], orgName);
+      const validQrCasa = dep.casaAccounts.filter(a => isValidVietQrAccountNumber(a.account));
+      const allLoansOfOrg = (appData.loans || []).filter(l => l[0] === maKh);
+
+      window.__activeModalDepositAccounts = dep.casaAccounts;
+      window.__activeModalOwnerName = orgName;
+      window.__activeModalQuickAmounts = [];
+
+      document.getElementById("modalCustName").textContent = `🏛️ ${orgName}`;
+      document.getElementById("modalCustSub").textContent = `Mã KH: ${maKh} • ${o[9] || "Khách hàng Tổ chức"} ${o[7] ? "• " + o[7] : ""}`;
+
+      const phone = o[6] || "";
+      const phoneBtn = phone
+        ? `<a href="tel:${escapeHtml(phone.replace(/[^0-9+]/g, ''))}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">📞 Gọi ${escapeHtml(phone)}</a>`
+        : "";
+      const qrHeaderBtn = validQrCasa.length > 0
+        ? `<button type="button" onclick="openVietQrFromActiveModal(0)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-xs cursor-pointer">📱 Mã QR chuyển tiền</button>`
+        : "";
+
+      const peopleLines = o[10]
+        ? String(o[10]).split("|").map(s => s.trim()).filter(Boolean)
+            .map(s => `<div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold">👤 ${escapeHtml(s)}</div>`).join("")
+        : `<div class="text-slate-400 italic">Chưa có thông tin người đại diện / chủ tài khoản trên IMSREPORT.</div>`;
+
+      let html = `
+        <div class="bg-emerald-50/60 rounded-xl p-3.5 border border-emerald-200 space-y-2 text-[12.5px]">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-200">
+            <span class="font-extrabold text-emerald-950">💳 Tài khoản CASA &amp; Tiền gửi Tổ chức</span>
+            <div class="flex flex-wrap items-center gap-1.5">${qrHeaderBtn}${phoneBtn}</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span>Tổng số dư CASA: <strong class="text-emerald-700 text-sm">${fmtMoney(dep.totalCasaBalance || o[11])}</strong></span>
+            <span class="text-slate-500">Ngày SL: <strong>${escapeHtml(o[15] || (appData.meta && appData.meta.snapshotDate) || "—")}</strong></span>
+          </div>
+          ${renderDepositAccountsBlock(dep, orgName)}
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-[12.5px] leading-relaxed">
+          <div class="font-extrabold text-slate-800 pb-1 border-b border-slate-200">🏛️ Hồ sơ pháp lý Tổ chức (HSKH_DN)</div>
+          <div>Tên tổ chức: <strong class="text-slate-950">${escapeHtml(orgName)}</strong></div>
+          <div>Mã khách hàng (CIF): <strong class="font-mono">${escapeHtml(maKh)}</strong> · Loại hình: <strong>${escapeHtml(o[9] || "—")}</strong></div>
+          <div>Mã số thuế / Mã QĐ: <strong class="font-mono">${escapeHtml(o[2] || "—")}</strong></div>
+          <div>Số GPHĐ / ĐKKD: <strong class="font-mono">${escapeHtml(o[3] || "—")}</strong></div>
+          <div>Cơ quan cấp: <strong>${escapeHtml(o[4] || "—")}</strong> · Ngày cấp/TL: <strong>${escapeHtml(o[5] || "—")}</strong></div>
+          <div>Số điện thoại: <strong>${escapeHtml(phone || "—")}</strong></div>
+          <div>Địa chỉ: <strong>${escapeHtml(o[8] || "—")}${o[7] && !(o[8] || "").toLowerCase().includes(o[7].toLowerCase()) ? " - " + escapeHtml(o[7]) : ""}</strong></div>
+          <div>Trạng thái hồ sơ: <strong class="${o[16] === 'C' ? 'text-rose-700' : 'text-emerald-700'}">${o[16] === 'C' ? 'Đã đóng' : 'Đang hoạt động'}</strong></div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-[12.5px]">
+          <div class="font-extrabold text-slate-800 pb-1 border-b border-slate-200">👥 Chủ tài khoản / Người đại diện / Kế toán trưởng</div>
+          <div class="space-y-1">${peopleLines}</div>
+        </div>`;
+
+      if (allLoansOfOrg.length > 0) {
+        html += `
+          <div class="bg-amber-50/60 rounded-xl p-3.5 border border-amber-200 space-y-1.5 text-[12px]">
+            <div class="font-extrabold text-amber-950">📄 Khoản vay liên kết (${allLoansOfOrg.length} món)</div>
+            ${allLoansOfOrg.map(l => `
+              <div class="p-2 rounded-lg bg-white border border-amber-200 flex items-center justify-between gap-2">
+                <div><strong class="font-mono">${escapeHtml(l[9])}</strong> · ${escapeHtml(l[10])}</div>
+                <strong class="text-emerald-700">${fmtMoney(l[12])}</strong>
+              </div>`).join("")}
+          </div>`;
+      }
+
+      document.getElementById("modalCustBody").innerHTML = html;
+      const modal = document.getElementById("customerDetailModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
     function runLookupSearch() {
+      if (currentLookupMode === "org") {
+        runOrgLookupSearch();
+        return;
+      }
       const qRaw = (document.getElementById("searchQuery").value || "").trim();
       const qNorm = normVn(qRaw).replace(/\s+/g, " ").trim();
       const qTokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
@@ -2730,7 +3065,11 @@
 
     function loadMoreLookupResults() {
       lookupDisplayLimit += 80;
-      renderLookupResults();
+      if (currentLookupMode === "org") {
+        renderOrgLookupResults();
+      } else {
+        renderLookupResults();
+      }
     }
 
     function statusBadgeHtml(st) {
@@ -2830,16 +3169,718 @@
       return `<div>Ngày đến hạn CCCD: <strong>${escapeHtml(expStr)}</strong> <span class="text-emerald-700 font-semibold">(Còn hạn)</span></div>`;
     }
 
+    // ==================== PHÂN LOẠI CASA / TIDE & TẠO MÃ VIETQR CHUYỂN TIỀN (VBSP BIN 999888) ====================
+    function isValidVietQrAccountNumber(acc) {
+      const s = String(acc || "").trim();
+      return /^\d{6,19}$/.test(s);
+    }
+
+    function getBaseDepositProductCodeJs(prodCode) {
+      let d = String(prodCode || "").replace(/\D+/g, "");
+      if (d.length === 4 && d[0] === "0") d = d.slice(1);
+      if (d.length === 6 && d[0] === "0") d = d.slice(1);
+      return d.length >= 3 ? d.slice(0, 3) : d;
+    }
+
+    function resolveDepositProductCodeJs(rawProd, internalAcc, externalAcc) {
+      const cleanRaw = String(rawProd || "").trim();
+      let d = cleanRaw.replace(/\D+/g, "");
+      if (d.length === 4 && d[0] === "0") d = d.slice(1);
+      if (d.length === 6 && d[0] === "0") d = d.slice(1);
+      if (d.length === 5) return d;
+      const base3 = d.length >= 3 ? d.slice(0, 3) : d;
+      if (base3.length === 3 && internalAcc) {
+        const intDigits = String(internalAcc).replace(/\D+/g, "");
+        const extDigits = String(externalAcc || "").replace(/\D+/g, "");
+        if (intDigits.length >= 11 && intDigits !== extDigits) {
+          const re = new RegExp(`^(?:00\\d{4}|\\d{4,6})?(${base3}(?:0[1-9]|[1-9]\\d))`);
+          const m = intDigits.match(re);
+          if (m && m[1] && m[1].length === 5) return m[1];
+        }
+      }
+      return base3 || cleanRaw;
+    }
+
+    function describeDepositProductJs(code, kind) {
+      const exact = {
+        "10201": "TKTT cá nhân trong nước (10201)",
+        "10202": "TKTT cá nhân trong nước (10202)",
+        "10203": "TKTT cá nhân trong nước (10203)",
+        "10601": "Tiền gửi KKH tổ chức / đoàn thể (10601)",
+        "10602": "Tiền gửi KKH tổ chức / chuyên dùng (10602)",
+        "10603": "Tiền gửi KKH tổ chức / chuyên dùng (10603)"
+      };
+      if (exact[code]) return exact[code];
+      const base3 = getBaseDepositProductCodeJs(code);
+      const map3 = {
+        "101": "Tiền gửi thanh toán tổ chức",
+        "102": "TKTT cá nhân trong nước",
+        "103": "Tiền gửi KKH tổ chức hội (phí UT)",
+        "104": "Tiền gửi KKH Tổ TK&VV (hoa hồng)",
+        "105": "Tiết kiệm KKH tổ viên Tổ TK&VV",
+        "106": "Tiền gửi KKH / chuyên dùng",
+        "108": "Tiền gửi không kỳ hạn khác",
+        "121": "Tiền gửi tiết kiệm KKH trong nước",
+        "124": "Tiền gửi tiết kiệm KKH giao dịch tại xã",
+        "145": "Tiền gửi tiết kiệm KKH (145)",
+        "153": "Tiền gửi thanh toán / chuyên dùng tổ chức (153)",
+        "162": "Tiền gửi không kỳ hạn (162)",
+        "201": "Tiền gửi tổ chức / cơ quan (201)",
+        "202": "Tiền gửi tổ chức / chuyên dùng (202)",
+        "209": "Tiền gửi tổ chức khác (209)",
+        "314": "Tạm ứng khác hoạt động nghiệp vụ",
+        "402": "Tiết kiệm có kỳ hạn (402)",
+        "422": "Tiết kiệm có kỳ hạn (422)",
+        "431": "Tiết kiệm trả lãi cuối kỳ",
+        "432": "Tiết kiệm trả lãi cuối kỳ KH GDX",
+        "461": "Tiết kiệm gửi góp linh hoạt trả lãi cuối kỳ",
+        "482": "Tiết kiệm có kỳ hạn (482)",
+        "537": "Tiền gửi vốn chuyên dùng / nhà ở XH"
+      };
+      return map3[base3] || (kind === "TIDE" ? "Tiết kiệm có kỳ hạn" : "Tài khoản CASA");
+    }
+
+    function parseCustomerDepositAccounts(rawDetail, fallbackAccStr, fallbackBalance, fallbackOwnerName) {
+      const casaAccounts = [];
+      const tideAccounts = [];
+      const seen = new Set();
+
+      if (rawDetail) {
+        String(rawDetail).split("|").filter(Boolean).forEach(item => {
+          const parts = item.split("~");
+          if (parts.length < 3) return;
+          let rawProd = (parts[0] || "").trim();
+          const acc = (parts[1] || "").trim();
+          const bal = Number(parts[2] || 0) || 0;
+          const name = (parts[3] || "").trim() || fallbackOwnerName || "";
+          const internalAcc = (parts[4] || "").trim();
+          const extraMeta = (parts[5] || "").trim();
+          if (!acc) return;
+
+          let explicitKind = "";
+          if (/^TIDE:/i.test(rawProd)) { explicitKind = "TIDE"; rawProd = rawProd.slice(5).trim(); }
+          else if (/^CASA:/i.test(rawProd)) { explicitKind = "CASA"; rawProd = rawProd.slice(5).trim(); }
+
+          const productCode = resolveDepositProductCodeJs(rawProd, internalAcc, acc);
+          const base3 = getBaseDepositProductCodeJs(productCode);
+          const kind = (explicitKind === "TIDE" || (base3.length === 3 && base3[0] === "4")) ? "TIDE" : "CASA";
+          const dedupKey = `${kind}:${acc}`;
+          if (seen.has(dedupKey)) return;
+          seen.add(dedupKey);
+
+          let termText = "", rateText = "", maturityDate = "", status = "A";
+          if (extraMeta) {
+            extraMeta.split(";").forEach(tok => {
+              const eq = tok.indexOf("=");
+              if (eq <= 0) return;
+              const k = tok.slice(0, eq).trim().toUpperCase();
+              const v = tok.slice(eq + 1).trim();
+              if (k === "KH") termText = v;
+              else if (k === "LS") rateText = v;
+              else if (k === "DH") maturityDate = v;
+              else if (k === "ST") status = v;
+            });
+          }
+
+          const obj = {
+            kind,
+            productCode: productCode || rawProd || (kind === "TIDE" ? "TIDE" : "CASA"),
+            description: describeDepositProductJs(productCode, kind),
+            account: acc,
+            internalAccount: internalAcc,
+            accountName: name,
+            balance: bal,
+            termText,
+            rateText,
+            maturityDate,
+            status
+          };
+          if (kind === "TIDE") tideAccounts.push(obj);
+          else casaAccounts.push(obj);
+        });
+      }
+
+      // Fallback nếu bản đồng bộ cũ chưa có ChiTietTaiKhoan nhưng vẫn có SoTaiKhoan ("7061055582-102; ...")
+      if (casaAccounts.length === 0 && tideAccounts.length === 0 && fallbackAccStr) {
+        String(fallbackAccStr).split(/[;,]/).map(s => s.trim()).filter(Boolean).forEach((entry, idx) => {
+          const m = entry.match(/^(\d{6,19})(?:[-:\s]+(\d{3,5}))?$/);
+          if (!m) return;
+          const acc = m[1];
+          const prod = m[2] || "CASA";
+          const base3 = getBaseDepositProductCodeJs(prod);
+          const kind = (base3.length === 3 && base3[0] === "4") ? "TIDE" : "CASA";
+          const obj = {
+            kind,
+            productCode: prod,
+            description: describeDepositProductJs(prod, kind),
+            account: acc,
+            internalAccount: "",
+            accountName: fallbackOwnerName || "",
+            balance: idx === 0 ? (Number(fallbackBalance) || 0) : 0,
+            termText: "",
+            rateText: "",
+            maturityDate: "",
+            status: "A"
+          };
+          if (kind === "TIDE") tideAccounts.push(obj);
+          else casaAccounts.push(obj);
+        });
+      }
+
+      const totalCasaBalance = casaAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      const totalTideBalance = tideAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+      return {
+        casaAccounts,
+        tideAccounts,
+        allAccounts: [...casaAccounts, ...tideAccounts],
+        totalCasaBalance,
+        totalTideBalance
+      };
+    }
+
+    function renderDepositAccountsBlock(depInfo, ownerName) {
+      if (!depInfo || depInfo.allAccounts.length === 0) {
+        return `<div class="text-slate-400 italic text-xs">Chưa có tài khoản CASA / TIDE đang mở.</div>`;
+      }
+      let html = "";
+      if (depInfo.casaAccounts.length > 0) {
+        html += `<div class="space-y-1.5 pt-0.5">`;
+        depInfo.casaAccounts.forEach((a, idx) => {
+          const canQr = isValidVietQrAccountNumber(a.account);
+          html += `
+            <div class="rounded-xl bg-white border border-emerald-200/90 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[10.5px]">CASA ${escapeHtml(a.productCode)}</span>
+                  <strong class="font-mono text-slate-950 text-xs select-all">${escapeHtml(a.account)}</strong>
+                  <span class="font-extrabold text-emerald-700 text-xs">${fmtMoney(a.balance)}</span>
+                </div>
+                <div class="text-[11px] text-slate-600 mt-0.5 truncate">
+                  ${escapeHtml(a.description)}${a.accountName ? ` · Chủ TK: <strong class="text-slate-800">${escapeHtml(a.accountName)}</strong>` : ""}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button type="button" onclick="copyTextQuick('${escapeHtml(a.account)}', 'Đã copy số TK ${escapeHtml(a.account)}')"
+                  class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10.5px] cursor-pointer" title="Copy số tài khoản">📋</button>
+                ${canQr ? `<button type="button" onclick="openVietQrFromActiveModal(${idx})"
+                  class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[10.5px] cursor-pointer shadow-2xs">📱 QR chuyển tiền</button>` : ""}
+              </div>
+            </div>`;
+        });
+        html += `</div>`;
+      }
+      if (depInfo.tideAccounts.length > 0) {
+        html += `
+          <div class="space-y-1.5 pt-1.5">
+            <div class="text-[11px] font-extrabold text-amber-800">🏦 Tiền gửi có kỳ hạn (TIDE · ${depInfo.tideAccounts.length} sổ · Tổng: ${fmtMoney(depInfo.totalTideBalance)})</div>
+            ${depInfo.tideAccounts.map(a => `
+              <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-2.5 py-2 text-[11.5px]">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 font-extrabold text-[10.5px]">TIDE ${escapeHtml(a.productCode)}</span>
+                    <strong class="font-mono text-slate-900 select-all">${escapeHtml(a.account)}</strong>
+                  </div>
+                  <strong class="text-amber-900">${fmtMoney(a.balance)}</strong>
+                </div>
+                <div class="text-[11px] text-slate-600 mt-0.5">
+                  ${escapeHtml(a.description)}${a.termText ? ` · Kỳ hạn: <strong>${escapeHtml(a.termText)}</strong>` : ""}${a.rateText ? ` · LS: <strong>${escapeHtml(a.rateText)}</strong>` : ""}${a.maturityDate ? ` · Đáo hạn: <strong>${escapeHtml(a.maturityDate)}</strong>` : ""}
+                </div>
+              </div>`).join("")}
+          </div>`;
+      }
+      return html;
+    }
+
+    function copyTextQuick(txt, toastMsg) {
+      const s = String(txt || "").trim();
+      if (!s) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(s).then(() => showToast(toastMsg || `Đã copy: ${s}`)).catch(() => {
+          fallbackCopyText(s, toastMsg);
+        });
+      } else {
+        fallbackCopyText(s, toastMsg);
+      }
+    }
+
+    function fallbackCopyText(s, toastMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = s;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast(toastMsg || `Đã copy: ${s}`); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // --- VBSP VietQR Payload Builder (100% khớp HTNV.Desktop/VietQrPayload.cs · BIN 999888 · NAPAS QRIBFTTA) ---
+    function vietQrTag(id, value) {
+      const v = String(value || "");
+      return id + String(v.length).padStart(2, "0") + v;
+    }
+
+    function vietQrNormalizeAscii(value, maxLen) {
+      const clean = String(value || "")
+        .replace(/đ/g, "d").replace(/Đ/g, "D")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .replace(/[^0-9A-Z ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      return clean.length > maxLen ? clean.slice(0, maxLen).trim() : clean;
+    }
+
+    function vietQrCrc16(input) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < input.length; i++) {
+        crc ^= (input.charCodeAt(i) & 0xFF) << 8;
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildVbspVietQrPayload(accountNumber, accountName, amountNum, memoText) {
+      const acc = String(accountNumber || "").trim();
+      if (!isValidVietQrAccountNumber(acc)) {
+        throw new Error("Số tài khoản CASA phải gồm 6 đến 19 chữ số.");
+      }
+      let amtTag = "";
+      if (amountNum !== null && amountNum !== undefined && amountNum !== "") {
+        const n = Number(amountNum);
+        if (!Number.isFinite(n) || n <= 0 || n > 999999999999 || Math.floor(n) !== n) {
+          throw new Error("Số tiền phải là số nguyên dương (tối đa 999 tỷ đồng).");
+        }
+        amtTag = vietQrTag("54", String(n));
+      }
+      const receivingAccount = vietQrTag("00", "999888") + vietQrTag("01", acc);
+      const merchantAccount = vietQrTag("00", "A000000727") + vietQrTag("01", receivingAccount) + vietQrTag("02", "QRIBFTTA");
+      const memoNorm = vietQrNormalizeAscii(memoText, 25);
+      const additionalTag = memoNorm ? vietQrTag("62", vietQrTag("08", memoNorm)) : "";
+
+      const payload =
+        vietQrTag("00", "01") +
+        vietQrTag("01", amtTag ? "12" : "11") +
+        vietQrTag("38", merchantAccount) +
+        vietQrTag("52", "0000") +
+        vietQrTag("53", "704") +
+        amtTag +
+        vietQrTag("58", "VN") +
+        additionalTag;
+      const checksumInput = payload + "6304";
+      return checksumInput + vietQrCrc16(checksumInput);
+    }
+
+    // --- Local QR Code Model 2 Encoder (Version 6, EC M, Alphanumeric — 100% khớp HTNV.Desktop/QrCodeEncoder.cs) ---
+    const QR_V6_ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+    function qrGaloisMul(a, b) {
+      let prod = 0, x = a, y = b;
+      while (y !== 0) {
+        if (y & 1) prod ^= x;
+        y >>= 1;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11D;
+      }
+      return prod & 0xFF;
+    }
+
+    function encodeQrVersion6MMatrix(text) {
+      const SIZE = 41, DATA_CW = 108, EC_PER_BLK = 16, BLOCKS = 4;
+      for (let i = 0; i < text.length; i++) {
+        if (QR_V6_ALNUM.indexOf(text[i]) < 0) {
+          throw new Error("Nội dung QR chứa ký tự không hỗ trợ chuẩn VietQR.");
+        }
+      }
+      const bits = [];
+      const appendBits = (val, len) => {
+        for (let b = len - 1; b >= 0; b--) bits.push(((val >> b) & 1) !== 0);
+      };
+      appendBits(0b0010, 4);
+      appendBits(text.length, 9);
+      let idx = 0;
+      while (idx + 1 < text.length) {
+        const v = QR_V6_ALNUM.indexOf(text[idx]) * 45 + QR_V6_ALNUM.indexOf(text[idx + 1]);
+        appendBits(v, 11);
+        idx += 2;
+      }
+      if (idx < text.length) appendBits(QR_V6_ALNUM.indexOf(text[idx]), 6);
+      const cap = DATA_CW * 8;
+      if (bits.length > cap) throw new Error("Nội dung chuyển tiền quá dài so với dung lượng QR — hãy rút gọn nội dung CK.");
+      appendBits(0, Math.min(4, cap - bits.length));
+      while (bits.length % 8 !== 0) bits.push(false);
+      const data = [];
+      for (let bi = 0; bi < bits.length; bi += 8) {
+        let byteVal = 0;
+        for (let o = 0; o < 8; o++) byteVal = (byteVal << 1) | (bits[bi + o] ? 1 : 0);
+        data.push(byteVal);
+      }
+      for (let pad = 0xEC; data.length < DATA_CW; pad = (pad === 0xEC ? 0x11 : 0xEC)) data.push(pad);
+
+      // Reed-Solomon divisor
+      const divisor = new Uint8Array(EC_PER_BLK);
+      divisor[EC_PER_BLK - 1] = 1;
+      let root = 1;
+      for (let i = 0; i < EC_PER_BLK; i++) {
+        for (let j = 0; j < EC_PER_BLK; j++) {
+          divisor[j] = qrGaloisMul(divisor[j], root);
+          if (j + 1 < EC_PER_BLK) divisor[j] ^= divisor[j + 1];
+        }
+        root = qrGaloisMul(root, 2);
+      }
+      const blkLen = DATA_CW / BLOCKS;
+      const dataBlks = [], errBlks = [];
+      for (let b = 0; b < BLOCKS; b++) {
+        const db = data.slice(b * blkLen, (b + 1) * blkLen);
+        dataBlks.push(db);
+        const rem = new Uint8Array(EC_PER_BLK);
+        for (let k = 0; k < db.length; k++) {
+          const factor = db[k] ^ rem[0];
+          for (let j = 0; j < EC_PER_BLK - 1; j++) rem[j] = rem[j + 1];
+          rem[EC_PER_BLK - 1] = 0;
+          for (let j = 0; j < EC_PER_BLK; j++) rem[j] ^= qrGaloisMul(divisor[j], factor);
+        }
+        errBlks.push(rem);
+      }
+      const codewords = [];
+      for (let i = 0; i < blkLen; i++) for (let b = 0; b < BLOCKS; b++) codewords.push(dataBlks[b][i]);
+      for (let i = 0; i < EC_PER_BLK; i++) for (let b = 0; b < BLOCKS; b++) codewords.push(errBlks[b][i]);
+
+      const modules = Array.from({ length: SIZE }, () => new Uint8Array(SIZE));
+      const isFunc = Array.from({ length: SIZE }, () => new Uint8Array(SIZE));
+      const setFn = (y, x, dark) => { modules[y][x] = dark ? 1 : 0; isFunc[y][x] = 1; };
+      const drawFinder = (top, left) => {
+        for (let dy = -1; dy <= 7; dy++) {
+          for (let dx = -1; dx <= 7; dx++) {
+            const y = top + dy, x = left + dx;
+            if (y < 0 || y >= SIZE || x < 0 || x >= SIZE) continue;
+            const dist = Math.max(Math.abs(dx - 3), Math.abs(dy - 3));
+            setFn(y, x, dist !== 2 && dist !== 4);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, SIZE - 7);
+      drawFinder(SIZE - 7, 0);
+      for (let i = 8; i < SIZE - 8; i++) {
+        setFn(6, i, i % 2 === 0);
+        setFn(i, 6, i % 2 === 0);
+      }
+      // Alignment pattern at (34, 34)
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const dist = Math.max(Math.abs(dx), Math.abs(dy));
+          setFn(SIZE - 7 + dy, SIZE - 7 + dx, dist !== 1);
+        }
+      }
+      // Format bits for EC M (00) + Mask 0 (000)
+      const fmtBits = 0x5412;
+      const gBit = (v, i) => ((v >> i) & 1) !== 0;
+      for (let i = 0; i <= 5; i++) setFn(i, 8, gBit(fmtBits, i));
+      setFn(7, 8, gBit(fmtBits, 6));
+      setFn(8, 8, gBit(fmtBits, 7));
+      setFn(8, 7, gBit(fmtBits, 8));
+      for (let i = 9; i < 15; i++) setFn(8, 14 - i, gBit(fmtBits, i));
+      for (let i = 0; i < 8; i++) setFn(8, SIZE - 1 - i, gBit(fmtBits, i));
+      for (let i = 8; i < 15; i++) setFn(SIZE - 15 + i, 8, gBit(fmtBits, i));
+      setFn(SIZE - 8, 8, true);
+
+      let bitIdx = 0, upward = true;
+      for (let right = SIZE - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let v = 0; v < SIZE; v++) {
+          const y = upward ? SIZE - 1 - v : v;
+          for (let off = 0; off < 2; off++) {
+            const x = right - off;
+            if (isFunc[y][x]) continue;
+            let bit = bitIdx < codewords.length * 8 && (((codewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) !== 0);
+            bitIdx++;
+            if ((x + y) % 2 === 0) bit = !bit;
+            modules[y][x] = bit ? 1 : 0;
+          }
+        }
+        upward = !upward;
+      }
+      return { size: SIZE, modules };
+    }
+
+    function drawQrMatrixOnCanvas(canvas, matrix, modulePx) {
+      const qz = 4;
+      const dim = (matrix.size + qz * 2) * modulePx;
+      canvas.width = dim;
+      canvas.height = dim;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, dim, dim);
+      ctx.fillStyle = "#000000";
+      for (let y = 0; y < matrix.size; y++) {
+        for (let x = 0; x < matrix.size; x++) {
+          if (matrix.modules[y][x]) {
+            ctx.fillRect((x + qz) * modulePx, (y + qz) * modulePx, modulePx, modulePx);
+          }
+        }
+      }
+    }
+
+    let vietQrModalState = {
+      ownerName: "",
+      unitName: "",
+      accounts: [],
+      quickAmounts: [],
+      lastMatrix: null,
+      lastCardInfo: null
+    };
+
+    function openVietQrFromActiveModal(selectedIdx) {
+      openVietQrModal(
+        window.__activeModalOwnerName || "Khách hàng VBSP",
+        window.__activeModalDepositAccounts || [],
+        selectedIdx || 0,
+        window.__activeModalQuickAmounts || []
+      );
+    }
+
+    function openVietQrModal(ownerName, casaAccounts, selectedIdx, quickAmounts) {
+      const valid = (casaAccounts || []).filter(a => a && isValidVietQrAccountNumber(a.account));
+      if (valid.length === 0) {
+        showToast("⚠️ Khách hàng chưa có số tài khoản CASA hợp lệ (6–19 chữ số) để tạo mã VietQR.");
+        return;
+      }
+      const unitLabel = (appData && appData.meta && appData.meta.unitName) ? appData.meta.unitName : "PGD Điện Biên Đông";
+      vietQrModalState = {
+        ownerName: ownerName || "KHÁCH HÀNG VBSP",
+        unitName: unitLabel,
+        accounts: valid,
+        quickAmounts: Array.isArray(quickAmounts) ? quickAmounts : [],
+        lastMatrix: null,
+        lastCardInfo: null
+      };
+
+      const sel = document.getElementById("vqrAccountSelect");
+      if (sel) {
+        sel.innerHTML = valid.map((a, i) =>
+          `<option value="${i}">CASA ${escapeHtml(a.productCode)} · ${escapeHtml(a.account)} (Số dư: ${fmtMoney(a.balance)})</option>`
+        ).join("");
+        const origAcc = (casaAccounts || [])[selectedIdx];
+        const matchIdx = origAcc ? valid.findIndex(v => v.account === origAcc.account) : 0;
+        sel.value = String(matchIdx >= 0 ? matchIdx : 0);
+      }
+
+      const amtInp = document.getElementById("vqrAmountInput");
+      const memoInp = document.getElementById("vqrMemoInput");
+      if (amtInp) amtInp.value = "";
+      if (memoInp) memoInp.value = "";
+
+      const chipsBox = document.getElementById("vqrQuickAmounts");
+      if (chipsBox) {
+        const chips = [...vietQrModalState.quickAmounts];
+        [500000, 1000000, 2000000, 5000000].forEach(v => {
+          if (!chips.some(c => c.amount === v)) chips.push({ label: (v / 1000000 >= 1 ? `${v / 1000000} tr` : `${v / 1000}k`), amount: v, memo: "" });
+        });
+        chipsBox.innerHTML = chips.map((c, ci) =>
+          `<button type="button" onclick="applyVietQrQuickChip(${ci})"
+             class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-[10.5px] cursor-pointer">${escapeHtml(c.label)}</button>`
+        ).join("") + `<button type="button" onclick="clearVietQrAmount()" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-[10.5px] cursor-pointer">Xoá số tiền</button>`;
+        vietQrModalState._renderedChips = chips;
+      }
+
+      updateVietQrModalCard();
+      const modal = document.getElementById("vietQrTransferModal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function applyVietQrQuickChip(chipIdx) {
+      const c = vietQrModalState._renderedChips && vietQrModalState._renderedChips[chipIdx];
+      if (!c) return;
+      const amtInp = document.getElementById("vqrAmountInput");
+      const memoInp = document.getElementById("vqrMemoInput");
+      if (amtInp) amtInp.value = Number(c.amount || 0).toLocaleString("vi-VN");
+      if (memoInp && c.memo) memoInp.value = c.memo;
+      updateVietQrModalCard();
+    }
+
+    function clearVietQrAmount() {
+      const amtInp = document.getElementById("vqrAmountInput");
+      if (amtInp) amtInp.value = "";
+      updateVietQrModalCard();
+    }
+
+    function onVietQrAmountInput() {
+      const amtInp = document.getElementById("vqrAmountInput");
+      if (amtInp) {
+        const digits = amtInp.value.replace(/\D+/g, "").slice(0, 12);
+        amtInp.value = digits ? Number(digits).toLocaleString("vi-VN") : "";
+      }
+      updateVietQrModalCard();
+    }
+
+    function updateVietQrModalCard() {
+      const sel = document.getElementById("vqrAccountSelect");
+      const acc = vietQrModalState.accounts[Number(sel?.value || 0)] || vietQrModalState.accounts[0];
+      if (!acc) return;
+
+      const holderName = (acc.accountName || vietQrModalState.ownerName || "KHÁCH HÀNG VBSP").trim().toUpperCase();
+      const unitDisp = vietQrModalState.unitName.toUpperCase().startsWith("VBSP")
+        ? vietQrModalState.unitName
+        : `NHCSXH (VBSP) · ${vietQrModalState.unitName}`;
+
+      const rawAmtDigits = (document.getElementById("vqrAmountInput")?.value || "").replace(/\D+/g, "");
+      const amtNum = rawAmtDigits ? Number(rawAmtDigits) : null;
+      const memoRaw = (document.getElementById("vqrMemoInput")?.value || "").trim();
+      const memoAscii = vietQrNormalizeAscii(memoRaw, 25);
+
+      document.getElementById("vqrCardName").textContent = holderName;
+      document.getElementById("vqrCardAccount").textContent = acc.account;
+      document.getElementById("vqrCardBank").textContent = unitDisp;
+      document.getElementById("vqrCardMeta").textContent = `CASA ${acc.productCode} · ${acc.description} · Số dư: ${fmtMoney(acc.balance)}`;
+      document.getElementById("vqrCardAmountDisplay").textContent = amtNum ? `Số tiền chuyển: ${fmtMoney(amtNum)}` : "";
+      document.getElementById("vqrCardMemoDisplay").textContent = memoAscii ? `Nội dung: ${memoAscii}` : "";
+
+      const errEl = document.getElementById("vqrCardError");
+      const canvas = document.getElementById("vqrQrCanvas");
+      try {
+        const payload = buildVbspVietQrPayload(acc.account, holderName, amtNum, memoAscii);
+        const matrix = encodeQrVersion6MMatrix(payload);
+        drawQrMatrixOnCanvas(canvas, matrix, 5);
+        vietQrModalState.lastMatrix = matrix;
+        vietQrModalState.lastCardInfo = { holderName, account: acc.account, productCode: acc.productCode, description: acc.description, balance: acc.balance, unitDisp, amtNum, memoAscii };
+        if (errEl) errEl.classList.add("hidden");
+        if (canvas) canvas.classList.remove("hidden");
+      } catch (err) {
+        vietQrModalState.lastMatrix = null;
+        if (errEl) {
+          errEl.textContent = "⚠️ " + (err && err.message ? err.message : String(err));
+          errEl.classList.remove("hidden");
+        }
+        if (canvas) canvas.classList.add("hidden");
+      }
+    }
+
+    function renderVietQrExportPngCanvas() {
+      const info = vietQrModalState.lastCardInfo;
+      const matrix = vietQrModalState.lastMatrix;
+      if (!info || !matrix) return null;
+      const W = 640, H = 820;
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#007843";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, W - 24, H - 24);
+
+      // Header bar
+      ctx.fillStyle = "#007843";
+      ctx.fillRect(16, 16, W - 32, 66);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px Inter, Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("VIETQR · CHUYỂN TIỀN NHCSXH (VBSP)", W / 2, 57);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 20px Inter, Segoe UI, sans-serif";
+      ctx.fillText("Quét mã QR để chuyển tiền đến", W / 2, 122);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 28px Inter, Segoe UI, sans-serif";
+      ctx.fillText(info.holderName.slice(0, 34), W / 2, 164);
+
+      ctx.fillStyle = "#008048";
+      ctx.font = "bold 36px Consolas, monospace";
+      ctx.fillText(info.account, W / 2, 212);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 18px Inter, Segoe UI, sans-serif";
+      ctx.fillText(info.unitDisp, W / 2, 246);
+
+      // Draw crisp QR in center
+      const qrMod = 8;
+      const qrDim = (matrix.size + 8) * qrMod;
+      const qrX = Math.floor((W - qrDim) / 2);
+      const qrY = 268;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(qrX, qrY, qrDim, qrDim);
+      ctx.fillStyle = "#000000";
+      for (let y = 0; y < matrix.size; y++) {
+        for (let x = 0; x < matrix.size; x++) {
+          if (matrix.modules[y][x]) {
+            ctx.fillRect(qrX + (x + 4) * qrMod, qrY + (y + 4) * qrMod, qrMod, qrMod);
+          }
+        }
+      }
+
+      let footY = qrY + qrDim + 34;
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 17px Inter, Segoe UI, sans-serif";
+      ctx.fillText(`CASA ${info.productCode} · ${info.description}`, W / 2, footY);
+      if (info.amtNum) {
+        footY += 32;
+        ctx.fillStyle = "#007843";
+        ctx.font = "bold 24px Inter, Segoe UI, sans-serif";
+        ctx.fillText(`Số tiền: ${fmtMoney(info.amtNum)}`, W / 2, footY);
+      }
+      if (info.memoAscii) {
+        footY += 28;
+        ctx.fillStyle = "#475569";
+        ctx.font = "600 17px Inter, Segoe UI, sans-serif";
+        ctx.fillText(`Nội dung: ${info.memoAscii}`, W / 2, footY);
+      }
+      return c;
+    }
+
+    function downloadVietQrCardPng() {
+      const c = renderVietQrExportPngCanvas();
+      if (!c) { showToast("⚠️ Chưa tạo được ảnh QR."); return; }
+      const info = vietQrModalState.lastCardInfo;
+      const a = document.createElement("a");
+      a.download = `VietQR_VBSP_${info.account}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+      showToast(`💾 Đã tải ảnh VietQR cho TK ${info.account}`);
+    }
+
+    async function shareVietQrCardPng() {
+      const c = renderVietQrExportPngCanvas();
+      if (!c) { showToast("⚠️ Chưa tạo được ảnh QR."); return; }
+      const info = vietQrModalState.lastCardInfo;
+      try {
+        const blob = await new Promise(resolve => c.toBlob(resolve, "image/png"));
+        const file = new File([blob], `VietQR_VBSP_${info.account}.png`, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `VietQR ${info.holderName}`,
+            text: `Mã VietQR chuyển tiền NHCSXH (VBSP) - TK ${info.account} - ${info.holderName}`,
+            files: [file]
+          });
+          return;
+        }
+      } catch (e) {}
+      downloadVietQrCardPng();
+    }
+
+    function copyVietQrAccountNumber() {
+      const info = vietQrModalState.lastCardInfo;
+      if (!info) return;
+      copyTextQuick(info.account, `📋 Đã copy số TK CASA: ${info.account}`);
+    }
+
+    function closeVietQrModal() {
+      const modal = document.getElementById("vietQrTransferModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
     function formatCasaDetailsLines(rawDetail) {
-      if (!rawDetail) return "";
-      return String(rawDetail).split("|").filter(Boolean).map(item => {
-        const parts = item.split("~");
-        const prod = parts[0] || "";
-        const acc = parts[1] || "";
-        const bal = Number(parts[2] || 0);
-        const name = parts[3] || "";
-        return `<div class="text-slate-700">CASA ${escapeHtml(prod)}: <strong class="font-mono">${escapeHtml(acc)}</strong> · Tên tài khoản: <strong>${escapeHtml(name || "—")}</strong> · Số dư: <strong class="text-emerald-700">${fmtMoney(bal)}</strong></div>`;
-      }).join("");
+      const dep = parseCustomerDepositAccounts(rawDetail, "", 0, "");
+      return renderDepositAccountsBlock(dep, "");
     }
 
     function formatIsoDate(d) {
@@ -2965,6 +4006,27 @@
       const mbNgayKh = isLoan ? r[41] : r[22];
       const mbEkyc = isLoan ? r[42] : r[23];
 
+      const depInfo = parseCustomerDepositAccounts(chiTietCasa, soTkCasa, duCo, r[1]);
+      const validQrCasa = depInfo.casaAccounts.filter(a => isValidVietQrAccountNumber(a.account));
+      const quickAmounts = [];
+      if (allLoansOfCustomer.length > 0) {
+        const totalLaiTon = allLoansOfCustomer.reduce((s, l) => s + (Number(l[16]) || 0), 0);
+        const firstCalc = calcLoanInterestSummary(allLoansOfCustomer[0], "");
+        if (totalLaiTon > 0) quickAmounts.push({ label: `Lãi tồn (${fmtMoney(totalLaiTon)})`, amount: Math.round(totalLaiTon), memo: "NOP LAI TON" });
+        if (firstCalc && firstCalc.totalInterest > 0 && firstCalc.totalInterest !== Math.round(totalLaiTon)) {
+          quickAmounts.push({ label: `Lãi đến nay (${fmtMoney(firstCalc.totalInterest)})`, amount: firstCalc.totalInterest, memo: "NOP LAI VAY" });
+        }
+        if (firstCalc && firstCalc.totalPayoff > 0) {
+          quickAmounts.push({ label: `Tất toán (${fmtMoney(firstCalc.totalPayoff)})`, amount: firstCalc.totalPayoff, memo: "TAT TOAN KHOAN VAY" });
+        }
+      }
+      window.__activeModalDepositAccounts = depInfo.casaAccounts;
+      window.__activeModalOwnerName = r[1] || "Khách hàng VBSP";
+      window.__activeModalQuickAmounts = quickAmounts;
+      const qrHeaderBtn = validQrCasa.length > 0
+        ? `<button type="button" onclick="openVietQrFromActiveModal(0)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-xs cursor-pointer">📱 QR chuyển tiền</button>`
+        : "";
+
       let infoHtml = "";
 
       if (allLoansOfCustomer.length > 0) {
@@ -3015,15 +4077,15 @@
       infoHtml += `
         <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1 text-[12.5px] leading-relaxed">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
-            <span class="font-extrabold text-slate-800">Thông tin Khách hàng, CASA &amp; CCCD</span>
-            <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-slate-800">Thông tin Khách hàng, CASA / TIDE &amp; CCCD</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${qrHeaderBtn}
               <button type="button" onclick="sendActiveCustomerToTools()" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs cursor-pointer">🧰 Tạo Hồ sơ / Mở TK</button>
               ${phoneBtn}
             </div>
           </div>
-          <div>Dư có: <strong class="text-emerald-700">${fmtMoney(duCo)}</strong> ${soTkCasa ? `(${escapeHtml(soTkCasa)})` : ""}</div>
-          ${formatCasaDetailsLines(chiTietCasa)}
-          <div>Số tài khoản CASA đang hoạt động: <strong>${Number(slCasa) || 0}</strong></div>
+          <div>Tổng dư có CASA: <strong class="text-emerald-700">${fmtMoney(depInfo.totalCasaBalance || duCo)}</strong> · TK CASA hoạt động: <strong>${depInfo.casaAccounts.length || Number(slCasa) || 0}</strong>${depInfo.tideAccounts.length > 0 ? ` · Sổ TIDE: <strong>${depInfo.tideAccounts.length}</strong> (${fmtMoney(depInfo.totalTideBalance)})` : ""}</div>
+          ${renderDepositAccountsBlock(depInfo, r[1])}
           <div>Ngày số liệu CASA: <strong>${escapeHtml(ngayCasa || "—")}</strong></div>
           <div class="pt-1 border-t border-slate-200">Hộ vay: <strong class="text-slate-950">${escapeHtml(r[1])}</strong> ${phone ? `(SĐT: <strong>${escapeHtml(phone)}</strong>)` : ""}</div>
           <div>Sinh ngày: <strong>${escapeHtml(ngaySinh || "—")}</strong>; Dân tộc: <strong>${escapeHtml(danToc || "—")}</strong></div>
@@ -8645,17 +9707,18 @@
     }
 
     // ==================== BIỂU 3: BÁO CÁO & SAO KÊ MÓN VAY CHƯA CÓ NGƯỜI UỶ QUYỀN (TTUQ) ====================
+    // Mã PGD khớp 100% bảng DMPOS trên Oracle IMSREPORT
     const TTUQ_BRANCH_BASELINES = [
-      { stt: 1, unitCode: "006303", name: "PGD Mường Lay", base1011: 1041, prev3011: 340, defaultCur: 194 },
-      { stt: 2, unitCode: "006306", name: "PGD Mường Chà", base1011: 5664, prev3011: 1853, defaultCur: 1814 },
-      { stt: 3, unitCode: "006305", name: "PGD Tuần Giáo", base1011: 5641, prev3011: 4060, defaultCur: 3808 },
-      { stt: 4, unitCode: "006307", name: "PGD Tủa Chùa", base1011: 5048, prev3011: 2501, defaultCur: 1316 },
-      { stt: 5, unitCode: "006309", name: "PGD Mường Ảng", base1011: 4057, prev3011: 3027, defaultCur: 2797 },
-      { stt: 6, unitCode: "006301", name: "Hội sở CN Điện Biên", base1011: 2050, prev3011: 1168, defaultCur: 1063 },
+      { stt: 1, unitCode: "006301", name: "PGD Mường Lay", base1011: 1041, prev3011: 340, defaultCur: 194 },
+      { stt: 2, unitCode: "006302", name: "PGD Mường Chà", base1011: 5664, prev3011: 1853, defaultCur: 1814 },
+      { stt: 3, unitCode: "006304", name: "PGD Tuần Giáo", base1011: 5641, prev3011: 4060, defaultCur: 3808 },
+      { stt: 4, unitCode: "006305", name: "PGD Tủa Chùa", base1011: 5048, prev3011: 2501, defaultCur: 1316 },
+      { stt: 5, unitCode: "006306", name: "PGD Mường Ảng", base1011: 4057, prev3011: 3027, defaultCur: 2797 },
+      { stt: 6, unitCode: "006309", name: "Hội sở CN Điện Biên", base1011: 2050, prev3011: 1168, defaultCur: 1063 },
       { stt: 7, unitCode: "006310", name: "PGD Điện Biên Đông", base1011: 3485, prev3011: 2030, defaultCur: 1964 },
-      { stt: 8, unitCode: "006304", name: "PGD Mường Thanh", base1011: 7139, prev3011: 3259, defaultCur: 2310 },
-      { stt: 9, unitCode: "006311", name: "PGD Nậm Pồ", base1011: 4643, prev3011: 2481, defaultCur: 1556 },
-      { stt: 10, unitCode: "006308", name: "PGD Mường Nhé", base1011: 4630, prev3011: 1890, defaultCur: 1890 }
+      { stt: 8, unitCode: "006311", name: "PGD Mường Thanh", base1011: 7139, prev3011: 3259, defaultCur: 2310 },
+      { stt: 9, unitCode: "006312", name: "PGD Nậm Pồ", base1011: 4643, prev3011: 2481, defaultCur: 1556 },
+      { stt: 10, unitCode: "006313", name: "PGD Mường Nhé", base1011: 4630, prev3011: 1890, defaultCur: 1890 }
     ];
 
     let reportTtuqState = {
@@ -8679,6 +9742,21 @@
       return false;
     }
 
+    // Các chương trình cho vay cá nhân (không bắt buộc Giấy uỷ quyền thành viên hộ gia đình): GQVL(03), XKLĐ(04), NƠXH/CVNHA100(12), HSSV(02), NCHXAPT(26), GDMN(24)
+    function isTtuqIndividualProgramRow(r) {
+      if (!Array.isArray(r)) return false;
+      const progRaw = String(r[10] || "").trim().toUpperCase();
+      const progNorm = normVn(progRaw);
+      if (!progRaw) return false;
+      if (progRaw === "GQVL" || progRaw.includes("GQVL") || progNorm.includes("viec lam")) return true;
+      if (progRaw === "XKLD" || progRaw.includes("XKLD") || progNorm.includes("xuat khau lao dong")) return true;
+      if (progRaw === "CVNHA100" || progRaw.includes("CVNHA100") || progRaw.includes("NOXH") || progNorm.includes("nha o xa hoi")) return true;
+      if (progRaw === "HSSV" || progRaw.includes("HSSV") || progNorm.includes("hoc sinh") || progNorm.includes("sinh vien")) return true;
+      if (progRaw === "NCHXAPT" || progRaw.includes("NCHXAPT") || progNorm.includes("an phat tu")) return true;
+      if (progRaw === "CVCSGDMNTHNCL" || progRaw.includes("GDMN")) return true;
+      return false;
+    }
+
     function getTtuqActivePgdData() {
       const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
       const areaTokens = typeof getMyAssignedAreaList === "function" ? getMyAssignedAreaList() : [];
@@ -8687,14 +9765,19 @@
       const missingLoans = [];
       let missingDebt = 0;
       let excludedDirectLoans = 0;
+      let excludedIndividualProgLoans = 0;
 
       for (let i = 0; i < loans.length; i++) {
         const r = loans[i];
         const bal = Number(r[12]) || 0;
         if (bal <= 0) continue;
-        // Loại trừ các món vay trực tiếp (không qua Tổ TK&VV) khỏi Biểu 3 TTUQ
+        // Loại trừ các món vay trực tiếp (không qua Tổ TK&VV) & các chương trình vay cá nhân không cần TTUQ hộ gia đình
         if (isTtuqDirectLoanRow(r)) {
           excludedDirectLoans++;
+          continue;
+        }
+        if (isTtuqIndividualProgramRow(r)) {
+          excludedIndividualProgLoans++;
           continue;
         }
         const xa = String(r[4] || "Chưa rõ Xã").trim();
@@ -8736,6 +9819,7 @@
         missingLoanCount: missingLoans.length,
         missingDebt,
         excludedDirectLoans,
+        excludedIndividualProgLoans,
         missingLoans
       };
     }
@@ -8910,7 +9994,7 @@
             <div class="px-3.5 py-2.5 bg-amber-700 text-white flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 class="text-xs sm:text-sm font-extrabold uppercase">BÁO CÁO KẾT QUẢ RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h4>
-                <div class="text-[10.5px] text-amber-100">ĐVT: Khách hàng, %, triệu đồng · Số liệu cập nhật đến ngày <strong>${escapeHtml(latestDateStr)}</strong></div>
+                <div class="text-[10.5px] text-amber-100">ĐVT: Khách hàng, %, triệu đồng · Số liệu cập nhật đến ngày <strong>${escapeHtml(latestDateStr)}</strong> · Đã loại trừ vay trực tiếp &amp; vay cá nhân (GQVL, XKLĐ, NƠXH, HSSV, NCHXAPT)</div>
               </div>
               <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">Hoàn thành toàn CN: ${totals.pctCur.toFixed(1)}%</span>
             </div>
