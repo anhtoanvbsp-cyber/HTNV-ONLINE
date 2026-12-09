@@ -14515,11 +14515,14 @@ function doPost(e) {
 
     const HTNV_GITHUB_PAGES_BASE = "https://anhtoanvbsp-cyber.github.io/HTNV-ONLINE/";
 
+    const HTNV_TOOLS_CACHE_VER = "20261209f";
+
     function getBundledToolUrl(tool) {
       if (!tool || !tool.bundledFile) return "";
       const host = (window.location && window.location.hostname) || "";
       const isGoogleEmbed = /googleusercontent\.com|script\.google\.com|sites\.google\.com/i.test(host) || window.location.protocol === "file:";
-      return isGoogleEmbed ? (HTNV_GITHUB_PAGES_BASE + tool.bundledFile) : ("./" + tool.bundledFile);
+      const base = isGoogleEmbed ? (HTNV_GITHUB_PAGES_BASE + tool.bundledFile) : ("./" + tool.bundledFile);
+      return base + "?v=" + HTNV_TOOLS_CACHE_VER;
     }
 
     function getToolUrl(tool) {
@@ -14529,37 +14532,131 @@ function doPost(e) {
 
     function splitAddressPartsForBridge(addr, xaFallback) {
       const full = String(addr || "").trim();
-      const parts = full ? full.split(",").map(s => s.trim()).filter(Boolean) : [];
-      const thonBan = parts[0] || "";
-      const phuongXa = xaFallback || parts[1] || "";
-      const tinhThanh = parts.length >= 3 ? parts[parts.length - 1] : "Điện Biên";
-      return { thonBan, phuongXa, tinhThanh };
+      const rawSegs = full
+        ? full.split(/[,;\n]+|\s+-\s+|^-+\s*|\s+-+$/).map(s => s.replace(/^[\s\-–—]+|[\s\-–—]+$/g, "").trim()).filter(Boolean)
+        : [];
+      // Loại bỏ trùng lặp không phân biệt hoa thường
+      const seen = new Set();
+      const parts = [];
+      for (let i = 0; i < rawSegs.length; i++) {
+        const k = normVn(rawSegs[i]);
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        parts.push(rawSegs[i]);
+      }
+
+      let thonBan = "";
+      let phuongXa = String(xaFallback || "").trim();
+      let tinhThanh = "Điện Biên";
+
+      for (let i = 0; i < parts.length; i++) {
+        const seg = parts[i];
+        const segNorm = normVn(seg);
+        if (/^(tinh|thanh pho|tp\.?)\s+/.test(segNorm) || segNorm === "dien bien") {
+          tinhThanh = seg.replace(/^(Tỉnh|Thành phố|TP\.?)\s+/i, "").trim() || "Điện Biên";
+          continue;
+        }
+        if (/^(xa|phuong|thi tran|tt\.?|dac khu)\s+/.test(segNorm)) {
+          if (!phuongXa) phuongXa = seg;
+          continue;
+        }
+        if (/^(ban|thon|to dan pho|tdp|to|khu|doi|xom|ap)\b/.test(segNorm)) {
+          if (!thonBan) thonBan = seg;
+          continue;
+        }
+        if (/^(huyen|thi xa|quan)\s+/.test(segNorm)) continue;
+        if (!thonBan && segNorm !== normVn(phuongXa)) thonBan = seg;
+      }
+
+      if (!phuongXa && parts.length >= 2) {
+        const cand = parts.find(p => normVn(p) !== normVn(thonBan) && normVn(p) !== normVn(tinhThanh));
+        if (cand) phuongXa = cand;
+      }
+      const diaDanhKy = String(phuongXa || "").replace(/^(Xã|Phường|Thị trấn|TT\.?|Đặc khu)\s+/i, "").trim() || "Na Son";
+      return { thonBan, phuongXa, tinhThanh, diaDanhKy };
+    }
+
+    function calcCccdExpiryForBridge(dobStr, issueStr) {
+      const mDob = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(dobStr || "").trim());
+      if (!mDob) return "";
+      const bDay = Number(mDob[1]), bMonth = Number(mDob[2]), bYear = Number(mDob[3]);
+      const mIss = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(issueStr || "").trim());
+      const now = new Date();
+      const iDay = mIss ? Number(mIss[1]) : now.getDate();
+      const iMonth = mIss ? Number(mIss[2]) : (now.getMonth() + 1);
+      const iYear = mIss ? Number(mIss[3]) : now.getFullYear();
+      const issueDate = new Date(iYear, iMonth - 1, iDay);
+      const milestones = [25, 40, 60];
+      for (let i = 0; i < milestones.length; i++) {
+        const age = milestones[i];
+        if (issueDate < new Date(bYear + age - 2, bMonth - 1, bDay)) {
+          return String(bDay).padStart(2, "0") + "/" + String(bMonth).padStart(2, "0") + "/" + (bYear + age);
+        }
+      }
+      return "Không thời hạn";
+    }
+
+    function parseCasaAccountsForBridge(chiTietStr, soTkCasaStr) {
+      const result = [];
+      const seenAcc = new Set();
+      const rawDetail = String(chiTietStr || "").trim();
+      if (rawDetail) {
+        const items = rawDetail.split(/[;\n|]+/).map(x => x.trim()).filter(Boolean);
+        items.forEach(item => {
+          const m = item.match(/\b(\d{8,16})\b/);
+          if (m && !seenAcc.has(m[1])) {
+            seenAcc.add(m[1]);
+            result.push({ soTaiKhoan: m[1], moTa: item });
+          }
+        });
+      }
+      const rawList = String(soTkCasaStr || "").split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);
+      rawList.forEach(acc => {
+        const cleanAcc = acc.replace(/[^\d]/g, "");
+        if (cleanAcc && !seenAcc.has(cleanAcc)) {
+          seenAcc.add(cleanAcc);
+          result.push({ soTaiKhoan: cleanAcc, moTa: "TK CASA: " + cleanAcc });
+        }
+      });
+      return result;
     }
 
     function buildBridgeCustomerPayload(c) {
       if (!c) return null;
       const addrParts = splitAddressPartsForBridge(c.diaChi, c.xa);
       const cleanCccd = String(c.cccd || "").replace(/\D/g, "").slice(0, 12);
-      const tkList = c.soTkCasa ? String(c.soTkCasa).split(/[,;\s]+/).map(s => s.trim()).filter(Boolean) : [];
+      const tkObjs = parseCasaAccountsForBridge(c.chiTietTaiKhoan, c.soTkCasa);
       const duNoStr = c.duNo ? Number(c.duNo).toLocaleString("vi-VN") : "";
+      let gioiTinh = String(c.gioiTinh || "").trim();
+      if (!gioiTinh && cleanCccd.length === 12) {
+        gioiTinh = (Number(cleanCccd[3]) % 2 === 0) ? "Nam" : "Nữ";
+      }
+      const ngayHetHan = c.ngayHetHanCccd || calcCccdExpiryForBridge(c.ngaySinh, c.ngayCapCccd) || "";
+      const hnRaw = String(c.tinhTrangHonNhan || "").toLowerCase();
+      let honNhan = "";
+      if (/độc thân|doc than|chưa|chua|single/.test(hnRaw)) honNhan = "docthan";
+      else if (/kết hôn|ket hon|gia đình|married/.test(hnRaw)) honNhan = "kethon";
+      const unitLabel = getUnitDisplayLabel(activeUnitCode || "006310");
       return {
         soCCCD: cleanCccd,
         cccd: cleanCccd,
         hoTen: c.hoTen || "",
         toTruong: c.hoTen || "",
         ngaySinh: c.ngaySinh || "",
-        gioiTinh: c.gioiTinh || "",
+        gioiTinh: gioiTinh,
         danToc: c.danToc || "",
+        tinhTrangHonNhan: c.tinhTrangHonNhan || "",
+        honNhan: honNhan,
         soDienThoai: c.sdt || "",
         soDienTho: c.sdt || "",
         sdt: c.sdt || "",
         ngayCap: c.ngayCapCccd || "",
         ngayCapCCCD: c.ngayCapCccd || "",
-        ngayHetHan: c.ngayHetHanCccd || "",
-        ngayHetHanCCCD: c.ngayHetHanCccd || "",
-        noiCap: c.noiCapCccd || "Cục Cảnh sát QLHC về TTXH",
-        noiCapCCCD: c.noiCapCccd || "Cục Cảnh sát QLHC về TTXH",
-        diaChi: c.diaChi || "",
+        ngayHetHan: ngayHetHan,
+        ngayHetHanCCCD: ngayHetHan,
+        noiCap: c.noiCapCccd || "Cục CSQLHC về TTXH",
+        noiCapCCCD: c.noiCapCccd || "Cục CSQLHC về TTXH",
+        diaChi: [addrParts.thonBan, addrParts.phuongXa, addrParts.tinhThanh].filter(Boolean).join(", ") || (c.diaChi || ""),
         diaChiThuongTru: c.diaChi || "",
         noiOHienTai: c.diaChi || "",
         thuongTru: c.diaChi || "",
@@ -14570,12 +14667,13 @@ function doPost(e) {
         xa: addrParts.phuongXa,
         tinhThanh: addrParts.tinhThanh,
         tinh: addrParts.tinhThanh,
+        diaDanhKy: addrParts.diaDanhKy,
         soCif: c.maKh || "",
         cifNo: c.maKh || "",
-        soTaiKhoan: tkList[0] || "",
-        danhSachTaiKhoan: tkList,
-        tenDonVi: getUnitDisplayLabel(activeUnitCode || "006310"),
-        pgd: getUnitDisplayLabel(activeUnitCode || "006310"),
+        soTaiKhoan: tkObjs[0] ? tkObjs[0].soTaiKhoan : "",
+        danhSachTaiKhoan: tkObjs,
+        tenDonVi: unitLabel,
+        pgd: unitLabel,
         toTkvv: c.toTkvv || "",
         soTienVay: duNoStr,
         ngayGiaiNgan: c.ngayVay || "",
@@ -14589,22 +14687,45 @@ function doPost(e) {
     }
 
     function findCustomerByCccdForTools(query) {
-      const digits = String(query || "").replace(/\D/g, "");
-      if (!digits) return null;
-      // Ưu tiên khớp chính xác tuyệt đối số CCCD/CMND
-      for (let i = 0; i < appData.loans.length; i++) {
-        const r = appData.loans[i];
-        const rCccd = String(r[2] || "").replace(/\D/g, "");
-        if (rCccd && rCccd === digits) return extractCustomerObjFromItem({ type: "loan", row: r }, r);
+      const raw = String(query || "").trim();
+      const digits = raw.replace(/\D/g, "");
+      if (!raw) return null;
+      // 1. Khớp chính xác tuyệt đối số CCCD/CMND hoặc Số CIF trong loans & profiles
+      if (digits) {
+        for (let i = 0; i < appData.loans.length; i++) {
+          const r = appData.loans[i];
+          const rCccd = String(r[2] || "").replace(/\D/g, "");
+          const rCif = String(r[0] || "").replace(/\D/g, "");
+          if ((rCccd && rCccd === digits) || (rCif && rCif === digits)) {
+            return extractCustomerObjFromItem({ type: "loan", row: r }, r);
+          }
+        }
+        for (let i = 0; i < appData.profiles.length; i++) {
+          const p = appData.profiles[i];
+          const pCccd = String(p[2] || "").replace(/\D/g, "");
+          const pCif = String(p[0] || "").replace(/\D/g, "");
+          if ((pCccd && pCccd === digits) || (pCif && pCif === digits)) {
+            return extractCustomerObjFromItem({ type: "profile", row: p }, null);
+          }
+        }
       }
-      for (let i = 0; i < appData.profiles.length; i++) {
-        const p = appData.profiles[i];
-        const pCccd = String(p[2] || "").replace(/\D/g, "");
-        if (pCccd && pCccd === digits) return extractCustomerObjFromItem({ type: "profile", row: p }, null);
-      }
-      // Dự phòng khớp theo chuỗi chứa (khi nhập 9 số hoặc mã KH)
-      const fallback = searchCustomersForTools(digits);
+      // 2. Dự phòng tìm kiếm thông minh theo Họ tên / 9 số CMND / một phần mã KH
+      const fallback = searchCustomersForTools(raw);
       return fallback.length > 0 ? fallback[0] : null;
+    }
+
+    function sendUnitInfoToToolIframe(targetWin) {
+      const win = targetWin || (document.getElementById("wsToolIframe") && document.getElementById("wsToolIframe").contentWindow);
+      if (!win || typeof win.postMessage !== "function") return;
+      const uCode = activeUnitCode || "006310";
+      const uName = getUnitDisplayLabel(uCode);
+      const shortName = String(uName).replace(/^.*?(PGD|Chi nhánh|NHCSXH)\s*/i, "").trim() || uName;
+      try {
+        win.postMessage({
+          __htnvUnitInfo: true,
+          unit: { unitCode: uCode, unitName: uName, pgdShortName: shortName }
+        }, "*");
+      } catch (e) {}
     }
 
     function sendCustomerToToolIframe(c) {
@@ -14616,12 +14737,13 @@ function doPost(e) {
       } catch (e) {}
     }
 
-    // Cầu nối nhận yêu cầu tra cứu CCCD từ các biểu mẫu HTML gốc chạy trong iframe
+    // Cầu nối nhận yêu cầu tra cứu CCCD / tìm kiếm KH từ các biểu mẫu HTML gốc chạy trong iframe
     window.addEventListener("message", (ev) => {
       const d = ev && ev.data;
       if (!d || typeof d !== "object") return;
 
       if (d.__htnvBridgeReady) {
+        sendUnitInfoToToolIframe(ev.source);
         if (toolsSelectedCustomer) {
           sendCustomerToToolIframe(toolsSelectedCustomer);
         }
@@ -14637,7 +14759,22 @@ function doPost(e) {
 
       const reqType = payload.type || payload.action || "";
       if (reqType === "ready") {
+        sendUnitInfoToToolIframe(ev.source);
         if (toolsSelectedCustomer) sendCustomerToToolIframe(toolsSelectedCustomer);
+        return;
+      }
+
+      if (reqType === "searchCustomers") {
+        const q = String(payload.query || "").trim();
+        const foundList = q ? searchCustomersForTools(q).slice(0, 12).map(buildBridgeCustomerPayload) : [];
+        try {
+          if (ev.source && typeof ev.source.postMessage === "function") {
+            ev.source.postMessage({
+              __htnvBridgeReply: true,
+              message: { type: "searchResults", query: q, items: foundList }
+            }, "*");
+          }
+        } catch (e) {}
         return;
       }
 
@@ -14808,14 +14945,19 @@ function doPost(e) {
       }
 
       if (reqType === "lookupCccd" || reqType === "lookupMember" || reqType === "lookupCustomer") {
-        const qCccd = String(payload.cccd || "").trim();
-        const found = findCustomerByCccdForTools(qCccd);
+        const qCccd = String(payload.cccd || payload.query || "").trim();
+        const dataEmpty = (!appData || ((!appData.loans || appData.loans.length === 0) && (!appData.profiles || appData.profiles.length === 0)));
+        const found = dataEmpty ? null : findCustomerByCccdForTools(qCccd);
         const mapped = found ? buildBridgeCustomerPayload(found) : null;
         const replyMsg = {
           type: "lookupResult",
           cccd: qCccd.replace(/\D/g, "") || qCccd,
           customer: mapped,
-          error: mapped ? "" : `Không tìm thấy CCCD ${qCccd} trong dữ liệu HTNV Online.`
+          error: mapped
+            ? ""
+            : (dataEmpty
+              ? "Dữ liệu HTNV Online đang tải hoặc chưa đồng bộ — vui lòng đợi tải xong rồi bấm Tra CCCD lại."
+              : `Không tìm thấy "${qCccd}" trong dữ liệu HTNV Online (${(appData.loans.length + appData.profiles.length).toLocaleString("vi-VN")} bản ghi).`)
         };
         if (typeof payload.memberIndex === "number") replyMsg.memberIndex = payload.memberIndex;
         if (typeof payload.index === "number") replyMsg.index = payload.index;
@@ -14836,6 +14978,11 @@ function doPost(e) {
       const r = item.row;
       const isLoan = item.type === "loan";
       const l = loanRow || (isLoan ? r : null);
+      const cccdStr = String(r[2] || "").replace(/\D/g, "");
+      let gt = (isLoan ? r[22] : r[8]) || "";
+      if (!gt && cccdStr.length === 12) {
+        gt = (Number(cccdStr[3]) % 2 === 0) ? "Nam" : "Nữ";
+      }
       return {
         maKh: r[0] || "",
         hoTen: r[1] || "",
@@ -14855,12 +15002,16 @@ function doPost(e) {
         ngayDenHan: l ? (l[19] || "") : "",
         diaChi: (isLoan ? r[20] : r[6]) || "",
         ngaySinh: (isLoan ? r[21] : r[7]) || "",
+        gioiTinh: gt,
         danToc: (isLoan ? r[23] : r[9]) || "",
         thuaKe: (isLoan ? r[24] : r[12]) || "",
         soTkCasa: (isLoan ? r[26] : r[14]) || "",
+        chiTietTaiKhoan: (isLoan ? r[35] : r[16]) || "",
         ngayCapCccd: (isLoan ? r[38] : r[19]) || "",
         ngayHetHanCccd: (isLoan ? r[39] : r[20]) || "",
-        noiCapCccd: (isLoan ? r[40] : r[21]) || "Cục Cảnh sát QLHC về TTXH"
+        noiCapCccd: (isLoan ? r[40] : r[21]) || "Cục CSQLHC về TTXH",
+        cccdNguoiThuaKe: (isLoan ? r[43] : r[24]) || "",
+        tinhTrangHonNhan: (isLoan ? r[44] : "") || ""
       };
     }
 
@@ -15334,7 +15485,9 @@ function doPost(e) {
       const today = formatVnDateObj(new Date());
       const unitName = (appData.meta && appData.meta.unitName) || "Phòng giao dịch ngân hàng Chính sách xã hội Điện Biên Đông";
       const c = toolsSelectedCustomer || {};
-      const addr = parseAddressParts(c.diaChi, c.xa);
+      const addrParts = splitAddressPartsForBridge(c.diaChi, c.xa);
+      const cccdClean = String(c.cccd || "").replace(/\D/g, "");
+      const inferredGender = c.gioiTinh || (cccdClean.length === 12 ? (Number(cccdClean[3]) % 2 === 0 ? "Nam" : "Nữ") : "");
 
       wsFormState = {
         donVi: unitName,
@@ -15342,11 +15495,11 @@ function doPost(e) {
         ngayHopTo: "",
         hoTen: c.hoTen || "",
         ngaySinh: c.ngaySinh || "",
-        danToc: c.danToc || "Tày",
-        gioiTinh: "Nữ",
+        danToc: c.danToc || "",
+        gioiTinh: inferredGender,
         cccd: c.cccd || "",
         ngayCap: c.ngayCapCccd || "",
-        ngayHetHanCccd: c.ngayHetHanCccd || "",
+        ngayHetHanCccd: c.ngayHetHanCccd || calcCccdExpiryForBridge(c.ngaySinh, c.ngayCapCccd) || "",
         noiCap: c.noiCapCccd || "Cục CSQLHC về TTXH",
         mst: "",
         chucVu: "",
@@ -15354,10 +15507,10 @@ function doPost(e) {
         dtNoiLamViec: "",
         soNha: "",
         duong: "",
-        thon: addr.thon,
-        xa: addr.xa,
-        tinh: addr.tinh,
-        diaChi: [addr.thon, addr.xa, addr.tinh].filter(Boolean).join(", "),
+        thon: addrParts.thonBan,
+        xa: addrParts.phuongXa,
+        tinh: addrParts.tinhThanh,
+        diaChi: [addrParts.thonBan, addrParts.phuongXa, addrParts.tinhThanh].filter(Boolean).join(", "),
         sdt: c.sdt || "",
         email: "",
         soTk: c.soTkCasa || "",

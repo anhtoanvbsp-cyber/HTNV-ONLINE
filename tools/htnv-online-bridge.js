@@ -1,7 +1,6 @@
 // =========================================================================
-// HTNV ONLINE BRIDGE — Cầu nối Ánh xạ CCCD & Ẩn dữ liệu mẫu sẵn
-// Dùng chung cho các biểu mẫu HTML gốc tích hợp vào HTNV Online (Tab 6)
-// Giữ nguyên 100% định dạng gốc của từng biểu mẫu A4 / Xuất Word / In ấn
+// HTNV ONLINE BRIDGE v2 — Cầu nối Ánh xạ CCCD / CIF / Tên KH
+// Hoạt động đồng nhất trên: Trình duyệt Web, GitHub Pages, PWA & HTNV Online WebView2
 // =========================================================================
 (function () {
   if (window.__HTNV_ONLINE_BRIDGE_LOADED__) return;
@@ -12,81 +11,130 @@
   var isEmbedded = false;
   try { isEmbedded = (window.parent && window.parent !== window); } catch (e) { isEmbedded = true; }
 
-  // 1. Giả lập window.chrome.webview khi chạy trong HTNV Online (Web/Iframe)
-  var hasNativeWebView = !!(window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === "function");
-  if (!hasNativeWebView && isEmbedded) {
-    window.chrome = window.chrome || {};
-    window.chrome.webview = {
-      postMessage: function (payload) {
-        try {
-          if (payload && typeof payload === "object" && /^export.*pdf$/i.test(String(payload.type || ""))) {
-            window.print();
-            return;
-          }
-          window.parent.postMessage({
-            __htnvBridge: true,
-            toolId: toolId,
-            payload: payload
-          }, "*");
-        } catch (err) {}
-      },
-      addEventListener: function (type, fn) {
-        if (type === "message" && typeof fn === "function") {
-          listeners.push(fn);
-        }
-      },
-      removeEventListener: function (type, fn) {
-        if (type === "message") {
-          listeners = listeners.filter(function (f) { return f !== fn; });
-        }
-      }
-    };
-  }
+  var nativeWebView = (window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === "function")
+    ? window.chrome.webview
+    : null;
 
-  function dispatchWebViewMessage(msgObj) {
+  function dispatchBridgeMessage(msgObj) {
     for (var i = 0; i < listeners.length; i++) {
       try { listeners[i]({ data: msgObj }); } catch (e) {}
     }
   }
 
-  // 2. Nhận phản hồi tra cứu CCCD hoặc ánh xạ trực tiếp từ HTNV Online
+  // API cầu nối thống nhất (ưu tiên window.parent khi nhúng trong HTNV Online — kể cả khi chạy trong WebView2)
+  var bridgeApi = {
+    isEmbedded: isEmbedded,
+    toolId: toolId,
+    postMessage: function (payload) {
+      try {
+        if (payload && typeof payload === "object" && /^export.*pdf$/i.test(String(payload.type || ""))) {
+          window.print();
+          return;
+        }
+        if (isEmbedded) {
+          window.parent.postMessage({
+            __htnvBridge: true,
+            toolId: toolId,
+            payload: payload
+          }, "*");
+          return;
+        }
+        if (nativeWebView) {
+          nativeWebView.postMessage(payload);
+        }
+      } catch (err) {}
+    },
+    addEventListener: function (type, fn) {
+      if (type === "message" && typeof fn === "function") {
+        if (listeners.indexOf(fn) === -1) listeners.push(fn);
+        if (!isEmbedded && nativeWebView && typeof nativeWebView.addEventListener === "function") {
+          try { nativeWebView.addEventListener("message", fn); } catch (e) {}
+        }
+      }
+    },
+    removeEventListener: function (type, fn) {
+      if (type === "message") {
+        listeners = listeners.filter(function (f) { return f !== fn; });
+        if (!isEmbedded && nativeWebView && typeof nativeWebView.removeEventListener === "function") {
+          try { nativeWebView.removeEventListener("message", fn); } catch (e) {}
+        }
+      }
+    },
+    lookupCccd: function (query, extra) {
+      var msg = { type: "lookupCccd", cccd: String(query || "").trim() };
+      if (extra && typeof extra === "object") {
+        Object.keys(extra).forEach(function (k) { msg[k] = extra[k]; });
+      }
+      bridgeApi.postMessage(msg);
+    },
+    searchCustomers: function (query) {
+      bridgeApi.postMessage({ type: "searchCustomers", query: String(query || "").trim() });
+    }
+  };
+
+  window.htnvBridge = bridgeApi;
+
+  // Khi nhúng trong iframe của HTNV Online, luôn ưu tiên giả lập/ghi đè window.chrome.webview nếu trình duyệt cho phép
+  if (isEmbedded) {
+    try {
+      window.chrome = window.chrome || {};
+      if (!nativeWebView) {
+        window.chrome.webview = bridgeApi;
+      } else {
+        try {
+          Object.defineProperty(window.chrome, "webview", {
+            configurable: true,
+            get: function () { return bridgeApi; }
+          });
+        } catch (eDef) {
+          try { window.chrome.webview = bridgeApi; } catch (eAssign) {}
+        }
+      }
+    } catch (eChrome) {}
+  }
+
+  // Nhận phản hồi tra cứu CCCD / tìm kiếm KH / ánh xạ trực tiếp từ HTNV Online parent
   window.addEventListener("message", function (ev) {
     var d = ev && ev.data;
     if (!d || typeof d !== "object") return;
+
+    if (d.__htnvUnitInfo && d.unit) {
+      window.__HTNV_UNIT_INFO__ = d.unit;
+      dispatchBridgeMessage({ type: "unitInfo", unit: d.unit });
+      return;
+    }
 
     if (d.__htnvBridgeReply) {
       if (d.applyCustomer && typeof window.htnvApplyCustomer === "function") {
         try { window.htnvApplyCustomer(d.applyCustomer); } catch (e) {}
       }
       if (d.message) {
-        dispatchWebViewMessage(d.message);
+        if (d.message.customer) window.__HTNV_CUSTOMER_MAPPED__ = true;
+        dispatchBridgeMessage(d.message);
       }
       return;
     }
 
     if (d.__htnvPrefill && d.customer) {
+      window.__HTNV_CUSTOMER_MAPPED__ = true;
       var c = d.customer;
       var cccd = String(c.soCCCD || c.cccd || "").replace(/\D/g, "").slice(0, 12);
 
-      // Các mẫu dùng window.htnvApplyCustomer (CustomerDossier / BoHoSoGQVL)
       if (typeof window.htnvApplyCustomer === "function") {
         try { window.htnvApplyCustomer(c); } catch (e) {}
         return;
       }
 
-      // Mẫu 02/TGTT
-      if (toolId === "mau_02tgtt") {
-        dispatchWebViewMessage({ type: "prefillCustomer", customer: c });
+      if (toolId === "mau_02tgtt" || toolId === "mau_01tgtv") {
+        dispatchBridgeMessage({ type: "prefillCustomer", customer: c });
         return;
       }
 
-      // Mẫu 10/TGTT
       if (toolId === "mau_10tgtt") {
-        dispatchWebViewMessage({ type: "prefillIndividual", customer: c });
+        dispatchBridgeMessage({ type: "prefillIndividual", customer: c });
         return;
       }
 
-      // Mẫu 03/TGTT (điền vào thành viên 1 hoặc ô đang chọn)
       if (toolId === "mau_03tgtt") {
         var mIdx = typeof d.memberIndex === "number" ? d.memberIndex : 0;
         try {
@@ -94,17 +142,16 @@
             window.accountState.members[mIdx].soCCCD = cccd;
           }
         } catch (e) {}
-        dispatchWebViewMessage({ type: "lookupResult", memberIndex: mIdx, cccd: cccd, customer: c });
+        dispatchBridgeMessage({ type: "lookupResult", memberIndex: mIdx, cccd: cccd, customer: c });
         return;
       }
 
-      // Mẫu 01/TGTV & Mẫu 11/TD
-      dispatchWebViewMessage({ type: "lookupResult", cccd: cccd, customer: c });
+      dispatchBridgeMessage({ type: "lookupResult", cccd: cccd, customer: c });
     }
   });
 
-  // 3. Ẩn toàn bộ thông tin khách hàng mẫu sẵn khi mở biểu — chỉ giữ ví dụ gợi ý (placeholder)
-  function clearSamplePrefillOnStart() {
+  // Ẩn dữ liệu mẫu cứng cho các biểu mẫu cũ (11/TD, HSTD 9.0) khi chưa ánh xạ KH thực
+  function clearLegacySampleOnStart() {
     if (window.__HTNV_CUSTOMER_MAPPED__) return;
 
     function moveValToPlaceholder(id, customHint) {
@@ -112,42 +159,15 @@
       if (!el) return;
       if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
         var cur = String(el.value || "").trim();
-        if (cur && !el.placeholder) {
-          el.placeholder = customHint || ("VD: " + cur);
-        } else if (customHint && !el.placeholder) {
-          el.placeholder = customHint;
-        }
+        if (cur && !el.placeholder) el.placeholder = customHint || ("VD: " + cur);
+        else if (customHint && !el.placeholder) el.placeholder = customHint;
         el.value = "";
       } else if (el.hasAttribute("contenteditable") || el.tagName === "SPAN" || el.tagName === "DIV") {
         el.textContent = "";
       }
     }
 
-    if (toolId === "mau_01tgtv") {
-      // Xoá toàn bộ thông tin mẫu "Lò Văn Cường / 08/10/1985 / 011085002797" trên cả bảng nhập & tờ A4
-      [
-        "inCccd", "inHoTen", "inNgaySinh", "inDanToc", "inDienThoai",
-        "inNgayCap", "inNgayHetHan", "inThon", "inXa", "inSoTaiKhoan", "qrCccdInput",
-        "fHoTen", "fNgaySinh", "fGioiTinh", "fDanToc", "fNgayCap", "fNgayHetHan",
-        "fDienThoai", "fThon", "fXa", "fSoCifTop", "fSoCifBottom", "fSoTaiKhoan",
-        "fHoTenPage2", "fHoTenKy", "fNgayKy", "fThangKy"
-      ].forEach(function (id) { moveValToPlaceholder(id); });
-      document.querySelectorAll(".cccd-box").forEach(function (box) { box.value = ""; });
-      if (typeof window.syncPanelToForm === "function") {
-        try { window.syncPanelToForm(); } catch (e) {}
-      }
-      // Đảm bảo ô họ tên, ngày sinh, dân tộc, giới tính trên tờ A4 trống sạch khi chưa nhập
-      ["fHoTen", "fNgaySinh", "fGioiTinh", "fDanToc", "fSoCifTop", "fSoCifBottom"].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (!el) return;
-        if (el.tagName === "INPUT") {
-          if (!el.placeholder) el.placeholder = "dd/mm/yyyy";
-          el.value = "";
-        } else {
-          el.textContent = "";
-        }
-      });
-    } else if (toolId === "mau_11td") {
+    if (toolId === "mau_11td") {
       [
         "inCccd", "inToTruong", "inNgayCap", "inTenTo", "inThon", "inXa", "inSoTaiKhoan",
         "fToTruong", "fCccd", "fNgayCap", "fTenTo", "fThon", "fXa", "fSoTaiKhoan"
@@ -156,7 +176,6 @@
         try { window.syncPanelToForm(); } catch (e) {}
       }
     } else if (toolId === "hstd_90") {
-      // CustomerDossier.html mặc định nạp customers[0] -> chuyển về form trống hoàn toàn, giữ placeholder gợi ý
       if (typeof window.createBlankCustomer === "function") {
         try { window.createBlankCustomer(); } catch (e) {}
       } else if (typeof window.loadCustomerToForm === "function") {
@@ -170,7 +189,6 @@
           });
         } catch (e) {}
       }
-      // Chuyển mọi ô dữ liệu khách hàng còn sót sang placeholder gợi ý
       document.querySelectorAll("input.vbsp-input[id^='f_'], textarea.vbsp-input[id^='f_']").forEach(function (inp) {
         if (/^(f_pgd|f_tenPgd|f_diaChiPgd|f_tinh|f_noiCap|f_laiSuat|f_thoiHan|f_ngayKy|f_thangKy|f_namKy)/i.test(inp.id)) return;
         var v = String(inp.value || "").trim();
@@ -180,16 +198,14 @@
     }
   }
 
-  // Đánh dấu khi có khách hàng thực được ánh xạ để không bị xoá nhầm
-  var origApply = null;
   window.addEventListener("DOMContentLoaded", function () {
     setTimeout(function () {
-      clearSamplePrefillOnStart();
+      clearLegacySampleOnStart();
       if (isEmbedded) {
         try {
           window.parent.postMessage({ __htnvBridgeReady: true, toolId: toolId }, "*");
         } catch (e) {}
       }
-    }, 80);
+    }, 60);
   });
 })();

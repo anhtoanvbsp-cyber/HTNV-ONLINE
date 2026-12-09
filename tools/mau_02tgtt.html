@@ -6,8 +6,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Đăng Ký Tài Khoản Cá Nhân (Mẫu 02/TGTT - Chuẩn 4 Trang Gốc) - NHCSXH Điện Biên Đông</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./tailwind.js"></script>
+  <script src="./xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
@@ -272,6 +272,10 @@
       background-color: #ffffff;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    .form-input.field-missing {
+      border-color: #f59e0b;
+      background-color: #fffbeb;
+    }
     .form-input:focus {
       outline: none;
       border-color: #15803d;
@@ -354,8 +358,6 @@
 
   <!-- Thanh tiêu đề chính -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
-  <script>window.__HTNV_TOOL_ID = 'mau_02tgtt';</script>
-  <script src="./htnv-online-bridge.js"></script>
     <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shadow-sm">
@@ -371,6 +373,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="clearForm02ForNew()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 transition cursor-pointer">
+          ✨ Xóa trắng
+        </button>
         <button onclick="exportToWordDoc()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition shadow-sm">
           Tải File Word (.doc)
         </button>
@@ -388,20 +393,40 @@
     <!-- CỘT TRÁI: FORM NHẬP LIỆU CHIA 3 BƯỚC GỌN GÀNG -->
     <aside class="lg:col-span-5 flex flex-col gap-3.5 no-print lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto pr-1">
 
-      <!-- Hộp Tra cứu theo Số CCCD -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-        <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-3">
-          <label class="block text-xs font-bold text-emerald-950 mb-1">
-            Nhập Số CCCD (12 chữ số) để tự động ánh xạ toàn bộ Mẫu 02/TGTT:
-          </label>
-          <div class="flex gap-1.5">
-            <input id="inp_soCCCD" type="text" maxlength="12" oninput="handleCccdInput(this.value)" placeholder="VD: 011089002834" class="form-input font-mono font-bold text-base text-emerald-900 bg-white">
-            <button type="button" onclick="lookupByCccdButton()" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shrink-0 shadow-sm transition">
-              Tra CCCD
-            </button>
+      <!-- Hộp Tra cứu thông minh HTNV Online + QR CCCD -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-600/30 space-y-2.5">
+        <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="inp_soCCCD" class="block text-xs font-extrabold text-emerald-950">
+              🔍 Tra CCCD / CIF / Họ tên từ HTNV Online (hoặc dán QR CCCD):
+            </label>
+            <span id="cccd02DecodePill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-emerald-800 border border-emerald-200">0/12 số</span>
+          </div>
+          <div class="relative">
+            <div class="flex gap-1.5">
+              <input id="inp_soCCCD" type="text" autocomplete="off" oninput="handleSmartCccdInput02(this.value)" onkeydown="handleSmartLookupKeydown02(event)" placeholder="Nhập 12 số CCCD, CIF, Họ tên hoặc dán QR..." class="form-input font-mono font-bold text-sm text-emerald-900 bg-white">
+              <button type="button" onclick="lookupByCccdButton()" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-extrabold shrink-0 shadow-sm transition cursor-pointer">
+                Tra CCCD
+              </button>
+            </div>
+            <div id="lookupSuggestBox02" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-emerald-300 rounded-xl shadow-xl z-40 max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+          <!-- Banner trạng thái ánh xạ HTNV & Hoàn tác -->
+          <div id="mappingStatusBanner02" class="hidden rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 text-[11px] text-emerald-950 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span id="mappingStatusText02" class="font-bold"></span>
+              <button type="button" id="btnRestoreHtnv02" onclick="restoreLastHtnvSnapshot02()" class="hidden px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10px] font-bold cursor-pointer shrink-0">
+                ↺ Khôi phục HTNV
+              </button>
+            </div>
+            <div class="text-[10.5px] text-emerald-800">💡 Mọi trường từ HTNV đều sửa được tự do nếu thông tin hệ thống sai hoặc thiếu.</div>
+          </div>
+          <!-- Cảnh báo trường bắt buộc còn thiếu -->
+          <div id="missingFieldsPanel02" class="hidden rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px]">
+            <div class="font-bold text-amber-900 mb-1">⚠️ Trường bắt buộc (*) còn trống — bấm để điền nhanh:</div>
+            <div id="missingFieldsChips02" class="flex flex-wrap gap-1"></div>
           </div>
         </div>
-
         <!-- Thanh chuyển 3 bước nhập liệu -->
         <div class="grid grid-cols-3 gap-1.5 pt-1">
           <button id="stepTab_1" onclick="switchStep(1)" class="py-2 px-2 rounded-xl text-xs font-bold border transition text-center bg-emerald-700 text-white border-emerald-700 shadow-sm">
@@ -501,6 +526,16 @@
           <h3 class="font-bold text-base text-slate-900">Nơi Thường Trú, Nghề Nghiệp &amp; Thu Nhập</h3>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Số nhà (nếu có)</label>
+            <input id="inp_soNha" type="text" oninput="updateField('soNha', this.value)" placeholder="Để trống = dấu chấm ...." class="form-input">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Đường (nếu có)</label>
+            <input id="inp_duong" type="text" oninput="updateField('duong', this.value)" placeholder="Để trống = dấu chấm ...." class="form-input">
+          </div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Tổ dân phố / Thôn / Bản *</label>
@@ -612,6 +647,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Số Tài khoản (VND) (Phần E)</label>
+            <select id="inp_soTkSelect02" onchange="onSelectAccount02(this.value)" class="hidden form-input mb-1.5 text-xs font-semibold bg-emerald-50 border-emerald-300"></select>
             <input id="inp_soTaiKhoan" type="text" oninput="updateField('soTaiKhoan', this.value)" placeholder="Để trống nếu cấp sau hoặc nhập STK" class="form-input font-mono font-bold text-emerald-700">
           </div>
           <div>
@@ -844,7 +880,7 @@
             </table>
 
             <p contenteditable="true" style="font-style: italic; margin-bottom: 4pt;">
-              Tôi đề nghị Ngân hàng Chính sách xã hội (NHCSXH) PGD Điện Biên Đông<br>
+              Tôi đề nghị Ngân hàng Chính sách xã hội (NHCSXH) <span class="dyn-field" contenteditable="true" onblur="syncInlineField('donVi', this.textContent)" id="doc_donVi">PGD Điện Biên Đông</span><br>
               mở hồ sơ thông tin cá nhân và/hoặc đăng ký sử dụng dịch vụ ngân hàng với các thông tin sau.
             </p>
 
@@ -963,8 +999,8 @@
 
               <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Nơi thường trú *:</strong></p>
               <p style="margin-bottom: 2.5pt;">
-                Số nhà: <span contenteditable="true" class="edit-field">....................</span>
-                Đường: <span contenteditable="true" class="edit-field">....................................</span>
+                Số nhà: <span contenteditable="true" onblur="syncInlineField('soNha', this.textContent)" class="edit-field" id="doc_soNha">....................</span>
+                Đường: <span contenteditable="true" onblur="syncInlineField('duong', this.textContent)" class="edit-field" id="doc_duong">....................................</span>
                 Tổ dân phố/Thôn: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('thonBan', this.textContent)" id="doc_thonBan"></span>
               </p>
               <p style="margin-bottom: 3pt;">
@@ -975,7 +1011,7 @@
 
               <p style="margin-bottom: 2.5pt;"><strong contenteditable="true">Nơi ở hiện tại khác (nếu có):</strong></p>
               <p style="margin-bottom: 2.5pt;">
-                Số nhà: <span contenteditable="true" class="edit-field">....................</span>
+                Số nhà: <span contenteditable="true" onblur="syncInlineField('soNha', this.textContent)" class="edit-field" id="doc_soNha">....................</span>
                 Đường: <span contenteditable="true" class="edit-field">....................................</span>
                 Tổ dân phố/Thôn: <span class="dyn-field" contenteditable="true" onblur="syncInlineField('thonBan', this.textContent)" id="doc_thonBanCurr"></span>
               </p>
@@ -1719,20 +1755,20 @@
         danToc: "",
         ngayCap: "",
         ngayHetHan: "",
-        noiCap: "",
+        noiCap: "Cục CSQLHC về TTXH",
         soDienThoai: "",
         soCif: "",
         soTaiKhoan: "",
         email: "",
-        honNhan: "",
+        honNhan: "kethon",
         thonBan: "",
         phuongXa: "",
         quanHuyen: "",
-        tinhThanh: "",
-        ngheNghiep: "",
-        chucVu: "",
-        thuNhap: "",
-        nguonThuNhap: "",
+        tinhThanh: "Điện Biên",
+        ngheNghiep: "nongdan",
+        chucVu: "ldpt",
+        thuNhap: "duoi10",
+        nguonThuNhap: "sxkd",
         giaoDichTaiXa: "co",
         dangKySmartBanking: "co",
         loaiVanTin: "ott",
@@ -1775,7 +1811,7 @@
       if (typeof obj.emailVanTin !== "string") obj.emailVanTin = "";
       if (typeof obj.chkC_verif !== "boolean") obj.chkC_verif = true;
       if (typeof obj.chkC_phuLucMain !== "boolean") obj.chkC_phuLucMain = false;
-      if (!obj.cPhuLucChoice) obj.cPhuLucChoice = "co";
+      if (!obj.cPhuLucChoice) obj.cPhuLucChoice = (obj.chuSoHuuHuongLoi === "co" || obj.thoaThuanPhapLy === "co") ? "co" : "khong";
       if (typeof obj.chkC_other !== "boolean") obj.chkC_other = false;
       if (typeof obj.chkD_term1 !== "boolean") obj.chkD_term1 = true;
       if (typeof obj.chkD_term2 !== "boolean") obj.chkD_term2 = true;
@@ -1907,7 +1943,7 @@
       const keys = [
         "soCCCD", "hoTen", "tenTaiKhoan", "ngaySinh", "gioiTinh", "danToc",
         "ngayCap", "ngayHetHan", "noiCap", "soDienThoai", "soCif", "soTaiKhoan",
-        "email", "honNhan", "thonBan", "phuongXa", "quanHuyen", "tinhThanh",
+        "email", "honNhan", "soNha", "duong", "thonBan", "phuongXa", "quanHuyen", "tinhThanh",
         "ngheNghiep", "chucVu", "thuNhap", "nguonThuNhap", "giaoDichTaiXa",
         "gdXaAnSinh", "gdXaKhac", "loaiTaiKhoanKhac", "goiDichVu",
         "dangKySmartBanking", "phuongThucMatKhau", "loaiVanTin",
@@ -1950,6 +1986,9 @@
       };
 
       // Trang 1: Hộp Ngày & Số CIF, Thông tin cá nhân
+      setTxt("doc_donVi", s.donVi || "PGD Điện Biên Đông");
+      setTxt("doc_soNha", valOrDots(s.soNha, 18));
+      setTxt("doc_duong", valOrDots(s.duong, 28));
       setTxt("doc_ngayMoTop", fullDateSlash);
       setTxt("doc_soCifTop", valOrDots(s.soCif, 24));
       setTxt("doc_hoTenBox", s.hoTen || "");
@@ -1990,10 +2029,10 @@
       setTxt("doc_quanHuyen", valOrDots(s.quanHuyen, 20));
       setTxt("doc_tinhThanh", valOrDots(s.tinhThanh, 18));
 
-      setTxt("doc_thonBanCurr", valOrDots(s.thonBan, 22));
-      setTxt("doc_phuongXaCurr", valOrDots(s.phuongXa, 20));
-      setTxt("doc_quanHuyenCurr", valOrDots(s.quanHuyen, 20));
-      setTxt("doc_tinhThanhCurr", valOrDots(s.tinhThanh, 18));
+      setTxt("doc_thonBanCurr", valOrDots(s.thonBanKhac, 22));
+      setTxt("doc_phuongXaCurr", valOrDots(s.phuongXaKhac, 20));
+      setTxt("doc_quanHuyenCurr", valOrDots(s.quanHuyenKhac, 20));
+      setTxt("doc_tinhThanhCurr", valOrDots(s.tinhThanhKhac, 18));
 
       // Trang 2: Điện thoại, Email, Thu nhập, Nguồn thu nhập, Hôn nhân, Mục A.2
       setTxt("doc_soDienThoai", valOrDots(s.soDienThoai, 20));
@@ -2551,9 +2590,7 @@
         <html xmlns:o="urn:schemas-microsoft-com:office:office"
               xmlns:w="urn:schemas-microsoft-com:office:word"
               xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-  <script>window.__HTNV_TOOL_ID = 'mau_02tgtt';</script>
-  <script src="./htnv-online-bridge.js"></script>
+        ${"<"}head>
           <meta charset="utf-8">
           <title>Mau 02 TGTT Dang Ky Tai Khoan Ca Nhan</title>
           <style>
@@ -2655,65 +2692,354 @@
       showToast("Đã tải file Word (.doc) Mẫu 02/TGTT giữ nguyên bố cục 4 trang, các ô tích và nội dung đã chỉnh sửa!");
     }
 
+    const htnvBridge02 = window.htnvBridge || ((window.htnvBridge || (window.chrome && window.chrome.webview))) || null;
+    let lastHtnvSnapshot02 = null;
+    let searchTimer02 = null;
+    let pendingQuery02 = "";
+
+    function updateCccd02Pill() {
+      const pill = document.getElementById("cccd02DecodePill");
+      if (!pill) return;
+      const d = String(formState.soCCCD || "").replace(/\D/g, "");
+      if (d.length === 12) {
+        const gCode = Number(d[3]);
+        const gender = gCode % 2 === 0 ? "Nam" : "Nữ";
+        const cent = gCode <= 1 ? 1900 : (gCode <= 3 ? 2000 : 2100);
+        pill.textContent = "✓ 12 số · " + gender + " · " + (cent + Number(d.slice(4, 6)));
+        pill.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+      } else {
+        pill.textContent = d.length + "/12 số";
+        pill.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200";
+      }
+    }
+
+    function updateMissingFieldsChecklist02() {
+      const checks = [
+        { label: "CCCD 12 số*", step: 1, id: "inp_soCCCD", ok: String(formState.soCCCD || "").replace(/\D/g, "").length === 12 },
+        { label: "Họ và tên*", step: 1, id: "inp_hoTen", ok: !!String(formState.hoTen || "").trim() },
+        { label: "Ngày sinh*", step: 1, id: "inp_ngaySinh", ok: /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(formState.ngaySinh || "").trim()) },
+        { label: "Dân tộc*", step: 1, id: "inp_danToc", ok: !!String(formState.danToc || "").trim() },
+        { label: "Ngày cấp CCCD", step: 1, id: "inp_ngayCap", ok: /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(formState.ngayCap || "").trim()) },
+        { label: "Số điện thoại*", step: 1, id: "inp_soDienThoai", ok: String(formState.soDienThoai || "").replace(/\D/g, "").length >= 9 },
+        { label: "Thôn / Bản*", step: 2, id: "inp_thonBan", ok: !!String(formState.thonBan || "").trim() },
+        { label: "Phường / Xã*", step: 2, id: "inp_phuongXa", ok: !!String(formState.phuongXa || "").trim() }
+      ];
+      checks.forEach(c => {
+        const el = document.getElementById(c.id);
+        if (el) el.classList.toggle("field-missing", !c.ok && !!lastHtnvSnapshot02);
+      });
+      const missing = checks.filter(c => !c.ok);
+      const panel = document.getElementById("missingFieldsPanel02");
+      const chips = document.getElementById("missingFieldsChips02");
+      if (panel && chips) {
+        if (missing.length > 0 && (lastHtnvSnapshot02 || formState.hoTen || formState.soCCCD)) {
+          chips.innerHTML = missing.map(m =>
+            `<button type="button" onclick="jumpToField(${m.step}, '${m.id}')" class="px-2 py-0.5 rounded-full bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 font-bold text-[10px] cursor-pointer">+ ${m.label}</button>`
+          ).join("");
+          panel.classList.remove("hidden");
+        } else {
+          panel.classList.add("hidden");
+        }
+      }
+      const btnRestore = document.getElementById("btnRestoreHtnv02");
+      if (btnRestore && lastHtnvSnapshot02) {
+        const changed = ["hoTen", "soCCCD", "ngaySinh", "gioiTinh", "danToc", "ngayCap", "ngayHetHan", "noiCap", "soDienThoai", "thonBan", "phuongXa", "tinhThanh", "soCif"]
+          .some(k => String(formState[k] || "") !== String(lastHtnvSnapshot02[k] || ""));
+        btnRestore.classList.toggle("hidden", !changed);
+      }
+      updateCccd02Pill();
+    }
+
+    const _origRenderPreview02 = renderDocumentPreview;
+    renderDocumentPreview = function() {
+      _origRenderPreview02();
+      updateMissingFieldsChecklist02();
+    };
+
+    function populateAccountDropdown02(list, chosen) {
+      const sel = document.getElementById("inp_soTkSelect02");
+      if (!sel) return;
+      const arr = Array.isArray(list) ? list : [];
+      if (arr.length > 1) {
+        sel.innerHTML = `<option value="">-- Chọn trong ${arr.length} TK CASA của KH (hoặc để trống) --</option>` +
+          arr.map((a, idx) => {
+            const acc = typeof a === "string" ? a : (a.soTaiKhoan || "");
+            const label = typeof a === "string" ? ("TK " + (idx + 1) + ": " + a) : (a.moTa || ("TK " + (idx + 1) + ": " + acc));
+            return `<option value="${acc.replace(/"/g, "&quot;")}">${label.replace(/</g, "&lt;")}</option>`;
+          }).join("");
+        sel.value = chosen || "";
+        sel.classList.remove("hidden");
+      } else {
+        sel.innerHTML = "";
+        sel.classList.add("hidden");
+      }
+    }
+
+    function onSelectAccount02(val) {
+      formState.soTaiKhoan = val || "";
+      const inp = document.getElementById("inp_soTaiKhoan");
+      if (inp) inp.value = formState.soTaiKhoan;
+      renderDocumentPreview();
+    }
+
+    function parseQrCccd02(raw) {
+      const parts = raw.includes("|") ? raw.split("|") : raw.split("\t");
+      if (parts.length < 3) return null;
+      const fmtD = (r) => { const d = String(r || "").replace(/\D/g, ""); return d.length === 8 ? `${d.slice(0,2)}/${d.slice(2,4)}/${d.slice(4,8)}` : String(r || "").trim(); };
+      const cccd = String(parts[0] || "").replace(/\D/g, "").slice(0, 12);
+      const hoTen = String(parts[2] || "").trim().toUpperCase();
+      const ngaySinh = fmtD(parts[3] || "");
+      const gtRaw = String(parts[4] || "").trim().toLowerCase();
+      const gioiTinh = gtRaw.includes("nữ") || gtRaw === "nu" ? "Nữ" : "Nam";
+      const addrFull = String(parts[5] || "").trim();
+      const ngayCap = fmtD(parts[6] || "");
+      let thonBan = "", phuongXa = "", tinhThanh = "Điện Biên";
+      if (addrFull) {
+        const segs = addrFull.split(",").map(x => x.trim()).filter(Boolean);
+        if (segs.length >= 3) { thonBan = segs[0]; phuongXa = segs[segs.length - 2]; tinhThanh = segs[segs.length - 1]; }
+        else if (segs.length === 2) { phuongXa = segs[0]; tinhThanh = segs[1]; }
+        else thonBan = addrFull;
+      }
+      return { soCCCD: cccd, hoTen, ngaySinh, gioiTinh, ngayCap, noiCap: "Cục CSQLHC về TTXH", thonBan, phuongXa, tinhThanh };
+    }
+
+    function handleSmartCccdInput02(val) {
+      const raw = String(val || "").trim();
+      const box = document.getElementById("lookupSuggestBox02");
+      if (!raw) {
+        formState.soCCCD = "";
+        if (box) box.classList.add("hidden");
+        renderDocumentPreview();
+        return;
+      }
+      if (raw.includes("|")) {
+        const qr = parseQrCccd02(raw);
+        if (qr) {
+          applyMappedCustomer02(qr, "QR CCCD");
+          if (box) box.classList.add("hidden");
+        }
+        return;
+      }
+      if (/^\d+$/.test(raw)) {
+        const digits = raw.slice(0, 12);
+        formState.soCCCD = digits;
+        const inp = document.getElementById("inp_soCCCD");
+        if (inp && inp.value !== digits) inp.value = digits;
+        if (digits.length === 12) {
+          if (box) box.classList.add("hidden");
+          lookupByCccd(digits, true);
+          return;
+        }
+        renderDocumentPreview();
+      }
+      clearTimeout(searchTimer02);
+      if (raw.length >= 2 && htnvBridge02 && htnvBridge02.isEmbedded) {
+        searchTimer02 = setTimeout(() => {
+          htnvBridge02.postMessage({ type: "searchCustomers", query: raw });
+        }, 160);
+      }
+    }
+
+    function handleSmartLookupKeydown02(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        lookupByCccdButton();
+      }
+    }
+
+    lookupByCccdButton = function() {
+      const raw = String(document.getElementById("inp_soCCCD")?.value || "").trim() || String(formState.soCCCD || "").trim();
+      if (!raw) { showToast("Vui lòng nhập Số CCCD (12 số), CIF, Họ tên hoặc dán QR CCCD."); return; }
+      if (raw.includes("|")) {
+        const qr = parseQrCccd02(raw);
+        if (qr) { applyMappedCustomer02(qr, "QR CCCD"); return; }
+      }
+      const box = document.getElementById("lookupSuggestBox02");
+      if (box) box.classList.add("hidden");
+      lookupByCccd(raw, false);
+    };
+
+    const htnvLocalLookup02 = lookupByCccd;
+    lookupByCccd = function(cccdQuery, silent) {
+      const raw = String(cccdQuery || "").trim();
+      if (!raw) {
+        if (!silent) showToast("Vui lòng nhập Số CCCD, CIF hoặc Họ tên để tra cứu.");
+        return false;
+      }
+      pendingQuery02 = raw.replace(/\D/g, "") || raw;
+      if (htnvBridge02) {
+        clearTimeout(window.htnvLookupTimer02);
+        if (!silent) showToast("Đang tra cứu dữ liệu HTNV Online...");
+        window.htnvLookupTimer02 = setTimeout(() => {
+          htnvBridge02.postMessage({ type: "lookupCccd", cccd: raw });
+        }, silent ? 220 : 0);
+        return true;
+      }
+      if (htnvLocalLookup02(raw, true)) return true;
+      if (!silent) showToast("Chưa tìm thấy khách hàng trong dữ liệu đã lưu.");
+      return false;
+    };
+
+    function applyMappedCustomer02(customer, sourceLabel) {
+      if (!customer) return;
+      const now = new Date();
+      const blank = createBlank02State();
+      const keepUnit = formState.donVi;
+      const cleanCccd = String(customer.soCCCD || customer.cccd || "").replace(/\D/g, "").slice(0, 12);
+      const hoTenUpper = String(customer.hoTen || "").trim().toUpperCase();
+
+      let gioiTinh = customer.gioiTinh || "";
+      if (!gioiTinh && cleanCccd.length === 12) gioiTinh = (Number(cleanCccd[3]) % 2 === 0) ? "Nam" : "Nữ";
+      gioiTinh = /nữ|nu|f/i.test(gioiTinh) ? "Nữ" : "Nam";
+
+      let honNhan = "kethon";
+      const hnRaw = String(customer.honNhan || customer.tinhTrangHonNhan || "").toLowerCase();
+      if (/độc thân|doc than|chưa|chua|single|docthan/.test(hnRaw)) honNhan = "docthan";
+      else if (/kết hôn|ket hon|married|kethon/.test(hnRaw)) honNhan = "kethon";
+
+      const xaVal = customer.phuongXa || customer.xaPhuong || customer.xa || "";
+      const diaDanhClean = customer.diaDanhKy || String(xaVal).replace(/^(Xã|Phường|Thị trấn|TT\.?)\s+/i, "").trim() || "Na Son";
+
+      const tkList = Array.isArray(customer.danhSachTaiKhoan) ? customer.danhSachTaiKhoan : [];
+      const firstTk = customer.soTaiKhoan || (tkList[0] ? (typeof tkList[0] === "string" ? tkList[0] : tkList[0].soTaiKhoan) : "");
+
+      formState = {
+        ...blank,
+        ...customer,
+        donVi: customer.pgd || customer.tenDonVi || keepUnit || "PGD Điện Biên Đông",
+        soCCCD: cleanCccd,
+        hoTen: hoTenUpper,
+        tenTaiKhoan: toUpperAsciiNoDiacritics(hoTenUpper),
+        gioiTinh: gioiTinh,
+        honNhan: honNhan,
+        phuongXa: xaVal,
+        tinhThanh: customer.tinhThanh || customer.tinh || "Điện Biên",
+        noiCap: customer.noiCap || customer.noiCapCCCD || "Cục CSQLHC về TTXH",
+        soTaiKhoan: firstTk || "",
+        danhSachTaiKhoan: tkList,
+        diaDanhKy: diaDanhClean,
+        ngayMo: String(now.getDate()).padStart(2, "0"),
+        thangMo: String(now.getMonth() + 1).padStart(2, "0"),
+        namMo: String(now.getFullYear())
+      };
+
+      const calcExp = autoCalcCccdExpiry(formState.ngaySinh, formState.ngayCap);
+      if (!formState.ngayHetHan && calcExp) {
+        formState.ngayHetHan = calcExp;
+      }
+      ensureExtendedServiceFields(formState);
+      lastHtnvSnapshot02 = JSON.parse(JSON.stringify(formState));
+      populateAccountDropdown02(tkList, formState.soTaiKhoan);
+
+      const banner = document.getElementById("mappingStatusBanner02");
+      const bText = document.getElementById("mappingStatusText02");
+      if (banner && bText) {
+        const accInfo = tkList.length > 0 ? ` · ${tkList.length} TK CASA` : "";
+        bText.textContent = `✅ Đã ánh xạ từ ${sourceLabel || "HTNV Online"}: ${formState.hoTen || cleanCccd}${formState.soCif ? " · CIF " + formState.soCif : ""}${accInfo}`;
+        banner.classList.remove("hidden");
+      }
+
+      syncInputsFromState();
+      renderDocumentPreview();
+    }
+
+    function restoreLastHtnvSnapshot02() {
+      if (!lastHtnvSnapshot02) return;
+      formState = JSON.parse(JSON.stringify(lastHtnvSnapshot02));
+      syncInputsFromState();
+      renderDocumentPreview();
+      showToast("↺ Đã khôi phục nguyên bản dữ liệu từ HTNV Online.");
+    }
+
+    function clearForm02ForNew() {
+      const keepUnit = formState.donVi;
+      formState = createBlank02State();
+      formState.donVi = keepUnit || "PGD Điện Biên Đông";
+      ensureExtendedServiceFields(formState);
+      lastHtnvSnapshot02 = null;
+      populateAccountDropdown02([], "");
+      const banner = document.getElementById("mappingStatusBanner02");
+      if (banner) banner.classList.add("hidden");
+      syncInputsFromState();
+      renderDocumentPreview();
+      showToast("✨ Đã xóa trắng Mẫu 02/TGTT để nhập mới.");
+    }
+
+    function pickSuggestCustomer02(idx) {
+      const c = window.__suggestList02 && window.__suggestList02[idx];
+      const box = document.getElementById("lookupSuggestBox02");
+      if (box) box.classList.add("hidden");
+      if (c) {
+        applyMappedCustomer02(c, "HTNV Online");
+        showToast("Đã ánh xạ khách hàng: " + (c.hoTen || c.soCCCD || ""));
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      const box = document.getElementById("lookupSuggestBox02");
+      const inp = document.getElementById("inp_soCCCD");
+      if (box && !box.contains(e.target) && e.target !== inp) box.classList.add("hidden");
+    });
+
+    if (htnvBridge02) {
+      htnvBridge02.addEventListener("message", (event) => {
+        const result = event && event.data;
+        if (!result || !result.type) return;
+
+        if (result.type === "unitInfo" && result.unit) {
+          if (result.unit.unitName && !lastHtnvSnapshot02) {
+            formState.donVi = result.unit.unitName;
+            renderDocumentPreview();
+          }
+          return;
+        }
+
+        if (result.type === "searchResults") {
+          const list = Array.isArray(result.items) ? result.items : [];
+          const box = document.getElementById("lookupSuggestBox02");
+          if (!box) return;
+          if (list.length === 0) {
+            box.innerHTML = `<div class="p-2 text-xs text-slate-500">Không tìm thấy khách hàng khớp trong HTNV Online.</div>`;
+            box.classList.remove("hidden");
+            return;
+          }
+          window.__suggestList02 = list;
+          box.innerHTML = list.map((c, idx) => `
+            <div onclick="pickSuggestCustomer02(${idx})" class="p-2 hover:bg-emerald-50 cursor-pointer flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-extrabold text-slate-900 truncate">${String(c.hoTen || "").replace(/</g, "&lt;")} <span class="font-mono font-normal text-slate-500">(${String(c.soCCCD || c.soCif || "").replace(/</g, "&lt;")})</span></div>
+                <div class="text-[11px] text-slate-500 truncate">${String([c.thonBan, c.phuongXa].filter(Boolean).join(", ") || c.diaChi || "").replace(/</g, "&lt;")}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">Ánh xạ</span>
+            </div>`).join("");
+          box.classList.remove("hidden");
+          return;
+        }
+
+        if (result.type === "prefillCustomer" && result.customer) {
+          applyMappedCustomer02(result.customer, "HTNV Online");
+          showToast("Đã ánh xạ khách hàng từ HTNV Online: " + (result.customer.hoTen || ""));
+          return;
+        }
+
+        if (result.type === "lookupResult") {
+          if (!result.customer) {
+            showToast(result.error || ("Không tìm thấy CCCD " + (result.cccd || pendingQuery02) + " trong HTNV Online."));
+            return;
+          }
+          applyMappedCustomer02(result.customer, "HTNV Online");
+          showToast("✅ Đã ánh xạ toàn bộ Mẫu 02/TGTT cho: " + (result.customer.hoTen || result.cccd || ""));
+        }
+      });
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       syncInputsFromState();
       renderDocumentPreview();
-      if (window.chrome?.webview) {
-        window.chrome.webview.postMessage({ type: "ready" });
+      if (htnvBridge02) {
+        htnvBridge02.postMessage({ type: "ready" });
       }
     });
-  
-  const htnvLocalLookup02 = lookupByCccd;
-  lookupByCccd = function(cccdQuery, silent) {
-    const q = String(cccdQuery || '').replace(/\D/g, '');
-    if (q.length !== 12) {
-      if (!silent) showToast('Vui lòng nhập đủ 12 số CCCD.');
-      return false;
-    }
-    if (window.chrome?.webview) {
-      clearTimeout(window.htnvLookupTimer02);
-      window.htnvLookupTimer02 = setTimeout(() =>
-        window.chrome.webview.postMessage({type: 'lookupCccd', cccd: q}), silent ? 300 : 0);
-      return true;
-    }
-    if (htnvLocalLookup02(q, true)) return true;
-    if (!silent) showToast('Chưa tìm thấy CCCD trong dữ liệu đã lưu.');
-    return false;
-  };
-
-  function applyMappedCustomer02(customer) {
-    if (!customer) return;
-    const now = new Date();
-    const blank = createBlank02State();
-    formState = { ...blank, ...customer };
-    formState.ngayMo = String(now.getDate()).padStart(2, "0");
-    formState.thangMo = String(now.getMonth() + 1).padStart(2, "0");
-    formState.namMo = String(now.getFullYear());
-    formState.tenTaiKhoan = toUpperAsciiNoDiacritics(formState.hoTen || '');
-    // Tự tính hạn CCCD theo Luật Căn cước 2023 nếu có ngày sinh (ưu tiên tính toán chuẩn theo độ tuổi)
-    const calcExp = autoCalcCccdExpiry(formState.ngaySinh, formState.ngayCap);
-    if (calcExp) {
-      formState.ngayHetHan = calcExp;
-    }
-    ensureExtendedServiceFields(formState);
-    syncInputsFromState();
-    renderDocumentPreview();
-  }
-
-  window.chrome?.webview?.addEventListener('message', event => {
-    const result = event.data;
-    if (!result || !result.type) return;
-    if (result.type === 'prefillCustomer' && result.customer) {
-      applyMappedCustomer02(result.customer);
-      showToast('Đã ánh xạ khách hàng từ Truy vấn HTNV: ' + (result.customer.hoTen || ''));
-      return;
-    }
-    if (result.type !== 'lookupResult' || result.cccd !== formState.soCCCD) return;
-    if (!result.customer) { showToast(result.error || 'Không tìm thấy CCCD.'); return; }
-    applyMappedCustomer02(result.customer);
-    showToast('Đã điền thông tin khách hàng từ HTNV.');
-  });
-
   // Enter đi tới trường nhập kế tiếp; F2 quay lại trường trước.
   document.addEventListener('keydown', event => {
     if (!['Enter', 'F2'].includes(event.key) || event.isComposing) return;

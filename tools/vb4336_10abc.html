@@ -661,8 +661,8 @@ let loanRequests = [
   renderBqlChangeInputs();
   renderLoanInputs();
   switchTemplate('10A');
-  if (window.chrome && window.chrome.webview) {
-    window.chrome.webview.addEventListener('message', onHostMessage);
+  if ((window.htnvBridge || (window.chrome && window.chrome.webview))) {
+    (window.htnvBridge || ((window.htnvBridge || (window.chrome && window.chrome.webview)))).addEventListener('message', onHostMessage);
     const savedUnit = localStorage.getItem('htnv_10abc_preferred_unit') || '';
     postHost({ type: 'init', preferredUnit: savedUnit });
   } else {
@@ -671,8 +671,8 @@ let loanRequests = [
 })();
 
 function postHost(payload) {
-  if (window.chrome && window.chrome.webview) {
-    window.chrome.webview.postMessage(payload);
+  if ((window.htnvBridge || (window.chrome && window.chrome.webview))) {
+    (window.htnvBridge || ((window.htnvBridge || (window.chrome && window.chrome.webview)))).postMessage(payload);
   }
 }
 
@@ -1426,9 +1426,7 @@ function exportWord() {
     el.style.background = 'none';
     el.style.borderBottom = 'none';
   });
-  const html = `<!DOCTYPE html><html><head>
-  <script>window.__HTNV_TOOL_ID = 'vb4336_10abc';</script>
-  <script src="./htnv-online-bridge.js"></script><meta charset="utf-8"><style>
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     @page { size: A4; margin: 15mm 16mm; }
     body { font-family: 'Times New Roman', serif; font-size: 12.5pt; line-height: 1.4; color: #000; }
     p { margin: 0 0 5pt 0; text-align: justify; }

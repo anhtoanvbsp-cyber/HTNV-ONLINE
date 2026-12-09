@@ -357,8 +357,6 @@
 <body>
 
 <header class="topbar">
-  <script>window.__HTNV_TOOL_ID = 'vb4336_02bg';</script>
-  <script src="./htnv-online-bridge.js"></script>
   <div class="topbar-left">
     <span class="brand-badge">MẪU 02/BG</span>
     <div>
@@ -570,8 +568,8 @@
   };
 
   function postHost(payload) {
-    if (window.chrome && window.chrome.webview) {
-      window.chrome.webview.postMessage(payload);
+    if ((window.htnvBridge || (window.chrome && window.chrome.webview))) {
+      (window.htnvBridge || ((window.htnvBridge || (window.chrome && window.chrome.webview)))).postMessage(payload);
     }
   }
 
@@ -981,8 +979,8 @@
     });
   }
 
-  if (window.chrome && window.chrome.webview) {
-    window.chrome.webview.addEventListener("message", (event) => {
+  if ((window.htnvBridge || (window.chrome && window.chrome.webview))) {
+    (window.htnvBridge || ((window.htnvBridge || (window.chrome && window.chrome.webview)))).addEventListener("message", (event) => {
       const msg = event.data;
       if (!msg || !msg.type) return;
 

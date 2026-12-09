@@ -6,8 +6,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HTNV × HOSONHCS 9.0 — Phần Mềm Tạo Hồ Sơ & Hợp Đồng Vay Vốn NHCSXH (Bố Cục Mới Dễ Nhìn · Ánh Xạ Tự Động Từ HTNV)</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./tailwind.js"></script>
+  <script src="./xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
   <style>
@@ -245,8 +245,6 @@
 
   <!-- THANH TIÊU ĐỀ CHUẨN HTNV DASHBOARD (DỄ NHÌN, SÁNG RÕ) -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
-  <script>window.__HTNV_TOOL_ID = 'hstd_90';</script>
-  <script src="./htnv-online-bridge.js"></script>
     <div class="max-w-[1600px] mx-auto px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
         <div class="bg-white p-1 rounded-lg shadow-sm">
@@ -5430,7 +5428,7 @@ window.htnvApplyCustomer = function(c) {
 const htnvOriginalLookup = window.triggerHtnvOmniboxButton;
 window.triggerHtnvOmniboxButton = function() {
   const q=(document.getElementById('htnvQuickLookupInput')?.value || '').trim();
-  if (window.chrome?.webview && q) { window.chrome.webview.postMessage(JSON.stringify({action:'lookupCustomer',cccd:q})); return; }
+  if ((window.htnvBridge || window.chrome?.webview) && q) { (window.htnvBridge || ((window.htnvBridge || (window.chrome && window.chrome.webview)))).postMessage(JSON.stringify({action:'lookupCustomer',cccd:q})); return; }
   if (htnvOriginalLookup) htnvOriginalLookup();
 };
 </script></body>
