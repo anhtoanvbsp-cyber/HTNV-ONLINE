@@ -2230,7 +2230,15 @@ function doGet(e) {
     var nowMsS = Date.now();
     var actObj = getUserActivityObj();
     var avatarsC = getAvatarsMap();
-    var allAccsC = getAccountsList().filter(function(a) { return a.active !== false; });
+    var allAccsC = getAccountsList().filter(function(a) {
+      if (!a || a.active === false) return false;
+      var uLower = String(a.username || "").trim().toLowerCase();
+      var rLower = String(a.role || "").trim().toLowerCase();
+      var ucStr = String(a.unitCode || "").trim();
+      // Ẩn tài khoản Quản trị viên khỏi mục Zalo HTNV (Tin nhắn)
+      if (uLower === "admin" || rLower === "admin" || ucStr === "*") return false;
+      return true;
+    });
     var contacts = allAccsC.map(function(a) {
       var uKey = String(a.username || "").trim().toLowerCase();
       var actRec = actObj[uKey] || null;
@@ -2239,6 +2247,7 @@ function doGet(e) {
       return {
         username: uKey,
         fullname: a.fullname || a.username,
+        role: a.role || "user",
         position: normalizePosition(a.position, a.username, a.role),
         unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
         avatar: avatarsC[uKey] || "",

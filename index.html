@@ -1956,6 +1956,76 @@
       { unitCode: "006313", unitName: "PGD Mường Nhé" }
     ];
 
+    // Danh mục đầy đủ 45 Xã/Phường & 129 Điểm Giao dịch của toàn bộ 10 PGD Chi nhánh Điện Biên (theo NQ 1661/NQ-UBTVQH15)
+    // Khi PGD có dữ liệu Oracle đồng bộ sẽ tự động gộp/ưu tiên tên thực tế từ dữ liệu đồng bộ
+    const DIEN_BIEN_UNIT_AREAS_CATALOG = {
+      "006301": [
+        { xa: "Phường Mường Lay", dgds: ["Lay Nưa", "Na Lay", "Sá Tổng", "Sông Đà"] }
+      ],
+      "006302": [
+        { xa: "Xã Mường Pồn", dgds: ["Mường Mươn", "Mường Pồn"] },
+        { xa: "Xã Mường Tùng", dgds: ["Huổi Lèng", "Mường Tùng"] },
+        { xa: "Xã Na Sang", dgds: ["Ma Thì Hồ", "Na Sang", "Sa Lông", "TT Mường Chà"] },
+        { xa: "Xã Nậm Nèn", dgds: ["Huổi Mí", "Nậm Nèn"] },
+        { xa: "Xã Pa Ham", dgds: ["Hừa Ngài", "Pa Ham"] }
+      ],
+      "006304": [
+        { xa: "Xã Chiềng Sinh", dgds: ["Chiềng Sinh", "Mường Khong", "Mường Thín", "Nà Sáy"] },
+        { xa: "Xã Mường Mùn", dgds: ["Mùn Chung", "Mường Mùn", "Pú Xi"] },
+        { xa: "Xã Pú Nhung", dgds: ["Pú Nhung", "Rạng Đông", "Ta Ma"] },
+        { xa: "Xã Quài Tở", dgds: ["Quài Tở", "Tênh Phông", "Tỏa Tình"] },
+        { xa: "Xã Tuần Giáo", dgds: ["Quài Cang", "Quài Nưa", "TT Tuần Giáo"] }
+      ],
+      "006305": [
+        { xa: "Xã Sáng Nhè", dgds: ["Mường Đun", "Phình Sáng", "Xá Nhè"] },
+        { xa: "Xã Sín Chải", dgds: ["Lao Xả Phình", "Sín Chải", "Tả Sìn Thàng"] },
+        { xa: "Xã Sính Phình", dgds: ["Sính Phình", "Tả Phìn", "Trung Thu"] },
+        { xa: "Xã Tủa Chùa", dgds: ["Mường Báng", "Nà Tòng", "TT Tủa Chùa"] },
+        { xa: "Xã Tủa Thàng", dgds: ["Huổi Só", "Tủa Thàng"] }
+      ],
+      "006306": [
+        { xa: "Xã Búng Lao", dgds: ["Ẳng Tở", "Búng Lao", "Chiềng Đông"] },
+        { xa: "Xã Mường Ảng", dgds: ["Ẳng Cang", "Ẳng Nưa", "TT Mường Ảng"] },
+        { xa: "Xã Mường Lạn", dgds: ["Mường Lạn", "Nặm Lịch", "Xuân Lao"] },
+        { xa: "Xã Nà Tấu", dgds: ["Mường Đăng", "Nà Tấu", "Ngối Cáy"] }
+      ],
+      "006309": [
+        { xa: "Phường Điện Biên Phủ", dgds: ["Him Lam", "Mường Thanh", "Tân Thanh", "Thanh Bình", "Thanh Minh", "Thanh Trường"] },
+        { xa: "Phường Mường Thanh", dgds: ["Nam Thanh", "Noong Bua", "Thanh Xương"] },
+        { xa: "Xã Mường Phăng", dgds: ["Mường Phăng", "Nà Nhạn", "Pá Khoang"] }
+      ],
+      "006310": [
+        { xa: "Xã Mường Luân", dgds: ["Chiềng Sơ", "Luân Giới", "Mường Luân"] },
+        { xa: "Xã Na Son", dgds: ["Keo Lôm", "Na Son", "TT Điện Biên Đông"] },
+        { xa: "Xã Phình Giàng", dgds: ["Phình Giàng", "Pú Hồng"] },
+        { xa: "Xã Pu Nhi", dgds: ["Nong U", "Pu Nhi"] },
+        { xa: "Xã Tìa Dình", dgds: ["Háng Lìa", "Tìa Dình"] },
+        { xa: "Xã Xa Dung", dgds: ["Phì Nhừ", "Xa Dung"] }
+      ],
+      "006311": [
+        { xa: "Xã Mường Nhà", dgds: ["Mường Lói", "Mường Nhà", "Phu Luông"] },
+        { xa: "Xã Núa Ngam", dgds: ["Hẹ Muông", "Na Tông", "Núa Ngam"] },
+        { xa: "Xã Sam Mứn", dgds: ["Na Ư", "Pom Lót"] },
+        { xa: "Xã Thanh An", dgds: ["Noong Hẹt", "Sam Mứn", "Thanh An"] },
+        { xa: "Xã Thanh Nưa", dgds: ["Hua Thanh", "Thanh Chăn", "Thanh Hưng", "Thanh Luông", "Thanh Nưa"] },
+        { xa: "Xã Thanh Yên", dgds: ["Noong Luống", "Pa Thơm", "Thanh Yên"] }
+      ],
+      "006312": [
+        { xa: "Xã Chà Tở", dgds: ["Chà Tở", "Nậm Khăn"] },
+        { xa: "Xã Mường Chà", dgds: ["Chà Cang", "Chà Nưa", "Nậm Tin", "Pa Tần"] },
+        { xa: "Xã Nà Bủng", dgds: ["Nà Bủng", "Vàng Đán"] },
+        { xa: "Xã Nà Hỳ", dgds: ["Nà Hỳ", "Nà Khoa", "Nậm Chua", "Nậm Nhừ"] },
+        { xa: "Xã Si Pa Phìn", dgds: ["Phìn Hồ", "Si Pa Phìn"] }
+      ],
+      "006313": [
+        { xa: "Xã Mường Nhé", dgds: ["Chung Chải", "Mường Nhé", "Nậm Vì"] },
+        { xa: "Xã Mường Toong", dgds: ["Huổi Lếch", "Mường Toong"] },
+        { xa: "Xã Nậm Kè", dgds: ["Nậm Kè", "Pá Mỳ"] },
+        { xa: "Xã Quảng Lâm", dgds: ["Na Cô Sa", "Quảng Lâm"] },
+        { xa: "Xã Sín Thầu", dgds: ["Leng Su Sìn", "Sen Thượng", "Sín Thầu"] }
+      ]
+    };
+
     let appData = { meta: null, loans: [], profiles: [], orgs: [], plan: null };
     let currentLookupMode = "individual"; // "individual" | "org"
     let lookupMatchedOrgs = [];
@@ -2371,6 +2441,22 @@
       sel.classList.remove("hidden");
     }
 
+    function getShortUnitTitle(unitCode, metaName) {
+      const uc = String(unitCode || activeUnitCode || "").trim();
+      const found = uc ? getMergedBranchUnits().find(u => u.unitCode === uc) : null;
+      if (found && found.unitName) return found.unitName;
+      if (metaName && String(metaName).trim()) return String(metaName).trim();
+      if (uc && uc !== "*") return "PGD " + uc;
+      return "NHCSXH CN Điện Biên";
+    }
+
+    function updateHeaderUnitTitle(unitCode, metaName) {
+      const unitTitle = getShortUnitTitle(unitCode, metaName);
+      const el = document.getElementById("hdrUnitName");
+      if (el) el.textContent = `HTNV · ${unitTitle}`;
+      try { document.title = `HTNV · ${unitTitle}`; } catch (e) {}
+    }
+
     async function onSwitchOnlineUnit(newUnitCode) {
       if (!canSwitchAllUnits()) {
         showToast("🔒 Tài khoản của bạn chỉ được phép xem dữ liệu đúng PGD được phân quyền.");
@@ -2379,6 +2465,7 @@
       }
       if (!newUnitCode || newUnitCode === activeUnitCode) return;
       activeUnitCode = newUnitCode;
+      updateHeaderUnitTitle(activeUnitCode);
       if (sessionState) {
         sessionState.activeUnit = activeUnitCode;
         localStorage.setItem(LS_SESSION_KEY, JSON.stringify(sessionState));
@@ -2397,7 +2484,7 @@
         tasksState.items = [];
         tasksState.notifs = [];
       }
-      showToast(`Đang chuyển sang PGD ${activeUnitCode}...`);
+      showToast(`Đang chuyển sang ${getShortUnitTitle(activeUnitCode)}...`);
       await syncSnapshotFromCloud(false, null);
       if (typeof pollMyTaskNotifications === "function") pollMyTaskNotifications(false);
     }
@@ -2421,6 +2508,7 @@
       if (sessionState && Array.isArray(sessionState.availableUnits) && availableUnits.length === 0) {
         availableUnits = sessionState.availableUnits;
       }
+      updateHeaderUnitTitle(activeUnitCode);
       const uBadge = lockedUserUnit
         ? ` [🔒 ${getUnitDisplayLabel(lockedUserUnit)}]`
         : " [🌐 Xem toàn tỉnh]";
@@ -2866,8 +2954,11 @@
       const orgBadge = document.getElementById("lookupOrgCountBadge");
       if (orgBadge) orgBadge.textContent = appData.orgs.length.toLocaleString("vi-VN");
 
-      const m = appData.meta;
-      document.getElementById("hdrUnitName").textContent = m.unitName ? `HTNV · ${m.unitName}` : "HTNV Online";
+      const m = appData.meta || {};
+      const resolvedHdrUnit = (sessionState && sessionState.user && sessionState.user.unitCode && sessionState.user.unitCode !== "*")
+        ? sessionState.user.unitCode
+        : (activeUnitCode || m.unitCode || "006310");
+      updateHeaderUnitTitle(resolvedHdrUnit, m.unitName);
       document.getElementById("hdrSyncBadge").textContent = m.snapshotDate ? `SL ${m.snapshotDate}` : "Đã đồng bộ";
       document.getElementById("hdrSubInfo").textContent =
         `${appData.loans.length.toLocaleString("vi-VN")} món vay • ${appData.profiles.length.toLocaleString("vi-VN")} hồ sơ${appData.orgs.length > 0 ? ` • ${appData.orgs.length.toLocaleString("vi-VN")} tổ chức` : ""} • Cập nhật ${m.syncedAt || ""}`;
@@ -3856,7 +3947,7 @@
         showToast("⚠️ Khách hàng chưa có số tài khoản CASA hợp lệ (6–19 chữ số) để tạo mã VietQR.");
         return;
       }
-      const unitLabel = (appData && appData.meta && appData.meta.unitName) ? appData.meta.unitName : "PGD Điện Biên Đông";
+      const unitLabel = getShortUnitTitle(activeUnitCode, appData && appData.meta && appData.meta.unitName);
       vietQrModalState = {
         ownerName: ownerName || "KHÁCH HÀNG VBSP",
         unitName: unitLabel,
@@ -4728,6 +4819,8 @@
       const roleVal = (document.getElementById("admRole") && document.getElementById("admRole").value) || "user";
       const nextVal = (roleVal !== "admin" && cur === "*") ? (activeUnitCode || "006310") : cur;
       populateAdminUnitDropdown(nextVal);
+      const afterUc = (sel && sel.value) || nextVal || activeUnitCode || "006310";
+      loadAdmAreasForUnit(afterUc, document.getElementById("admAssignedArea")?.value || "");
     }
 
     function renderAdminUsersList() {
@@ -5258,55 +5351,113 @@
       return list;
     }
 
+    function mergeAreaHierarchies(primaryList, catalogList) {
+      const byKey = new Map();
+      const addList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (let i = 0; i < arr.length; i++) {
+          const item = arr[i];
+          if (!item || !item.xa) continue;
+          const xaLabel = String(item.xa).trim();
+          const k = normVn(xaLabel);
+          if (!k) continue;
+          if (!byKey.has(k)) {
+            byKey.set(k, { xa: xaLabel, dgdMap: new Map() });
+          }
+          const rec = byKey.get(k);
+          const dgds = Array.isArray(item.dgds) ? item.dgds : [];
+          for (let j = 0; j < dgds.length; j++) {
+            const d = String(dgds[j] || "").trim();
+            const dk = normVn(d);
+            if (!d || !dk || dk === k) continue;
+            if (!rec.dgdMap.has(dk)) rec.dgdMap.set(dk, d);
+          }
+        }
+      };
+      // Ưu tiên danh mục đồng bộ thực tế trước, bổ sung phần còn thiếu từ danh mục chuẩn toàn Chi nhánh Điện Biên
+      addList(primaryList);
+      addList(catalogList);
+      return Array.from(byKey.values())
+        .map(v => ({
+          xa: v.xa,
+          dgds: Array.from(v.dgdMap.values()).sort((a, b) => a.localeCompare(b, "vi"))
+        }))
+        .sort((a, b) => a.xa.localeCompare(b.xa, "vi"));
+    }
+
     function getAdmAreaHierarchyForUnit(unitCode) {
-      const uc = unitCode || currentAdmAreaUnitCode || activeUnitCode || "006310";
+      const uc = String(unitCode || currentAdmAreaUnitCode || activeUnitCode || "006310").trim();
+      const catalog = Array.isArray(DIEN_BIEN_UNIT_AREAS_CATALOG[uc]) ? DIEN_BIEN_UNIT_AREAS_CATALOG[uc] : [];
       if (uc === (activeUnitCode || "006310")) {
         const live = getAdmAreaHierarchyFromLoans();
-        if (live.length > 0) return live;
+        if (live.length > 0) return mergeAreaHierarchies(live, catalog);
       }
-      return Array.isArray(admUnitAreasCache[uc]) ? admUnitAreasCache[uc] : [];
+      const cached = Array.isArray(admUnitAreasCache[uc]) ? admUnitAreasCache[uc] : [];
+      if (cached.length > 0) return mergeAreaHierarchies(cached, catalog);
+      return catalog;
     }
 
     async function loadAdmAreasForUnit(unitCode, selectedCsv) {
       const uc = String(unitCode || activeUnitCode || "006310").trim();
       currentAdmAreaUnitCode = uc;
-      const titleEl = document.getElementById("admAreaTitleLabel");
-      if (titleEl) {
-        titleEl.textContent = uc === "*"
-          ? "📍 Phân quyền địa bàn — Toàn Chi nhánh (*) (không cần tích xã lẻ):"
-          : `📍 Tích chọn Xã & Điểm Giao dịch — ${getUnitDisplayLabel(uc)} (để trống = toàn PGD):`;
-      }
+      const updateAreaHeaderLabel = (list) => {
+        const titleEl = document.getElementById("admAreaTitleLabel");
+        if (!titleEl) return;
+        if (uc === "*") {
+          titleEl.textContent = "📍 Phân quyền địa bàn — Toàn Chi nhánh (*) (không cần tích xã lẻ):";
+          return;
+        }
+        const xaCnt = Array.isArray(list) ? list.length : 0;
+        const dgdCnt = Array.isArray(list) ? list.reduce((s, it) => s + ((it.dgds && it.dgds.length) || 0), 0) : 0;
+        const statTxt = xaCnt > 0 ? ` · ${xaCnt} xã/phường, ${dgdCnt} điểm GD` : "";
+        titleEl.textContent = `📍 Tích chọn Xã & Điểm Giao dịch — ${getUnitDisplayLabel(uc)}${statTxt} (để trống = toàn PGD):`;
+      };
+
       const wrap = document.getElementById("admAreaCheckboxesWrap");
       if (!wrap) return;
       if (uc === "*" || uc === "__custom__") {
+        updateAreaHeaderLabel([]);
         wrap.innerHTML = `<div class="text-slate-500 italic">Tài khoản quản trị toàn chi nhánh (*) — có quyền xem toàn bộ các PGD, không cần tích chọn xã lẻ.</div>`;
         return;
       }
-      const localList = getAdmAreaHierarchyForUnit(uc);
-      if (localList.length > 0) {
+
+      // Hiển thị ngay lập tức từ cache hoặc danh mục chuẩn 10 PGD toàn Chi nhánh Điện Biên
+      const immediateList = getAdmAreaHierarchyForUnit(uc);
+      updateAreaHeaderLabel(immediateList);
+      if (immediateList.length > 0) {
         renderAdmAreaCheckboxes(selectedCsv, uc);
-        return;
       }
+
+      // Nếu PGD này chưa tải danh sách thực tế từ Cloud (và khác PGD đang mở) -> tải nền để gộp thêm nếu có điểm GD mới đồng bộ từ Oracle
+      const alreadySyncedLocal = (uc === (activeUnitCode || "006310") && getAdmAreaHierarchyFromLoans().length > 0)
+        || (Array.isArray(admUnitAreasCache[uc]) && admUnitAreasCache[uc].length > 0);
       const url = getApiUrl();
-      if (!sessionState || !url) {
-        renderAdmAreaCheckboxes(selectedCsv, uc);
+      if (alreadySyncedLocal || !sessionState || !url) {
+        if (immediateList.length === 0) renderAdmAreaCheckboxes(selectedCsv, uc);
         return;
       }
+
       const seq = ++admAreaFetchSeq;
-      wrap.innerHTML = `<div class="text-sky-700 font-semibold italic">⏳ Đang tải danh sách Xã &amp; Điểm Giao dịch của ${escapeHtml(getUnitDisplayLabel(uc))}...</div>`;
+      if (immediateList.length === 0) {
+        wrap.innerHTML = `<div class="text-sky-700 font-semibold italic">⏳ Đang tải danh sách Xã &amp; Điểm Giao dịch của ${escapeHtml(getUnitDisplayLabel(uc))}...</div>`;
+      }
       try {
-        const res = await jsonpCall(url, { api: "unit_areas", tk: sessionState.token, unit: uc }, 15000);
+        const res = await jsonpCall(url, { api: "unit_areas", tk: sessionState.token, unit: uc }, 12000);
         if (seq !== admAreaFetchSeq) return;
-        if (res && res.status === "ok" && Array.isArray(res.areas)) {
+        if (res && res.status === "ok" && Array.isArray(res.areas) && res.areas.length > 0) {
           admUnitAreasCache[uc] = res.areas;
-        } else {
+          const merged = getAdmAreaHierarchyForUnit(uc);
+          updateAreaHeaderLabel(merged);
+          renderAdmAreaCheckboxes(selectedCsv, uc);
+          if (cachedAdminUsers && cachedAdminUsers.length > 0) renderAdminUsersList();
+        } else if (immediateList.length === 0) {
           admUnitAreasCache[uc] = [];
+          renderAdmAreaCheckboxes(selectedCsv, uc);
         }
       } catch (err) {
         if (seq !== admAreaFetchSeq) return;
+        if (immediateList.length === 0) renderAdmAreaCheckboxes(selectedCsv, uc);
       }
-      renderAdmAreaCheckboxes(selectedCsv, uc);
-      if (cachedAdminUsers && cachedAdminUsers.length > 0) renderAdminUsersList();
     }
 
     function isFullUnitAssignedArea(rawArea, unitCode) {
@@ -10846,6 +10997,15 @@
       document.getElementById("chatReplyBar")?.classList.add("hidden");
     }
 
+    function isHiddenAdminChatContact(c) {
+      if (!c) return true;
+      const u = String(c.username || "").trim().toLowerCase();
+      const r = String(c.role || "").trim().toLowerCase();
+      const uc = String(c.unitCode || "").trim();
+      const fn = normVn(c.fullname || "");
+      return u === "admin" || r === "admin" || uc === "*" || fn.includes("quan tri vien");
+    }
+
     function updateChatRoomHeader() {
       const avEl = document.getElementById("chatActiveAvatar");
       const titleEl = document.getElementById("chatActiveTitle");
@@ -10853,22 +11013,23 @@
       const room = chatState.activeRoom;
       const uCode = activeUnitCode || "006310";
       const pgdRoom = "pgd_" + uCode.toLowerCase();
+      const visibleContacts = (chatState.contacts || []).filter(c => !isHiddenAdminChatContact(c));
 
       if (room === pgdRoom) {
-        const pgdStaff = chatState.contacts.filter(c => c.unitCode === uCode || c.unitCode === "*");
+        const pgdStaff = visibleContacts.filter(c => c.unitCode === uCode);
         const pgdOnline = pgdStaff.filter(c => c.online).length;
         if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-white/20 text-white font-extrabold text-lg flex items-center justify-center flex-shrink-0"; avEl.textContent = "🏢"; }
         if (titleEl) titleEl.textContent = "NHCSXH " + getUnitDisplayLabel(uCode).toUpperCase();
         if (subEl) subEl.textContent = `${pgdStaff.length} thành viên · 🟢 ${pgdOnline} đang online`;
       } else if (room === "branch_all") {
-        const allOnline = chatState.contacts.filter(c => c.online).length;
+        const allOnline = visibleContacts.filter(c => c.online).length;
         if (avEl) { avEl.className = "w-9 h-9 rounded-full bg-white/20 text-white font-extrabold text-lg flex items-center justify-center flex-shrink-0"; avEl.textContent = "🌐"; }
         if (titleEl) titleEl.textContent = "NHCSXH CHI NHÁNH ĐIỆN BIÊN (LIÊN PGD)";
-        if (subEl) subEl.textContent = `${chatState.contacts.length} thành viên · 🟢 ${allOnline} đang online`;
+        if (subEl) subEl.textContent = `${visibleContacts.length} thành viên · 🟢 ${allOnline} đang online`;
       } else if (room.startsWith("dm_")) {
         const parts = room.slice(3).split("__");
         const peerU = parts[0] === chatState.myUsername ? parts[1] : parts[0];
-        const peer = chatState.contacts.find(c => c.username === peerU);
+        const peer = visibleContacts.find(c => c.username === peerU);
         const peerName = peer ? peer.fullname : ("@" + peerU);
         const peerPos = peer ? (TASK_POS_LABELS[peer.position] || "💼 CB Tín dụng") : "";
         const peerUnit = peer ? (peer.unitCode === "*" ? "Toàn chi nhánh" : ("PGD " + peer.unitCode)) : "";
@@ -10897,7 +11058,8 @@
       const f = chatState.contactFilter;
       const previews = chatState.roomPreviews || {};
 
-      const onlineCount = (chatState.contacts || []).filter(c => c.online).length;
+      const visibleContacts = (chatState.contacts || []).filter(c => !isHiddenAdminChatContact(c));
+      const onlineCount = visibleContacts.filter(c => c.online).length;
       const badge = document.getElementById("chatOnlineCountBadge");
       if (badge) badge.textContent = `${onlineCount} online`;
 
@@ -10922,7 +11084,7 @@
       html += renderRoomRow(
         pgdRoom,
         `<div class="w-10 h-10 rounded-full bg-emerald-600 text-white text-lg flex items-center justify-center flex-shrink-0">🏢</div>`,
-        `Nhóm PGD ${uCode}`,
+        `Nhóm ${getShortUnitTitle(uCode)}`,
         `Trao đổi nội bộ ${getUnitDisplayLabel(uCode)}`,
         previews[pgdRoom],
         true
@@ -10936,7 +11098,7 @@
         true
       );
 
-      const peers = (chatState.contacts || [])
+      const peers = visibleContacts
         .filter(c => c.username !== chatState.myUsername)
         .filter(c => {
           if (f === "same_pgd" && c.unitCode !== uCode) return false;
@@ -11200,7 +11362,7 @@
         if (res && res.status === "ok") {
           chatState.myUsername = res.myUsername || chatState.myUsername;
           chatState.myFullname = res.myFullname || chatState.myFullname;
-          chatState.contacts = Array.isArray(res.contacts) ? res.contacts : [];
+          chatState.contacts = (Array.isArray(res.contacts) ? res.contacts : []).filter(c => !isHiddenAdminChatContact(c));
           chatState.contacts.forEach(c => { if (c.avatar) cachedAvatarsMap[c.username] = c.avatar; });
           if (res.myAvatar && sessionState && sessionState.user) {
             sessionState.user.avatar = res.myAvatar;
