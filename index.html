@@ -1174,6 +1174,7 @@
                 <div class="rounded-xl bg-rose-50 border border-rose-300 p-2.5">
                   <div class="text-[10px] font-bold text-rose-800 uppercase">⚠️ KH chưa có TTUQ</div>
                   <div id="ttuqKpiMissingCust" class="text-lg font-extrabold text-rose-700">0</div>
+                  <div id="ttuqKpiMissingBreakdown" class="text-[10px] text-rose-800/90 font-semibold mt-0.5 leading-snug"></div>
                 </div>
                 <div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5">
                   <div class="text-[10px] font-bold text-amber-900 uppercase">📄 Số món vay chưa TTUQ</div>
@@ -1193,6 +1194,12 @@
                   <button type="button" onclick="switchReportTtuqView('detail')" data-ttuq-view="detail" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📋 Sao kê Chi tiết món vay</button>
                 </div>
                 <div id="ttuqFilterBar" class="hidden flex flex-wrap items-center gap-1.5">
+                  <select id="ttuqFilterMode" onchange="onTtuqModeChange()" class="px-2.5 py-1.5 rounded-xl border border-amber-300 text-xs font-extrabold text-amber-950 bg-amber-50">
+                    <option value="missing_all">⚠️ Chưa có Tên UQ (Chuẩn BC CN)</option>
+                    <option value="missing_married">💍 Ưu tiên: Chưa TTUQ · Đã kết hôn</option>
+                    <option value="missing_single">👤 Chưa TTUQ · Độc thân / chưa rõ</option>
+                    <option value="missing_cccd">🪪 Có tên UQ · Thiếu CCCD người UQ</option>
+                  </select>
                   <select id="ttuqFilterXa" onchange="onTtuqXaChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
                     <option value="">-- Tất cả Xã --</option>
                   </select>
@@ -9911,16 +9918,16 @@
     // ==================== BIỂU 3: BÁO CÁO & SAO KÊ MÓN VAY CHƯA CÓ NGƯỜI UỶ QUYỀN (TTUQ) ====================
     // Mã PGD khớp 100% bảng DMPOS trên Oracle IMSREPORT
     const TTUQ_BRANCH_BASELINES = [
-      { stt: 1, unitCode: "006301", name: "PGD Mường Lay", base1011: 1041, prev3011: 340, defaultCur: 194 },
-      { stt: 2, unitCode: "006302", name: "PGD Mường Chà", base1011: 5664, prev3011: 1853, defaultCur: 1814 },
-      { stt: 3, unitCode: "006304", name: "PGD Tuần Giáo", base1011: 5641, prev3011: 4060, defaultCur: 3808 },
-      { stt: 4, unitCode: "006305", name: "PGD Tủa Chùa", base1011: 5048, prev3011: 2501, defaultCur: 1316 },
-      { stt: 5, unitCode: "006306", name: "PGD Mường Ảng", base1011: 4057, prev3011: 3027, defaultCur: 2797 },
-      { stt: 6, unitCode: "006309", name: "Hội sở CN Điện Biên", base1011: 2050, prev3011: 1168, defaultCur: 1063 },
-      { stt: 7, unitCode: "006310", name: "PGD Điện Biên Đông", base1011: 3485, prev3011: 2030, defaultCur: 1964 },
-      { stt: 8, unitCode: "006311", name: "PGD Mường Thanh", base1011: 7139, prev3011: 3259, defaultCur: 2310 },
-      { stt: 9, unitCode: "006312", name: "PGD Nậm Pồ", base1011: 4643, prev3011: 2481, defaultCur: 1556 },
-      { stt: 10, unitCode: "006313", name: "PGD Mường Nhé", base1011: 4630, prev3011: 1890, defaultCur: 1890 }
+      { stt: 1, unitCode: "006301", name: "PGD Mường Lay", base1011: 1041, prev3011: 340, defaultCur: 3 },
+      { stt: 2, unitCode: "006302", name: "PGD Mường Chà", base1011: 5664, prev3011: 1853, defaultCur: 1522 },
+      { stt: 3, unitCode: "006304", name: "PGD Tuần Giáo", base1011: 5641, prev3011: 4060, defaultCur: 3220 },
+      { stt: 4, unitCode: "006305", name: "PGD Tủa Chùa", base1011: 5048, prev3011: 2501, defaultCur: 815 },
+      { stt: 5, unitCode: "006306", name: "PGD Mường Ảng", base1011: 4057, prev3011: 3027, defaultCur: 2608 },
+      { stt: 6, unitCode: "006309", name: "Hội sở CN Điện Biên", base1011: 2050, prev3011: 1168, defaultCur: 756 },
+      { stt: 7, unitCode: "006310", name: "PGD Điện Biên Đông", base1011: 3485, prev3011: 2030, defaultCur: 1085 },
+      { stt: 8, unitCode: "006311", name: "PGD Mường Thanh", base1011: 7139, prev3011: 3259, defaultCur: 1400 },
+      { stt: 9, unitCode: "006312", name: "PGD Nậm Pồ", base1011: 4643, prev3011: 2481, defaultCur: 748 },
+      { stt: 10, unitCode: "006313", name: "PGD Mường Nhé", base1011: 4630, prev3011: 1890, defaultCur: 1576 }
     ];
 
     let reportTtuqState = {
@@ -9959,15 +9966,27 @@
       return false;
     }
 
+    function isValidTtuqName(raw) {
+      const s = String(raw || "").trim();
+      if (s.length < 2) return false;
+      return /[a-zA-Z\u00C0-\u1EF9]/.test(s);
+    }
+
     function getTtuqActivePgdData() {
       const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
       const areaTokens = typeof getMyAssignedAreaList === "function" ? getMyAssignedAreaList() : [];
       const activeCustAll = new Set();
       const missingCustAll = new Set();
+      const missingMarriedCustAll = new Set();
+      const missingSingleCustAll = new Set();
+      const missingCccdOnlyCustAll = new Set();
       const missingLoans = [];
+      const missingCccdOnlyLoans = [];
       let missingDebt = 0;
       let excludedDirectLoans = 0;
       let excludedIndividualProgLoans = 0;
+      let hasHonNhanField = false;
+      let hasNtkCccdField = false;
 
       for (let i = 0; i < loans.length; i++) {
         const r = loans[i];
@@ -9991,38 +10010,59 @@
         const makh = String(r[0] || "").trim();
         if (makh) activeCustAll.add(makh);
         const ntk = String(r[24] || "").trim();
-        if (!ntk) {
-          if (makh) missingCustAll.add(makh);
+        const ntkCccd = r.length > 43 ? String(r[43] || "").trim() : "";
+        const honNhan = r.length > 44 ? String(r[44] || "").trim().toUpperCase() : "";
+        if (r.length > 43) hasNtkCccdField = true;
+        if (honNhan) hasHonNhanField = true;
+        const rowObj = {
+          idx: i,
+          makh,
+          tenkh: String(r[1] || "").trim(),
+          cccd: String(r[2] || "").trim(),
+          sdt: String(r[3] || "").trim(),
+          xa,
+          dgd,
+          mato: String(r[6] || "").trim(),
+          tentt: String(r[7] || "").trim(),
+          hdt: String(r[8] || "").trim(),
+          soku: String(r[9] || "").trim(),
+          prog: String(r[10] || "").trim(),
+          bal,
+          duNoQH: Number(r[14]) || 0,
+          laiTon: Number(r[16]) || 0,
+          ngayVay: String(r[18] || "").trim(),
+          ngayDenHan: String(r[19] || "").trim(),
+          ntk,
+          ntkCccd,
+          honNhan
+        };
+        if (!isValidTtuqName(ntk)) {
+          if (makh) {
+            missingCustAll.add(makh);
+            if (honNhan === "M") missingMarriedCustAll.add(makh);
+            else missingSingleCustAll.add(makh);
+          }
           missingDebt += bal;
-          missingLoans.push({
-            idx: i,
-            makh,
-            tenkh: String(r[1] || "").trim(),
-            cccd: String(r[2] || "").trim(),
-            sdt: String(r[3] || "").trim(),
-            xa,
-            dgd,
-            mato: String(r[6] || "").trim(),
-            tentt: String(r[7] || "").trim(),
-            hdt: String(r[8] || "").trim(),
-            soku: String(r[9] || "").trim(),
-            prog: String(r[10] || "").trim(),
-            bal,
-            duNoQH: Number(r[14]) || 0,
-            laiTon: Number(r[16]) || 0,
-            ngayVay: String(r[18] || "").trim(),
-            ngayDenHan: String(r[19] || "").trim()
-          });
+          missingLoans.push(rowObj);
+        } else if (r.length > 43 && ntkCccd.length < 6) {
+          if (makh) missingCccdOnlyCustAll.add(makh);
+          missingCccdOnlyLoans.push(rowObj);
         }
       }
       return {
         totalActiveCust: activeCustAll.size,
         missingCustCount: missingCustAll.size,
+        missingMarriedCount: missingMarriedCustAll.size,
+        missingSingleCount: missingSingleCustAll.size,
+        missingCccdOnlyCount: missingCccdOnlyCustAll.size,
+        hasHonNhanField,
+        hasNtkCccdField,
         missingLoanCount: missingLoans.length,
         missingDebt,
         excludedDirectLoans,
         excludedIndividualProgLoans,
-        missingLoans
+        missingLoans,
+        missingCccdOnlyLoans
       };
     }
 
@@ -10105,8 +10145,17 @@
       renderReportTtuq();
     }
 
+    function getTtuqModeLoans(pgd) {
+      const mode = document.getElementById("ttuqFilterMode")?.value || "missing_all";
+      if (mode === "missing_cccd") return pgd.missingCccdOnlyLoans || [];
+      if (mode === "missing_married") return (pgd.missingLoans || []).filter(x => x.honNhan === "M");
+      if (mode === "missing_single") return (pgd.missingLoans || []).filter(x => x.honNhan !== "M");
+      return pgd.missingLoans || [];
+    }
+
     function populateReportTtuqFilters() {
-      const { missingLoans } = getTtuqActivePgdData();
+      const pgd = getTtuqActivePgdData();
+      const missingLoans = getTtuqModeLoans(pgd);
       const xaSel = document.getElementById("ttuqFilterXa");
       const dgdSel = document.getElementById("ttuqFilterDgd");
       const grpSel = document.getElementById("ttuqFilterGroup");
@@ -10138,11 +10187,13 @@
       if (progs.includes(prevProg)) progSel.value = prevProg;
     }
 
+    function onTtuqModeChange() { reportTtuqState.detailLimit = 120; populateReportTtuqFilters(); renderReportTtuq(); }
     function onTtuqXaChange() { populateReportTtuqFilters(); renderReportTtuq(); }
     function onTtuqDgdChange() { populateReportTtuqFilters(); renderReportTtuq(); }
 
     function getFilteredTtuqLoans() {
-      const { missingLoans } = getTtuqActivePgdData();
+      const pgd = getTtuqActivePgdData();
+      const missingLoans = getTtuqModeLoans(pgd);
       const fXa = document.getElementById("ttuqFilterXa")?.value || "";
       const fDgd = document.getElementById("ttuqFilterDgd")?.value || "";
       const fGrp = document.getElementById("ttuqFilterGroup")?.value || "";
@@ -10183,6 +10234,15 @@
       const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       setT("ttuqKpiTotalCust", pgd.totalActiveCust.toLocaleString("vi-VN"));
       setT("ttuqKpiMissingCust", pgd.missingCustCount.toLocaleString("vi-VN"));
+      const brkParts = [];
+      if (pgd.hasHonNhanField) {
+        brkParts.push(`Đã KH: ${pgd.missingMarriedCount.toLocaleString("vi-VN")}`);
+        brkParts.push(`Độc thân/khác: ${pgd.missingSingleCount.toLocaleString("vi-VN")}`);
+      }
+      if (pgd.hasNtkCccdField) {
+        brkParts.push(`Thiếu CCCD UQ: ${pgd.missingCccdOnlyCount.toLocaleString("vi-VN")}`);
+      }
+      setT("ttuqKpiMissingBreakdown", brkParts.join(" · "));
       setT("ttuqKpiMissingLoans", pgd.missingLoanCount.toLocaleString("vi-VN"));
       setT("ttuqKpiMissingDebt", fmtMoney(pgd.missingDebt));
 
@@ -10396,8 +10456,9 @@
                     <tr onclick="openCustomerDetail('loan', ${x.idx})" class="hover:bg-amber-50/60 cursor-pointer">
                       <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
                       <td class="px-2 py-1.5 border border-slate-200">
-                        <div class="font-extrabold text-emerald-950">${escapeHtml(x.tenkh)} <span class="font-mono font-normal text-[10px] text-slate-500">(${escapeHtml(x.makh)})</span></div>
+                        <div class="font-extrabold text-emerald-950">${escapeHtml(x.tenkh)} <span class="font-mono font-normal text-[10px] text-slate-500">(${escapeHtml(x.makh)})</span>${x.honNhan === "M" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-bold">Đã kết hôn</span>` : (x.honNhan === "S" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-semibold">Độc thân</span>` : "")}</div>
                         <div class="text-[10px] text-slate-600">${x.cccd ? `CCCD: <span class="font-mono">${escapeHtml(x.cccd)}</span>` : ""}${x.sdt ? ` · 📞 ${escapeHtml(x.sdt)}` : ""}</div>
+                        ${x.ntk ? `<div class="text-[10px] text-amber-800 font-semibold mt-0.5">Người UQ: ${escapeHtml(x.ntk)}${x.ntkCccd ? ` (CCCD: ${escapeHtml(x.ntkCccd)})` : " · <span class='text-rose-700'>Chưa có CCCD UQ</span>"}</div>` : ""}
                       </td>
                       <td class="px-2 py-1.5 border border-slate-200">
                         <div class="font-bold text-slate-800">${escapeHtml(x.xa)} · <span class="font-normal text-slate-600">${escapeHtml(x.dgd)}</span></div>
@@ -10564,9 +10625,10 @@
         const list = getFilteredTtuqLoans();
         const uCode = activeUnitCode || "006310";
         filename = `Sao_ke_chi_tiet_chua_TTUQ_${uCode}.csv`;
-        csv += ["STT", "Xã", "Điểm GD", "Mã tổ", "Tổ trưởng", "Hội đoàn thể", "Mã KH", "Tên khách hàng", "CCCD", "SĐT", "Mã món vay", "Chương trình", "Dư nợ", "Ngày vay", "Ngày đến hạn"].map(esc).join(",") + "\r\n";
+        csv += ["STT", "Xã", "Điểm GD", "Mã tổ", "Tổ trưởng", "Hội đoàn thể", "Mã KH", "Tên khách hàng", "Hôn nhân", "CCCD", "SĐT", "Người UQ hiện có", "CCCD người UQ", "Mã món vay", "Chương trình", "Dư nợ", "Ngày vay", "Ngày đến hạn"].map(esc).join(",") + "\r\n";
         list.forEach((x, i) => {
-          csv += [i + 1, x.xa, x.dgd, x.mato, x.tentt, x.hdt, x.makh, x.tenkh, x.cccd, x.sdt, x.soku, x.prog, x.bal, x.ngayVay, x.ngayDenHan].map(esc).join(",") + "\r\n";
+          const hnLbl = x.honNhan === "M" ? "Đã kết hôn" : (x.honNhan === "S" ? "Độc thân" : (x.honNhan || ""));
+          csv += [i + 1, x.xa, x.dgd, x.mato, x.tentt, x.hdt, x.makh, x.tenkh, hnLbl, x.cccd, x.sdt, x.ntk || "", x.ntkCccd || "", x.soku, x.prog, x.bal, x.ngayVay, x.ngayDenHan].map(esc).join(",") + "\r\n";
         });
       }
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
