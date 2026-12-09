@@ -420,7 +420,7 @@
             </button>
             <button type="button" id="btnLookupModeOrg" onclick="setLookupMode('org')"
               class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-emerald-900 hover:bg-white/80 transition cursor-pointer flex items-center justify-center gap-1.5">
-              <span>🏛️ KH Tổ chức</span>
+              <span>🏛️ KH Tổ chức &amp; TK chung</span>
               <span id="lookupOrgCountBadge" class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">0</span>
             </button>
           </div>
@@ -458,7 +458,8 @@
               <option value="">-- Tất cả Xã --</option>
             </select>
             <select id="filterOrgType" onchange="runLookupSearch()" class="px-2.5 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white focus:border-emerald-500 focus:outline-none">
-              <option value="">-- Tất cả Loại tổ chức --</option>
+              <option value="">-- Tất cả Tổ chức &amp; TK chung --</option>
+              <option value="JOINT">👥 Tài khoản chung (02xxx / BQL Rừng / Nhóm)</option>
               <option value="HOI">🤝 Hội đoàn thể (HND, HPN, HCCB, ĐTN)</option>
               <option value="COQUAN">🏛️ Cơ quan / Đơn vị / Quỹ</option>
               <option value="DN">🏢 Doanh nghiệp / HTX</option>
@@ -1895,6 +1896,32 @@
     </div>
   </div>
 
+  <!-- MODAL CẢNH BÁO ĐĂNG NHẬP NHIỀU MÁY -->
+  <div id="sessionKickedModal" class="hidden fixed inset-0 z-[90] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border-2 border-rose-300">
+      <div class="bg-gradient-to-r from-rose-600 to-red-700 text-white px-5 py-4 flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shrink-0">⚠️</div>
+        <div>
+          <h3 class="font-extrabold text-sm sm:text-base leading-snug">Cảnh báo bảo mật tài khoản</h3>
+          <p class="text-[11px] text-rose-100 mt-0.5">Phiên đăng nhập trên máy này đã tự động thoát</p>
+        </div>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div id="sessionKickedMsg" class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-extrabold leading-relaxed text-center">
+          Hiện tại đang có nhiều người đang nhập trên một tài khoản hãy kiểm tra
+        </div>
+        <div id="sessionKickedMeta" class="hidden text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-center font-semibold"></div>
+        <p class="text-xs text-slate-500 leading-relaxed text-center">
+          Mỗi tài khoản cán bộ chỉ được đăng nhập trên <b>01 thiết bị</b> tại một thời điểm. Nếu không phải bạn đăng nhập trên máy khác, hãy đăng nhập lại và đổi mật khẩu ngay.
+        </p>
+        <button type="button" onclick="closeSessionKickedModal()"
+          class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm cursor-pointer transition shadow-sm">
+          Đã hiểu — Quay lại đăng nhập
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toastBox" class="hidden fixed bottom-20 md:bottom-5 right-4 z-50 max-w-sm bg-emerald-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl border border-emerald-500/40"></div>
 
@@ -1993,11 +2020,32 @@
     }
 
     // ==================== CORS-FREE FETCH (NO COOKIES FOR IOS SAFARI) + JSONP FALLBACK ====================
+    const MULTI_LOGIN_KICK_MSG = "Hiện tại đang có nhiều người đang nhập trên một tài khoản hãy kiểm tra";
+    let sessionGuardTimer = null;
+    let lastSessionGuardCheckAt = 0;
+    let sessionGuardEventsBound = false;
+    let lastKickedSessionToken = "";
+
+    function handleApiAuthIntercept(res, reqToken, apiName) {
+      if (!res || typeof res !== "object") return;
+      if (apiName === "login" || apiName === "logout") return;
+      if (res.status === "session_kicked") {
+        const curTk = sessionState && sessionState.token ? String(sessionState.token).trim() : "";
+        const usedTk = String(reqToken || "").trim();
+        if (!curTk || (usedTk && usedTk !== curTk)) return;
+        if (lastKickedSessionToken && lastKickedSessionToken === curTk) return;
+        lastKickedSessionToken = curTk;
+        forceKickMultiLogin(res.message || MULTI_LOGIN_KICK_MSG, res.kickedByDevice || "", res.kickedAt || "");
+      }
+    }
+
     async function jsonpCall(baseUrl, paramsObj, timeoutMs) {
       if (!baseUrl || !baseUrl.startsWith("https://")) {
         throw new Error("Chưa cấu hình URL Web App (https://script.google.com/.../exec)");
       }
       const timeout = timeoutMs || 20000;
+      const reqTk = (paramsObj && paramsObj.tk) ? String(paramsObj.tk) : "";
+      const reqApi = (paramsObj && paramsObj.api) ? String(paramsObj.api) : "";
 
       // 1) Ưu tiên fetch(credentials: "omit"): chạy mượt trên Safari iPhone/Google Sites, không bị lỗi cookie/chuyển hướng đa tài khoản Google
       try {
@@ -2019,7 +2067,9 @@
             const text = await resp.text();
             const trimmed = (text || "").trim();
             if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-              return JSON.parse(trimmed);
+              const parsed = JSON.parse(trimmed);
+              handleApiAuthIntercept(parsed, reqTk, reqApi);
+              return parsed;
             }
           }
         } finally {
@@ -2056,6 +2106,7 @@
           if (done) return;
           done = true;
           cleanup();
+          handleApiAuthIntercept(data, reqTk, reqApi);
           resolve(data);
         };
         scriptEl.onerror = function() {
@@ -2182,12 +2233,94 @@
       }
     }
 
-    function handleLogout() {
+    function closeSessionKickedModal() {
+      const m = document.getElementById("sessionKickedModal");
+      if (m) m.classList.add("hidden");
+      const pwEl = document.getElementById("loginPassword");
+      if (pwEl) pwEl.focus();
+    }
+
+    function forceKickMultiLogin(msg, kickedByDevice, kickedAt) {
+      const finalMsg = String(msg || "").trim() || MULTI_LOGIN_KICK_MSG;
+      handleLogout({ silent: true, skipServerLogout: true });
+      const errBox = document.getElementById("loginErrorBox");
+      if (errBox) {
+        errBox.textContent = "⚠️ " + finalMsg;
+        errBox.classList.remove("hidden");
+      }
+      const msgEl = document.getElementById("sessionKickedMsg");
+      if (msgEl) msgEl.textContent = finalMsg;
+      const metaEl = document.getElementById("sessionKickedMeta");
+      if (metaEl) {
+        const parts = [];
+        if (kickedByDevice) parts.push("Thiết bị mới: " + kickedByDevice);
+        if (kickedAt) parts.push("Thời điểm: " + kickedAt);
+        if (parts.length > 0) {
+          metaEl.textContent = parts.join(" · ");
+          metaEl.classList.remove("hidden");
+        } else {
+          metaEl.textContent = "";
+          metaEl.classList.add("hidden");
+        }
+      }
+      const modal = document.getElementById("sessionKickedModal");
+      if (modal) modal.classList.remove("hidden");
+    }
+
+    async function checkSessionGuardNow(force) {
+      if (!sessionState || !sessionState.token) return;
+      if (!force && document.visibilityState === "hidden") return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      const now = Date.now();
+      if (!force && (now - lastSessionGuardCheckAt) < 4000) return;
+      lastSessionGuardCheckAt = now;
+      const url = getApiUrl();
+      if (!url || !url.startsWith("https://")) return;
+      try {
+        await jsonpCall(url, { api: "session_check", tk: sessionState.token }, 10000);
+      } catch (e) {}
+    }
+
+    function startSessionGuardPolling() {
+      stopSessionGuardPolling();
+      lastKickedSessionToken = "";
+      if (!sessionGuardEventsBound) {
+        sessionGuardEventsBound = true;
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && sessionState && sessionState.token) {
+            checkSessionGuardNow(false);
+          }
+        });
+        window.addEventListener("focus", () => {
+          if (sessionState && sessionState.token) {
+            checkSessionGuardNow(false);
+          }
+        });
+      }
+      sessionGuardTimer = setInterval(() => {
+        if (sessionState && sessionState.token && document.visibilityState !== "hidden") {
+          checkSessionGuardNow(false);
+        }
+      }, 12000);
+    }
+
+    function stopSessionGuardPolling() {
+      if (sessionGuardTimer) {
+        clearInterval(sessionGuardTimer);
+        sessionGuardTimer = null;
+      }
+    }
+
+    function handleLogout(opts) {
+      const options = (opts && typeof opts === "object") ? opts : {};
+      const oldToken = (sessionState && sessionState.token) ? String(sessionState.token).trim() : "";
+      stopSessionGuardPolling();
       if (typeof stopTaskNotifPolling === "function") stopTaskNotifPolling();
+      if (typeof stopChatAutoPoll === "function") stopChatAutoPoll();
       sessionState = null;
       activeUnitCode = "";
       availableUnits = [];
-      appData = { meta: null, loans: [], profiles: [], plan: null };
+      appData = { meta: null, loans: [], profiles: [], orgs: [], plan: null };
       localStorage.removeItem(LS_SESSION_KEY);
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
@@ -2197,7 +2330,15 @@
         btn.disabled = false;
         btn.textContent = "🔐 Đăng nhập tra cứu";
       }
-      showToast("Đã đăng xuất an toàn.");
+      if (!options.skipServerLogout && oldToken) {
+        const url = getApiUrl();
+        if (url && url.startsWith("https://")) {
+          jsonpCall(url, { api: "logout", tk: oldToken }, 6000).catch(() => {});
+        }
+      }
+      if (!options.silent) {
+        showToast("Đã đăng xuất an toàn.");
+      }
     }
 
     function isRootAdminUser() {
@@ -2256,6 +2397,8 @@
 
     function enterAppShell() {
       document.getElementById("loginScreen").classList.add("hidden");
+      const kickedModal = document.getElementById("sessionKickedModal");
+      if (kickedModal) kickedModal.classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
       // CHỈ DUY NHẤT tài khoản admin gốc mới thấy và vào được mục Quản trị TK
       const isAdmin = isRootAdminUser();
@@ -2281,6 +2424,7 @@
       document.getElementById("navMobileAdmin").classList.toggle("hidden", !isAdmin);
       renderMyAvatarButtons();
       renderUnitSwitcher();
+      startSessionGuardPolling();
       if (typeof startTaskNotifPolling === "function") startTaskNotifPolling();
     }
 
@@ -2292,7 +2436,9 @@
         body: JSON.stringify(payload)
       });
       const txt = await resp.text();
-      return JSON.parse(txt);
+      const parsed = JSON.parse(txt);
+      handleApiAuthIntercept(parsed, payload && payload.tk, payload && payload.action);
+      return parsed;
     }
 
     let pendingAvatarTargetUser = "";
@@ -2418,6 +2564,9 @@
         let meta = preloadedMeta;
         if (!meta || forceDownload) {
           const metaRes = await jsonpCall(url, { api: "meta", tk: sessionState.token, unit: targetUnit, dev: getShortDeviceLabel() }, 12000);
+          if (metaRes && metaRes.status === "session_kicked") {
+            return;
+          }
           if (metaRes && metaRes.status === "auth_required") {
             handleLogout();
             showToast("Phiên đăng nhập đã hết hạn hoặc tài khoản đã bị khóa, vui lòng đăng nhập lại.");
@@ -2636,13 +2785,57 @@
           return true;
         });
       }
-      const orgsArr = Array.isArray(parsed.orgs) ? parsed.orgs : [];
+      const orgsArr = Array.isArray(parsed.orgs) ? parsed.orgs.slice() : [];
+      const existingOrgKeys = new Set(orgsArr.map(o => String((o && o[0]) || "").trim()));
+      // Tự động tích hợp thêm Khách hàng Tài khoản chung (mã KH bắt đầu bằng 02xxx trong profiles, VD: BQL Rừng Cộng đồng / CASA 106)
+      profilesArr.forEach(p => {
+        const makh = String((p && p[0]) || "").trim();
+        if (!makh || existingOrgKeys.has(makh)) return;
+        if (!makh.startsWith("02")) return;
+        existingOrgKeys.add(makh);
+        let accTitle = "";
+        if (p[16]) {
+          const firstItem = String(p[16]).split("|").find(Boolean) || "";
+          const parts = firstItem.split("~");
+          if (parts.length > 3 && parts[3].trim()) accTitle = parts[3].trim();
+        }
+        const repInfo = p[1]
+          ? `Chủ TK chung: ${p[1]}${p[2] ? ` (CCCD: ${p[2]})` : ""}${p[3] ? ` - ${p[3]}` : ""}`
+          : "";
+        orgsArr.push([
+          makh,
+          accTitle || p[1] || `Tài khoản chung ${makh}`,
+          p[2] || "",
+          p[2] || "",
+          p[21] || "",
+          p[19] || "",
+          p[3] || "",
+          p[4] || "",
+          p[6] || "",
+          "Tài khoản chung",
+          repInfo,
+          Number(p[13]) || 0,
+          p[14] || "",
+          p[16] || "",
+          Number(p[17]) || (p[14] ? 1 : 0),
+          p[18] || "",
+          "A"
+        ]);
+      });
       if (isDbd) {
         orgsArr.forEach(o => {
-          const mapped = normalizeDbdCommuneClient(o[7], "", o[8]);
+          const mapped = normalizeDbdCommuneClient(o[7], "", `${o[8] || ""} ${o[1] || ""}`);
           if (mapped) o[7] = mapped;
         });
       }
+      orgsArr.sort((a, b) => {
+        const ca = Number(a[14]) > 0 ? 0 : 1;
+        const cb = Number(b[14]) > 0 ? 0 : 1;
+        if (ca !== cb) return ca - cb;
+        const da = Number(a[11]) || 0, db = Number(b[11]) || 0;
+        if (db !== da) return db - da;
+        return String(a[1] || "").localeCompare(String(b[1] || ""), "vi");
+      });
       appData = {
         meta: rawMeta,
         loans: loansArr,
@@ -2769,7 +2962,7 @@
       if (fOrg) fOrg.classList.toggle("hidden", !isOrg);
       if (inp) {
         inp.placeholder = isOrg
-          ? "🔍 Nhập Tên tổ chức, Mã KH, Số TK CASA, MST/Số QĐ, Người đại diện, SĐT..."
+          ? "🔍 Nhập Tên tổ chức / BQL Rừng / TK chung, Chủ TK, Mã KH (02...), Số TK CASA, MST/CCCD, SĐT..."
           : "🔍 Nhập Tên KH, CCCD, Mã KH, Số TK CASA, Mã món vay, SĐT, Tên Tổ trưởng...";
       }
       runLookupSearch();
@@ -2830,6 +3023,8 @@
         if (fXa && o[7] !== fXa) continue;
         if (fType) {
           const lt = normVn(o[9] || "");
+          const isJoint = lt.includes("tai khoan chung") || String(o[0] || "").trim().startsWith("02");
+          if (fType === "JOINT" && !isJoint) continue;
           if (fType === "HOI" && !lt.includes("hoi") && !lt.includes("doan")) continue;
           if (fType === "COQUAN" && !lt.includes("co quan") && !lt.includes("quy") && !lt.includes("don vi")) continue;
           if (fType === "DN" && !lt.includes("doanh nghiep") && !lt.includes("htx")) continue;
@@ -2844,9 +3039,10 @@
 
       lookupMatchedOrgs = matched;
       const withCasa = matched.filter(o => (Number(o[14]) || 0) > 0).length;
+      const jointCnt = matched.filter(o => normVn(o[9] || "").includes("tai khoan chung") || String(o[0] || "").trim().startsWith("02")).length;
       const sumCasa = matched.reduce((s, o) => s + (Number(o[11]) || 0), 0);
       document.getElementById("lookupResultStats").textContent =
-        `Tìm thấy ${matched.length.toLocaleString("vi-VN")} khách hàng tổ chức • ${withCasa.toLocaleString("vi-VN")} tổ chức có TK CASA • Tổng số dư CASA: ${fmtMoney(sumCasa)}`;
+        `Tìm thấy ${matched.length.toLocaleString("vi-VN")} tổ chức & TK chung (${jointCnt.toLocaleString("vi-VN")} TK chung) • ${withCasa.toLocaleString("vi-VN")} có TK CASA • Tổng số dư: ${fmtMoney(sumCasa)}`;
       renderOrgLookupResults();
     }
 
@@ -2881,6 +3077,11 @@
           `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-mono text-[10px] font-bold">CASA ${escapeHtml(a.productCode)}: ${escapeHtml(a.account)}</span>`
         ).join(" ");
         const moreAcc = dep.casaAccounts.length > 2 ? `<span class="text-[10px] font-bold text-slate-500">+${dep.casaAccounts.length - 2} TK</span>` : "";
+        const isJoint = normVn(o[9] || "").includes("tai khoan chung") || String(o[0] || "").trim().startsWith("02");
+        const typeBadgeCls = isJoint
+          ? "bg-indigo-50 text-indigo-800 border-indigo-200"
+          : "bg-sky-50 text-sky-800 border-sky-200";
+        const typeBadgeText = isJoint ? "👥 Tài khoản chung" : (o[9] || "Tổ chức");
         return `
           <div onclick="openOrganizationDetail(${idx})"
             class="bg-white hover:bg-emerald-50/50 active:bg-emerald-50 rounded-2xl border ${validQrCasa.length > 0 ? 'border-emerald-200' : 'border-slate-200'} p-3 shadow-sm cursor-pointer transition">
@@ -2888,11 +3089,11 @@
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-extrabold text-sm text-slate-900">${escapeHtml(o[1] || "Tổ chức")}</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">${escapeHtml(o[9] || "Tổ chức")}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${typeBadgeCls}">${escapeHtml(typeBadgeText)}</span>
                 </div>
                 <div class="text-[11px] text-slate-500 mt-0.5">
                   Mã KH: <strong class="font-mono text-slate-700">${escapeHtml(o[0])}</strong>
-                  ${o[2] ? ` • MST/QĐ: <strong class="font-mono text-slate-700">${escapeHtml(o[2])}</strong>` : (o[3] ? ` • Số GPHĐ: <strong class="font-mono text-slate-700">${escapeHtml(o[3])}</strong>` : "")}
+                  ${o[2] ? ` • ${isJoint ? "CCCD Chủ TK" : "MST/QĐ"}: <strong class="font-mono text-slate-700">${escapeHtml(o[2])}</strong>` : (o[3] ? ` • Số GPHĐ: <strong class="font-mono text-slate-700">${escapeHtml(o[3])}</strong>` : "")}
                 </div>
                 ${o[10] ? `<div class="text-[11px] text-slate-600 mt-0.5 truncate">👤 ${escapeHtml(o[10])}</div>` : ""}
               </div>
@@ -2932,8 +3133,9 @@
       window.__activeModalOwnerName = orgName;
       window.__activeModalQuickAmounts = [];
 
-      document.getElementById("modalCustName").textContent = `🏛️ ${orgName}`;
-      document.getElementById("modalCustSub").textContent = `Mã KH: ${maKh} • ${o[9] || "Khách hàng Tổ chức"} ${o[7] ? "• " + o[7] : ""}`;
+      const isJoint = normVn(o[9] || "").includes("tai khoan chung") || String(maKh || "").trim().startsWith("02");
+      document.getElementById("modalCustName").textContent = `${isJoint ? "👥" : "🏛️"} ${orgName}`;
+      document.getElementById("modalCustSub").textContent = `Mã KH: ${maKh} • ${isJoint ? "Tài khoản chung" : (o[9] || "Khách hàng Tổ chức")} ${o[7] ? "• " + o[7] : ""}`;
 
       const phone = o[6] || "";
       const phoneBtn = phone
@@ -2962,12 +3164,12 @@
         </div>
 
         <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-[12.5px] leading-relaxed">
-          <div class="font-extrabold text-slate-800 pb-1 border-b border-slate-200">🏛️ Hồ sơ pháp lý Tổ chức (HSKH_DN)</div>
-          <div>Tên tổ chức: <strong class="text-slate-950">${escapeHtml(orgName)}</strong></div>
-          <div>Mã khách hàng (CIF): <strong class="font-mono">${escapeHtml(maKh)}</strong> · Loại hình: <strong>${escapeHtml(o[9] || "—")}</strong></div>
-          <div>Mã số thuế / Mã QĐ: <strong class="font-mono">${escapeHtml(o[2] || "—")}</strong></div>
-          <div>Số GPHĐ / ĐKKD: <strong class="font-mono">${escapeHtml(o[3] || "—")}</strong></div>
-          <div>Cơ quan cấp: <strong>${escapeHtml(o[4] || "—")}</strong> · Ngày cấp/TL: <strong>${escapeHtml(o[5] || "—")}</strong></div>
+          <div class="font-extrabold text-slate-800 pb-1 border-b border-slate-200">${isJoint ? "👥 Hồ sơ Tài khoản chung (02xxx / Đồng sở hữu)" : "🏛️ Hồ sơ pháp lý Tổ chức (HSKH_DN)"}</div>
+          <div>${isJoint ? "Tên tài khoản chung" : "Tên tổ chức"}: <strong class="text-slate-950">${escapeHtml(orgName)}</strong></div>
+          <div>Mã khách hàng (CIF): <strong class="font-mono">${escapeHtml(maKh)}</strong> · Loại hình: <strong>${escapeHtml(isJoint ? "Tài khoản chung" : (o[9] || "—"))}</strong></div>
+          <div>${isJoint ? "CCCD Chủ tài khoản" : "Mã số thuế / Mã QĐ"}: <strong class="font-mono">${escapeHtml(o[2] || "—")}</strong></div>
+          ${isJoint ? "" : `<div>Số GPHĐ / ĐKKD: <strong class="font-mono">${escapeHtml(o[3] || "—")}</strong></div>`}
+          <div>${isJoint ? "Nơi cấp CCCD" : "Cơ quan cấp"}: <strong>${escapeHtml(o[4] || "—")}</strong> · Ngày cấp: <strong>${escapeHtml(o[5] || "—")}</strong></div>
           <div>Số điện thoại: <strong>${escapeHtml(phone || "—")}</strong></div>
           <div>Địa chỉ: <strong>${escapeHtml(o[8] || "—")}${o[7] && !(o[8] || "").toLowerCase().includes(o[7].toLowerCase()) ? " - " + escapeHtml(o[7]) : ""}</strong></div>
           <div>Trạng thái hồ sơ: <strong class="${o[16] === 'C' ? 'text-rose-700' : 'text-emerald-700'}">${o[16] === 'C' ? 'Đã đóng' : 'Đang hoạt động'}</strong></div>
@@ -11506,14 +11708,46 @@ function saveAccountsList(list) {
   PropertiesService.getScriptProperties().setProperty("HTNV_ACCOUNTS_JSON", JSON.stringify(list));
 }
 
-function createSessionForUser(acc) {
+var HTNV_MULTI_LOGIN_MESSAGE = "Hiện tại đang có nhiều người đang nhập trên một tài khoản hãy kiểm tra";
+
+function createSessionForUser(acc, deviceLabel) {
   var props = PropertiesService.getScriptProperties();
   var token = Utilities.getUuid().replace(/-/g, "") + "_" + Date.now().toString(36);
-  var isRootAdmin = String(acc.username || "").trim().toLowerCase() === "admin";
+  var uname = String(acc.username || "").trim().toLowerCase();
+  var isRootAdmin = uname === "admin";
   var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
   if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
   var pos = normalizePosition(acc.position, acc.username, isRootAdmin ? "admin" : "user");
   var area = String(acc.assignedArea || "").trim();
+  var devLabel = String(deviceLabel || "").trim() || "Thiết bị khác";
+  var nowMs = Date.now();
+  var nowStr = Utilities.formatDate(new Date(nowMs), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
+  var activeKey = "ACTIVE_SESS_" + uname;
+  var prevTokenToMark = "";
+
+  // Chỉ cho phép 1 phiên đăng nhập duy nhất / tài khoản: nếu đã có máy trước đang đăng nhập thì đánh dấu bị đẩy ra
+  try {
+    var prevActiveRaw = props.getProperty(activeKey);
+    if (prevActiveRaw) {
+      var prevActive = JSON.parse(prevActiveRaw);
+      if (prevActive && prevActive.prevKickedToken && prevActive.prevKickedToken !== prevActive.token && prevActive.prevKickedToken !== token) {
+        try { props.deleteProperty("SESS_" + prevActive.prevKickedToken); } catch (eDelOld) {}
+      }
+      if (prevActive && prevActive.token && prevActive.token !== token) {
+        prevTokenToMark = String(prevActive.token).trim();
+        props.setProperty("SESS_" + prevTokenToMark, JSON.stringify({
+          username: acc.username,
+          kicked: true,
+          kickedReason: "multi_login",
+          kickedByDevice: devLabel,
+          kickedAt: nowMs,
+          kickedAtStr: nowStr,
+          expiresAt: nowMs + 7 * 24 * 60 * 60 * 1000
+        }));
+      }
+    }
+  } catch (ePrev) {}
+
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
@@ -11521,9 +11755,19 @@ function createSessionForUser(acc) {
     position: pos,
     assignedArea: area,
     unitCode: uCode,
-    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
+    device: devLabel,
+    createdAt: nowMs,
+    createdAtStr: nowStr,
+    expiresAt: nowMs + 30 * 24 * 60 * 60 * 1000
   };
   props.setProperty("SESS_" + token, JSON.stringify(sessionObj));
+  props.setProperty(activeKey, JSON.stringify({
+    token: token,
+    device: devLabel,
+    loginAt: nowMs,
+    loginAtStr: nowStr,
+    prevKickedToken: prevTokenToMark
+  }));
   return {
     token: token,
     user: {
@@ -11537,17 +11781,55 @@ function createSessionForUser(acc) {
   };
 }
 
-function verifySessionToken(token) {
-  if (!token) return null;
+function verifySessionDetailed(token) {
+  if (!token) return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
+  var cleanTk = String(token).trim();
+  if (!cleanTk) return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
   var props = PropertiesService.getScriptProperties();
-  var raw = props.getProperty("SESS_" + String(token).trim());
-  if (!raw) return null;
+  var raw = props.getProperty("SESS_" + cleanTk);
+  if (!raw) return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
   try {
     var s = JSON.parse(raw);
-    if (!s || !s.username || (s.expiresAt && s.expiresAt < Date.now())) return null;
+    if (s && s.kicked === true) {
+      return {
+        ok: false,
+        kicked: true,
+        message: HTNV_MULTI_LOGIN_MESSAGE,
+        kickedByDevice: s.kickedByDevice || "",
+        kickedAt: s.kickedAtStr || ""
+      };
+    }
+    if (!s || !s.username || (s.expiresAt && s.expiresAt < Date.now())) {
+      return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
+    }
+    var uname = String(s.username || "").trim().toLowerCase();
+    var activeKey = "ACTIVE_SESS_" + uname;
+    try {
+      var activeRaw = props.getProperty(activeKey);
+      if (activeRaw) {
+        var activeObj = JSON.parse(activeRaw);
+        if (activeObj && activeObj.token && String(activeObj.token).trim() !== cleanTk) {
+          return {
+            ok: false,
+            kicked: true,
+            message: HTNV_MULTI_LOGIN_MESSAGE,
+            kickedByDevice: activeObj.device || "",
+            kickedAt: activeObj.loginAtStr || ""
+          };
+        }
+      } else {
+        // Phiên cũ trước khi nâng cấp -> tự nhận làm phiên đang hoạt động để nếu máy thứ 2 đăng nhập sẽ đẩy máy này ra
+        props.setProperty(activeKey, JSON.stringify({
+          token: cleanTk,
+          device: s.device || "",
+          loginAt: s.createdAt || Date.now(),
+          loginAtStr: s.createdAtStr || "",
+          prevKickedToken: ""
+        }));
+      }
+    } catch (eAct) {}
     // Luôn đối chiếu phân quyền mới nhất từ danh sách tài khoản (hiệu lực tức thì khi đổi PGD hoặc khóa TK)
     var accounts = getAccountsList();
-    var uname = String(s.username || "").trim().toLowerCase();
     var acc = null;
     for (var i = 0; i < accounts.length; i++) {
       if (String(accounts[i].username || "").trim().toLowerCase() === uname) {
@@ -11556,8 +11838,8 @@ function verifySessionToken(token) {
       }
     }
     if (!acc || acc.active === false) {
-      props.deleteProperty("SESS_" + String(token).trim());
-      return null;
+      props.deleteProperty("SESS_" + cleanTk);
+      return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn hoặc tài khoản đã bị khóa." };
     }
     s.fullname = acc.fullname || s.fullname;
     s.role = (uname === "admin") ? "admin" : "user";
@@ -11566,10 +11848,28 @@ function verifySessionToken(token) {
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
-    return s;
+    return { ok: true, session: s };
   } catch (e) {
-    return null;
+    return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
   }
+}
+
+function verifySessionToken(token) {
+  var res = verifySessionDetailed(token);
+  return res.ok ? res.session : null;
+}
+
+function buildAuthFailResponse(chk, cb) {
+  if (chk && chk.kicked) {
+    return outputJsonOrJsonp({
+      status: "session_kicked",
+      reason: "multi_login",
+      message: HTNV_MULTI_LOGIN_MESSAGE,
+      kickedByDevice: chk.kickedByDevice || "",
+      kickedAt: chk.kickedAt || ""
+    }, cb);
+  }
+  return outputJsonOrJsonp({ status: "auth_required", message: (chk && chk.message) || "Phiên đăng nhập đã hết hạn." }, cb);
 }
 
 function isRootAdminSession(s) {
@@ -11910,7 +12210,9 @@ function doGet(e) {
   }
 
   if (p.api === "desktop_licenses") {
-    var sLic = verifySessionToken(p.tk);
+    var chkLic = verifySessionDetailed(p.tk);
+    if (!chkLic.ok) return buildAuthFailResponse(chkLic, cb);
+    var sLic = chkLic.session;
     if (!isRootAdminSession(sLic)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được quản lý khóa App Desktop." }, cb);
     }
@@ -11923,7 +12225,9 @@ function doGet(e) {
   }
 
   if (p.api === "desktop_set_license") {
-    var sSet = verifySessionToken(p.tk);
+    var chkSet = verifySessionDetailed(p.tk);
+    if (!chkSet.ok) return buildAuthFailResponse(chkSet, cb);
+    var sSet = chkSet.session;
     if (!isRootAdminSession(sSet)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được khóa/mở App Desktop." }, cb);
     }
@@ -11998,7 +12302,21 @@ function doGet(e) {
     if (!matched) {
       return outputJsonOrJsonp({ status: "error", message: "Sai tài khoản hoặc mật khẩu." }, cb);
     }
-    var sess = createSessionForUser(matched);
+    if (String(p.checkOnly || "") === "1") {
+      var isRootChk = String(matched.username || "").trim().toLowerCase() === "admin";
+      return outputJsonOrJsonp({
+        status: "ok",
+        verified: true,
+        user: {
+          username: matched.username,
+          fullname: matched.fullname,
+          role: isRootChk ? "admin" : "user",
+          position: normalizePosition(matched.position, matched.username, isRootChk ? "admin" : "user"),
+          unitCode: sanitizeUnitCode(matched.unitCode || (isRootChk ? "*" : HTNV_DEFAULT_UNIT_CODE)) || HTNV_DEFAULT_UNIT_CODE
+        }
+      }, cb);
+    }
+    var sess = createSessionForUser(matched, p.dev || "");
     recordUserActivity(sess.user, p.dev || "", true);
     var activeUnit = resolveAuthorizedUnit(sess.user, p.unit || "");
     return outputJsonOrJsonp({
@@ -12012,9 +12330,45 @@ function doGet(e) {
     }, cb);
   }
 
+  if (p.api === "session_check") {
+    var chkSc = verifySessionDetailed(p.tk);
+    if (!chkSc.ok) return buildAuthFailResponse(chkSc, cb);
+    return outputJsonOrJsonp({
+      status: "ok",
+      username: chkSc.session.username,
+      serverNowMs: Date.now()
+    }, cb);
+  }
+
+  if (p.api === "logout") {
+    var cleanLogoutTk = String(p.tk || "").trim();
+    if (cleanLogoutTk) {
+      var propsOut = PropertiesService.getScriptProperties();
+      try {
+        var rawOut = propsOut.getProperty("SESS_" + cleanLogoutTk);
+        if (rawOut) {
+          var sOut = JSON.parse(rawOut);
+          if (sOut && sOut.username && !sOut.kicked) {
+            var actKeyOut = "ACTIVE_SESS_" + String(sOut.username).trim().toLowerCase();
+            var actRawOut = propsOut.getProperty(actKeyOut);
+            if (actRawOut) {
+              var actObjOut = JSON.parse(actRawOut);
+              if (actObjOut && String(actObjOut.token || "").trim() === cleanLogoutTk) {
+                propsOut.deleteProperty(actKeyOut);
+              }
+            }
+          }
+        }
+        propsOut.deleteProperty("SESS_" + cleanLogoutTk);
+      } catch (eOut) {}
+    }
+    return outputJsonOrJsonp({ status: "ok" }, cb);
+  }
+
   if (p.api === "meta") {
-    var sMeta = verifySessionToken(p.tk);
-    if (!sMeta) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkMeta = verifySessionDetailed(p.tk);
+    if (!chkMeta.ok) return buildAuthFailResponse(chkMeta, cb);
+    var sMeta = chkMeta.session;
     recordUserActivity(sMeta, p.dev || "", false);
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     var avatarsM = getAvatarsMap();
@@ -12029,8 +12383,9 @@ function doGet(e) {
   }
 
   if (p.api === "chunk") {
-    var sChunk = verifySessionToken(p.tk);
-    if (!sChunk) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkChunk = verifySessionDetailed(p.tk);
+    if (!chkChunk.ok) return buildAuthFailResponse(chkChunk, cb);
+    var sChunk = chkChunk.session;
     var requestedUnitC = sanitizeUnitCode(p.unit || "");
     if (sChunk.unitCode && sChunk.unitCode !== "*" && requestedUnitC && requestedUnitC !== sChunk.unitCode) {
       return outputJsonOrJsonp({ status: "error", message: "Từ chối truy cập: tài khoản của bạn chỉ được phép xem dữ liệu PGD " + sChunk.unitCode + "." }, cb);
@@ -12055,7 +12410,9 @@ function doGet(e) {
   }
 
   if (p.api === "unit_areas") {
-    var sArea = verifySessionToken(p.tk);
+    var chkArea = verifySessionDetailed(p.tk);
+    if (!chkArea.ok) return buildAuthFailResponse(chkArea, cb);
+    var sArea = chkArea.session;
     if (!isRootAdminSession(sArea)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được lấy danh sách địa bàn PGD." }, cb);
     }
@@ -12100,7 +12457,9 @@ function doGet(e) {
   }
 
   if (p.api === "users_list") {
-    var sList = verifySessionToken(p.tk);
+    var chkList = verifySessionDetailed(p.tk);
+    if (!chkList.ok) return buildAuthFailResponse(chkList, cb);
+    var sList = chkList.session;
     if (!isRootAdminSession(sList)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xem và quản trị tài khoản." }, cb);
     }
@@ -12161,7 +12520,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_set_province") {
-    var sProv = verifySessionToken(p.tk);
+    var chkProv = verifySessionDetailed(p.tk);
+    if (!chkProv.ok) return buildAuthFailResponse(chkProv, cb);
+    var sProv = chkProv.session;
     if (!isRootAdminSession(sProv)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
     }
@@ -12196,8 +12557,9 @@ function doGet(e) {
   }
 
   if (p.api === "change_password") {
-    var sChg = verifySessionToken(p.tk);
-    if (!sChg) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkChg = verifySessionDetailed(p.tk);
+    if (!chkChg.ok) return buildAuthFailResponse(chkChg, cb);
+    var sChg = chkChg.session;
     var oldPw = String(p.oldpw || "");
     var newPw = String(p.newpw || "");
     var newEm = String(p.em || "").trim().toLowerCase();
@@ -12345,7 +12707,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_save") {
-    var sSave = verifySessionToken(p.tk);
+    var chkSave = verifySessionDetailed(p.tk);
+    if (!chkSave.ok) return buildAuthFailResponse(chkSave, cb);
+    var sSave = chkSave.session;
     if (!isRootAdminSession(sSave)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được thêm/sửa tài khoản." }, cb);
     }
@@ -12411,7 +12775,9 @@ function doGet(e) {
   }
 
   if (p.api === "save_lock_contact") {
-    var sCfg = verifySessionToken(p.tk);
+    var chkCfg = verifySessionDetailed(p.tk);
+    if (!chkCfg.ok) return buildAuthFailResponse(chkCfg, cb);
+    var sCfg = chkCfg.session;
     if (!isRootAdminSession(sCfg)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được cấu hình liên hệ hỗ trợ." }, cb);
     }
@@ -12424,7 +12790,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_notify_lock") {
-    var sNoti = verifySessionToken(p.tk);
+    var chkNoti = verifySessionDetailed(p.tk);
+    if (!chkNoti.ok) return buildAuthFailResponse(chkNoti, cb);
+    var sNoti = chkNoti.session;
     if (!isRootAdminSession(sNoti)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được gửi thông báo khóa tài khoản." }, cb);
     }
@@ -12446,7 +12814,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_delete") {
-    var sDel = verifySessionToken(p.tk);
+    var chkDel = verifySessionDetailed(p.tk);
+    if (!chkDel.ok) return buildAuthFailResponse(chkDel, cb);
+    var sDel = chkDel.session;
     if (!isRootAdminSession(sDel)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xoá tài khoản." }, cb);
     }
@@ -12474,8 +12844,9 @@ function doGet(e) {
   // MỤC BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ (THEO PGD)
   // =========================================================================
   if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete" || p.api === "task_notif_read") {
-    var sTask = verifySessionToken(p.tk);
-    if (!sTask) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkTask = verifySessionDetailed(p.tk);
+    if (!chkTask.ok) return buildAuthFailResponse(chkTask, cb);
+    var sTask = chkTask.session;
     var taskUnit = resolveAuthorizedUnit(sTask, p.unit || "");
     if (!taskUnit || taskUnit === "*") taskUnit = HTNV_DEFAULT_UNIT_CODE;
     var myPos = normalizePosition(sTask.position, sTask.username, sTask.role);
@@ -12956,8 +13327,9 @@ function doGet(e) {
   // BÁO CÁO 1 (VB 4336): KIỆN TOÀN & SÁP NHẬP TỔ TK&VV + KẾ TOÁN NHẬN HỒ SƠ
   // =========================================================================
   if (p.api === "report4336_get" || p.api === "report4336_save") {
-    var sR = verifySessionToken(p.tk);
-    if (!sR) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkR = verifySessionDetailed(p.tk);
+    if (!chkR.ok) return buildAuthFailResponse(chkR, cb);
+    var sR = chkR.session;
     var rUnit = resolveAuthorizedUnit(sR, p.unit || "");
     if (!rUnit || rUnit === "*") rUnit = HTNV_DEFAULT_UNIT_CODE;
     var rFileName = "htnv_report4336_" + rUnit + ".json";
@@ -13164,8 +13536,9 @@ function doGet(e) {
   }
 
   if (p.api === "report4336_all_units") {
-    var sAll = verifySessionToken(p.tk);
-    if (!sAll) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkAll = verifySessionDetailed(p.tk);
+    if (!chkAll.ok) return buildAuthFailResponse(chkAll, cb);
+    var sAll = chkAll.session;
     var branchList = getBranchUnitsList();
     var idxUnits = getUnitsIndexObj();
     var unitMap = {};
@@ -13216,8 +13589,9 @@ function doGet(e) {
   }
 
   if (p.api === "report_ttuq_all_units") {
-    var sTtuq = verifySessionToken(p.tk);
-    if (!sTtuq) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkTtuq = verifySessionDetailed(p.tk);
+    if (!chkTtuq.ok) return buildAuthFailResponse(chkTtuq, cb);
+    var sTtuq = chkTtuq.session;
     var idxTtuq = getUnitsIndexObj();
     var propsTtuq = PropertiesService.getScriptProperties();
     var branchTtuq = getBranchUnitsList();
@@ -13249,8 +13623,9 @@ function doGet(e) {
   // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
   if (p.api === "chat_sync" || p.api === "chat_send" || p.api === "chat_action") {
-    var sChat = verifySessionToken(p.tk);
-    if (!sChat) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkChat = verifySessionDetailed(p.tk);
+    if (!chkChat.ok) return buildAuthFailResponse(chkChat, cb);
+    var sChat = chkChat.session;
     var cUnit = resolveAuthorizedUnit(sChat, p.unit || "");
     if (!cUnit || cUnit === "*") cUnit = HTNV_DEFAULT_UNIT_CODE;
     var myU = String(sChat.username || "").trim().toLowerCase();
@@ -13449,8 +13824,9 @@ function doPost(e) {
 
     // ---- CÁC TÁC VỤ POST XÁC THỰC BẰNG PHIÊN ĐĂNG NHẬP (AVATAR · MEDIA CHAT · DS SÁP NHẬP 4336) ----
     if (payload && payload.tk) {
-      var sPost = verifySessionToken(payload.tk);
-      if (!sPost) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, "");
+      var chkPost = verifySessionDetailed(payload.tk);
+      if (!chkPost.ok) return buildAuthFailResponse(chkPost, "");
+      var sPost = chkPost.session;
       var postU = String(sPost.username || "").trim().toLowerCase();
       var postPos = normalizePosition(sPost.position, sPost.username, sPost.role);
 
@@ -13641,7 +14017,8 @@ function doPost(e) {
     return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
   }
 }
-</script>
+
+  </script>
 
   <script>
     // ==================== KHÓA ADMIN & COPY NHANH HTML / HTNV.GS ====================
@@ -13718,7 +14095,7 @@ function doPost(e) {
 
       try {
         if (url && url.startsWith("https://")) {
-          const res = await jsonpCall(url, { api: "login", u, p }, 12000);
+          const res = await jsonpCall(url, { api: "login", u, p, checkOnly: "1" }, 12000);
           if (res && res.status === "ok" && res.user && res.user.role === "admin") {
             localStorage.setItem(LS_ADMIN_HASH_KEY, candidateHash);
             openAdminDeployUnlocked();

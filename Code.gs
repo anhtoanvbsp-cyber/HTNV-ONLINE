@@ -197,14 +197,46 @@ function saveAccountsList(list) {
   PropertiesService.getScriptProperties().setProperty("HTNV_ACCOUNTS_JSON", JSON.stringify(list));
 }
 
-function createSessionForUser(acc) {
+var HTNV_MULTI_LOGIN_MESSAGE = "Hiện tại đang có nhiều người đang nhập trên một tài khoản hãy kiểm tra";
+
+function createSessionForUser(acc, deviceLabel) {
   var props = PropertiesService.getScriptProperties();
   var token = Utilities.getUuid().replace(/-/g, "") + "_" + Date.now().toString(36);
-  var isRootAdmin = String(acc.username || "").trim().toLowerCase() === "admin";
+  var uname = String(acc.username || "").trim().toLowerCase();
+  var isRootAdmin = uname === "admin";
   var uCode = sanitizeUnitCode(acc.unitCode || (isRootAdmin ? "*" : HTNV_DEFAULT_UNIT_CODE));
   if (!uCode) uCode = HTNV_DEFAULT_UNIT_CODE;
   var pos = normalizePosition(acc.position, acc.username, isRootAdmin ? "admin" : "user");
   var area = String(acc.assignedArea || "").trim();
+  var devLabel = String(deviceLabel || "").trim() || "Thiết bị khác";
+  var nowMs = Date.now();
+  var nowStr = Utilities.formatDate(new Date(nowMs), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm:ss");
+  var activeKey = "ACTIVE_SESS_" + uname;
+  var prevTokenToMark = "";
+
+  // Chỉ cho phép 1 phiên đăng nhập duy nhất / tài khoản: nếu đã có máy trước đang đăng nhập thì đánh dấu bị đẩy ra
+  try {
+    var prevActiveRaw = props.getProperty(activeKey);
+    if (prevActiveRaw) {
+      var prevActive = JSON.parse(prevActiveRaw);
+      if (prevActive && prevActive.prevKickedToken && prevActive.prevKickedToken !== prevActive.token && prevActive.prevKickedToken !== token) {
+        try { props.deleteProperty("SESS_" + prevActive.prevKickedToken); } catch (eDelOld) {}
+      }
+      if (prevActive && prevActive.token && prevActive.token !== token) {
+        prevTokenToMark = String(prevActive.token).trim();
+        props.setProperty("SESS_" + prevTokenToMark, JSON.stringify({
+          username: acc.username,
+          kicked: true,
+          kickedReason: "multi_login",
+          kickedByDevice: devLabel,
+          kickedAt: nowMs,
+          kickedAtStr: nowStr,
+          expiresAt: nowMs + 7 * 24 * 60 * 60 * 1000
+        }));
+      }
+    }
+  } catch (ePrev) {}
+
   var sessionObj = {
     username: acc.username,
     fullname: acc.fullname,
@@ -212,9 +244,19 @@ function createSessionForUser(acc) {
     position: pos,
     assignedArea: area,
     unitCode: uCode,
-    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
+    device: devLabel,
+    createdAt: nowMs,
+    createdAtStr: nowStr,
+    expiresAt: nowMs + 30 * 24 * 60 * 60 * 1000
   };
   props.setProperty("SESS_" + token, JSON.stringify(sessionObj));
+  props.setProperty(activeKey, JSON.stringify({
+    token: token,
+    device: devLabel,
+    loginAt: nowMs,
+    loginAtStr: nowStr,
+    prevKickedToken: prevTokenToMark
+  }));
   return {
     token: token,
     user: {
@@ -228,17 +270,55 @@ function createSessionForUser(acc) {
   };
 }
 
-function verifySessionToken(token) {
-  if (!token) return null;
+function verifySessionDetailed(token) {
+  if (!token) return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
+  var cleanTk = String(token).trim();
+  if (!cleanTk) return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
   var props = PropertiesService.getScriptProperties();
-  var raw = props.getProperty("SESS_" + String(token).trim());
-  if (!raw) return null;
+  var raw = props.getProperty("SESS_" + cleanTk);
+  if (!raw) return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
   try {
     var s = JSON.parse(raw);
-    if (!s || !s.username || (s.expiresAt && s.expiresAt < Date.now())) return null;
+    if (s && s.kicked === true) {
+      return {
+        ok: false,
+        kicked: true,
+        message: HTNV_MULTI_LOGIN_MESSAGE,
+        kickedByDevice: s.kickedByDevice || "",
+        kickedAt: s.kickedAtStr || ""
+      };
+    }
+    if (!s || !s.username || (s.expiresAt && s.expiresAt < Date.now())) {
+      return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
+    }
+    var uname = String(s.username || "").trim().toLowerCase();
+    var activeKey = "ACTIVE_SESS_" + uname;
+    try {
+      var activeRaw = props.getProperty(activeKey);
+      if (activeRaw) {
+        var activeObj = JSON.parse(activeRaw);
+        if (activeObj && activeObj.token && String(activeObj.token).trim() !== cleanTk) {
+          return {
+            ok: false,
+            kicked: true,
+            message: HTNV_MULTI_LOGIN_MESSAGE,
+            kickedByDevice: activeObj.device || "",
+            kickedAt: activeObj.loginAtStr || ""
+          };
+        }
+      } else {
+        // Phiên cũ trước khi nâng cấp -> tự nhận làm phiên đang hoạt động để nếu máy thứ 2 đăng nhập sẽ đẩy máy này ra
+        props.setProperty(activeKey, JSON.stringify({
+          token: cleanTk,
+          device: s.device || "",
+          loginAt: s.createdAt || Date.now(),
+          loginAtStr: s.createdAtStr || "",
+          prevKickedToken: ""
+        }));
+      }
+    } catch (eAct) {}
     // Luôn đối chiếu phân quyền mới nhất từ danh sách tài khoản (hiệu lực tức thì khi đổi PGD hoặc khóa TK)
     var accounts = getAccountsList();
-    var uname = String(s.username || "").trim().toLowerCase();
     var acc = null;
     for (var i = 0; i < accounts.length; i++) {
       if (String(accounts[i].username || "").trim().toLowerCase() === uname) {
@@ -247,8 +327,8 @@ function verifySessionToken(token) {
       }
     }
     if (!acc || acc.active === false) {
-      props.deleteProperty("SESS_" + String(token).trim());
-      return null;
+      props.deleteProperty("SESS_" + cleanTk);
+      return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn hoặc tài khoản đã bị khóa." };
     }
     s.fullname = acc.fullname || s.fullname;
     s.role = (uname === "admin") ? "admin" : "user";
@@ -257,10 +337,28 @@ function verifySessionToken(token) {
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
-    return s;
+    return { ok: true, session: s };
   } catch (e) {
-    return null;
+    return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
   }
+}
+
+function verifySessionToken(token) {
+  var res = verifySessionDetailed(token);
+  return res.ok ? res.session : null;
+}
+
+function buildAuthFailResponse(chk, cb) {
+  if (chk && chk.kicked) {
+    return outputJsonOrJsonp({
+      status: "session_kicked",
+      reason: "multi_login",
+      message: HTNV_MULTI_LOGIN_MESSAGE,
+      kickedByDevice: chk.kickedByDevice || "",
+      kickedAt: chk.kickedAt || ""
+    }, cb);
+  }
+  return outputJsonOrJsonp({ status: "auth_required", message: (chk && chk.message) || "Phiên đăng nhập đã hết hạn." }, cb);
 }
 
 function isRootAdminSession(s) {
@@ -601,7 +699,9 @@ function doGet(e) {
   }
 
   if (p.api === "desktop_licenses") {
-    var sLic = verifySessionToken(p.tk);
+    var chkLic = verifySessionDetailed(p.tk);
+    if (!chkLic.ok) return buildAuthFailResponse(chkLic, cb);
+    var sLic = chkLic.session;
     if (!isRootAdminSession(sLic)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được quản lý khóa App Desktop." }, cb);
     }
@@ -614,7 +714,9 @@ function doGet(e) {
   }
 
   if (p.api === "desktop_set_license") {
-    var sSet = verifySessionToken(p.tk);
+    var chkSet = verifySessionDetailed(p.tk);
+    if (!chkSet.ok) return buildAuthFailResponse(chkSet, cb);
+    var sSet = chkSet.session;
     if (!isRootAdminSession(sSet)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được khóa/mở App Desktop." }, cb);
     }
@@ -689,7 +791,21 @@ function doGet(e) {
     if (!matched) {
       return outputJsonOrJsonp({ status: "error", message: "Sai tài khoản hoặc mật khẩu." }, cb);
     }
-    var sess = createSessionForUser(matched);
+    if (String(p.checkOnly || "") === "1") {
+      var isRootChk = String(matched.username || "").trim().toLowerCase() === "admin";
+      return outputJsonOrJsonp({
+        status: "ok",
+        verified: true,
+        user: {
+          username: matched.username,
+          fullname: matched.fullname,
+          role: isRootChk ? "admin" : "user",
+          position: normalizePosition(matched.position, matched.username, isRootChk ? "admin" : "user"),
+          unitCode: sanitizeUnitCode(matched.unitCode || (isRootChk ? "*" : HTNV_DEFAULT_UNIT_CODE)) || HTNV_DEFAULT_UNIT_CODE
+        }
+      }, cb);
+    }
+    var sess = createSessionForUser(matched, p.dev || "");
     recordUserActivity(sess.user, p.dev || "", true);
     var activeUnit = resolveAuthorizedUnit(sess.user, p.unit || "");
     return outputJsonOrJsonp({
@@ -703,9 +819,45 @@ function doGet(e) {
     }, cb);
   }
 
+  if (p.api === "session_check") {
+    var chkSc = verifySessionDetailed(p.tk);
+    if (!chkSc.ok) return buildAuthFailResponse(chkSc, cb);
+    return outputJsonOrJsonp({
+      status: "ok",
+      username: chkSc.session.username,
+      serverNowMs: Date.now()
+    }, cb);
+  }
+
+  if (p.api === "logout") {
+    var cleanLogoutTk = String(p.tk || "").trim();
+    if (cleanLogoutTk) {
+      var propsOut = PropertiesService.getScriptProperties();
+      try {
+        var rawOut = propsOut.getProperty("SESS_" + cleanLogoutTk);
+        if (rawOut) {
+          var sOut = JSON.parse(rawOut);
+          if (sOut && sOut.username && !sOut.kicked) {
+            var actKeyOut = "ACTIVE_SESS_" + String(sOut.username).trim().toLowerCase();
+            var actRawOut = propsOut.getProperty(actKeyOut);
+            if (actRawOut) {
+              var actObjOut = JSON.parse(actRawOut);
+              if (actObjOut && String(actObjOut.token || "").trim() === cleanLogoutTk) {
+                propsOut.deleteProperty(actKeyOut);
+              }
+            }
+          }
+        }
+        propsOut.deleteProperty("SESS_" + cleanLogoutTk);
+      } catch (eOut) {}
+    }
+    return outputJsonOrJsonp({ status: "ok" }, cb);
+  }
+
   if (p.api === "meta") {
-    var sMeta = verifySessionToken(p.tk);
-    if (!sMeta) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkMeta = verifySessionDetailed(p.tk);
+    if (!chkMeta.ok) return buildAuthFailResponse(chkMeta, cb);
+    var sMeta = chkMeta.session;
     recordUserActivity(sMeta, p.dev || "", false);
     var activeUnitM = resolveAuthorizedUnit(sMeta, p.unit || "");
     var avatarsM = getAvatarsMap();
@@ -720,8 +872,9 @@ function doGet(e) {
   }
 
   if (p.api === "chunk") {
-    var sChunk = verifySessionToken(p.tk);
-    if (!sChunk) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkChunk = verifySessionDetailed(p.tk);
+    if (!chkChunk.ok) return buildAuthFailResponse(chkChunk, cb);
+    var sChunk = chkChunk.session;
     var requestedUnitC = sanitizeUnitCode(p.unit || "");
     if (sChunk.unitCode && sChunk.unitCode !== "*" && requestedUnitC && requestedUnitC !== sChunk.unitCode) {
       return outputJsonOrJsonp({ status: "error", message: "Từ chối truy cập: tài khoản của bạn chỉ được phép xem dữ liệu PGD " + sChunk.unitCode + "." }, cb);
@@ -746,7 +899,9 @@ function doGet(e) {
   }
 
   if (p.api === "unit_areas") {
-    var sArea = verifySessionToken(p.tk);
+    var chkArea = verifySessionDetailed(p.tk);
+    if (!chkArea.ok) return buildAuthFailResponse(chkArea, cb);
+    var sArea = chkArea.session;
     if (!isRootAdminSession(sArea)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được lấy danh sách địa bàn PGD." }, cb);
     }
@@ -791,7 +946,9 @@ function doGet(e) {
   }
 
   if (p.api === "users_list") {
-    var sList = verifySessionToken(p.tk);
+    var chkList = verifySessionDetailed(p.tk);
+    if (!chkList.ok) return buildAuthFailResponse(chkList, cb);
+    var sList = chkList.session;
     if (!isRootAdminSession(sList)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xem và quản trị tài khoản." }, cb);
     }
@@ -852,7 +1009,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_set_province") {
-    var sProv = verifySessionToken(p.tk);
+    var chkProv = verifySessionDetailed(p.tk);
+    if (!chkProv.ok) return buildAuthFailResponse(chkProv, cb);
+    var sProv = chkProv.session;
     if (!isRootAdminSession(sProv)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được cấp/thu hồi quyền xem toàn tỉnh." }, cb);
     }
@@ -887,8 +1046,9 @@ function doGet(e) {
   }
 
   if (p.api === "change_password") {
-    var sChg = verifySessionToken(p.tk);
-    if (!sChg) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkChg = verifySessionDetailed(p.tk);
+    if (!chkChg.ok) return buildAuthFailResponse(chkChg, cb);
+    var sChg = chkChg.session;
     var oldPw = String(p.oldpw || "");
     var newPw = String(p.newpw || "");
     var newEm = String(p.em || "").trim().toLowerCase();
@@ -1036,7 +1196,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_save") {
-    var sSave = verifySessionToken(p.tk);
+    var chkSave = verifySessionDetailed(p.tk);
+    if (!chkSave.ok) return buildAuthFailResponse(chkSave, cb);
+    var sSave = chkSave.session;
     if (!isRootAdminSession(sSave)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được thêm/sửa tài khoản." }, cb);
     }
@@ -1102,7 +1264,9 @@ function doGet(e) {
   }
 
   if (p.api === "save_lock_contact") {
-    var sCfg = verifySessionToken(p.tk);
+    var chkCfg = verifySessionDetailed(p.tk);
+    if (!chkCfg.ok) return buildAuthFailResponse(chkCfg, cb);
+    var sCfg = chkCfg.session;
     if (!isRootAdminSession(sCfg)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được cấu hình liên hệ hỗ trợ." }, cb);
     }
@@ -1115,7 +1279,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_notify_lock") {
-    var sNoti = verifySessionToken(p.tk);
+    var chkNoti = verifySessionDetailed(p.tk);
+    if (!chkNoti.ok) return buildAuthFailResponse(chkNoti, cb);
+    var sNoti = chkNoti.session;
     if (!isRootAdminSession(sNoti)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được gửi thông báo khóa tài khoản." }, cb);
     }
@@ -1137,7 +1303,9 @@ function doGet(e) {
   }
 
   if (p.api === "user_delete") {
-    var sDel = verifySessionToken(p.tk);
+    var chkDel = verifySessionDetailed(p.tk);
+    if (!chkDel.ok) return buildAuthFailResponse(chkDel, cb);
+    var sDel = chkDel.session;
     if (!isRootAdminSession(sDel)) {
       return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản admin mới được xoá tài khoản." }, cb);
     }
@@ -1165,8 +1333,9 @@ function doGet(e) {
   // MỤC BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ (THEO PGD)
   // =========================================================================
   if (p.api === "tasks_list" || p.api === "task_save" || p.api === "task_action" || p.api === "task_delete" || p.api === "task_notif_read") {
-    var sTask = verifySessionToken(p.tk);
-    if (!sTask) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkTask = verifySessionDetailed(p.tk);
+    if (!chkTask.ok) return buildAuthFailResponse(chkTask, cb);
+    var sTask = chkTask.session;
     var taskUnit = resolveAuthorizedUnit(sTask, p.unit || "");
     if (!taskUnit || taskUnit === "*") taskUnit = HTNV_DEFAULT_UNIT_CODE;
     var myPos = normalizePosition(sTask.position, sTask.username, sTask.role);
@@ -1647,8 +1816,9 @@ function doGet(e) {
   // BÁO CÁO 1 (VB 4336): KIỆN TOÀN & SÁP NHẬP TỔ TK&VV + KẾ TOÁN NHẬN HỒ SƠ
   // =========================================================================
   if (p.api === "report4336_get" || p.api === "report4336_save") {
-    var sR = verifySessionToken(p.tk);
-    if (!sR) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkR = verifySessionDetailed(p.tk);
+    if (!chkR.ok) return buildAuthFailResponse(chkR, cb);
+    var sR = chkR.session;
     var rUnit = resolveAuthorizedUnit(sR, p.unit || "");
     if (!rUnit || rUnit === "*") rUnit = HTNV_DEFAULT_UNIT_CODE;
     var rFileName = "htnv_report4336_" + rUnit + ".json";
@@ -1855,8 +2025,9 @@ function doGet(e) {
   }
 
   if (p.api === "report4336_all_units") {
-    var sAll = verifySessionToken(p.tk);
-    if (!sAll) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkAll = verifySessionDetailed(p.tk);
+    if (!chkAll.ok) return buildAuthFailResponse(chkAll, cb);
+    var sAll = chkAll.session;
     var branchList = getBranchUnitsList();
     var idxUnits = getUnitsIndexObj();
     var unitMap = {};
@@ -1907,8 +2078,9 @@ function doGet(e) {
   }
 
   if (p.api === "report_ttuq_all_units") {
-    var sTtuq = verifySessionToken(p.tk);
-    if (!sTtuq) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkTtuq = verifySessionDetailed(p.tk);
+    if (!chkTtuq.ok) return buildAuthFailResponse(chkTtuq, cb);
+    var sTtuq = chkTtuq.session;
     var idxTtuq = getUnitsIndexObj();
     var propsTtuq = PropertiesService.getScriptProperties();
     var branchTtuq = getBranchUnitsList();
@@ -1940,8 +2112,9 @@ function doGet(e) {
   // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
   if (p.api === "chat_sync" || p.api === "chat_send" || p.api === "chat_action") {
-    var sChat = verifySessionToken(p.tk);
-    if (!sChat) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, cb);
+    var chkChat = verifySessionDetailed(p.tk);
+    if (!chkChat.ok) return buildAuthFailResponse(chkChat, cb);
+    var sChat = chkChat.session;
     var cUnit = resolveAuthorizedUnit(sChat, p.unit || "");
     if (!cUnit || cUnit === "*") cUnit = HTNV_DEFAULT_UNIT_CODE;
     var myU = String(sChat.username || "").trim().toLowerCase();
@@ -2140,8 +2313,9 @@ function doPost(e) {
 
     // ---- CÁC TÁC VỤ POST XÁC THỰC BẰNG PHIÊN ĐĂNG NHẬP (AVATAR · MEDIA CHAT · DS SÁP NHẬP 4336) ----
     if (payload && payload.tk) {
-      var sPost = verifySessionToken(payload.tk);
-      if (!sPost) return outputJsonOrJsonp({ status: "auth_required", message: "Phiên đăng nhập đã hết hạn." }, "");
+      var chkPost = verifySessionDetailed(payload.tk);
+      if (!chkPost.ok) return buildAuthFailResponse(chkPost, "");
+      var sPost = chkPost.session;
       var postU = String(sPost.username || "").trim().toLowerCase();
       var postPos = normalizePosition(sPost.position, sPost.username, sPost.role);
 
