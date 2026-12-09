@@ -2637,7 +2637,7 @@
         });
       }
       const orgsArr = Array.isArray(parsed.orgs) ? parsed.orgs : [];
-      if (isDbdUnit) {
+      if (isDbd) {
         orgsArr.forEach(o => {
           const mapped = normalizeDbdCommuneClient(o[7], "", o[8]);
           if (mapped) o[7] = mapped;
