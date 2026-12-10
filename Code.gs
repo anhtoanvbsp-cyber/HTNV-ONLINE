@@ -211,6 +211,23 @@ function canEditReport4336Server(session) {
   return true;
 }
 
+function canEdit01TgtvServer(session, reqXa, reqDgd) {
+  if (!session) return { ok: false, message: HTNV_NO_PERMISSION_MSG };
+  if (isRootAdminSession(session)) return { ok: true, fullArea: true };
+  if (!canEditReport4336Server(session)) {
+    return { ok: false, message: HTNV_NO_PERMISSION_MSG };
+  }
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "truong_kt") return { ok: true, fullArea: true };
+  if (pos !== "ke_toan") {
+    return { ok: false, message: HTNV_NO_PERMISSION_MSG + " (Chỉ Trưởng BP Kế toán hoặc Cán bộ kế toán được phân quyền mới được tích nhận / ghi chú Mẫu 01/TGTV)." };
+  }
+  if ((reqXa || reqDgd) && !isAreaAllowedForSessionServer(session, reqXa, reqDgd)) {
+    return { ok: false, message: HTNV_NO_PERMISSION_MSG + " (Ngoài xã / điểm GD được phân quyền cho Cán bộ kế toán)." };
+  }
+  return { ok: true, fullArea: false };
+}
+
 function parseTaskAttachmentsMeta(rawJson) {
   if (rawJson === undefined || rawJson === null || rawJson === "") return null;
   try {
@@ -2344,6 +2361,132 @@ function doGet(e) {
   }
 
   // =========================================================================
+  // BÁO CÁO 4: QUẢN LÝ MẪU 01/TGTV (MẪU 01/TV · 02/TV · 03/TV) — ĐỒNG BỘ 2 CHIỀU DESKTOP <-> ONLINE
+  // =========================================================================
+  if (p.api === "tgtv01_get" || p.api === "tgtv01_chunk" || p.api === "tgtv01_save") {
+    var isDesktopTgtv = (String(p.syncToken || "") === HTNV_ONLINE_SYNC_TOKEN) && !p.tk;
+    var sTgtv = null;
+    var tUnit = "";
+    if (isDesktopTgtv) {
+      tUnit = sanitizeUnitCode(p.unit || HTNV_DEFAULT_UNIT_CODE);
+      if (!tUnit || tUnit === "*") tUnit = HTNV_DEFAULT_UNIT_CODE;
+    } else {
+      var chkTgtv = verifySessionDetailed(p.tk);
+      if (!chkTgtv.ok) return buildAuthFailResponse(chkTgtv, cb);
+      sTgtv = chkTgtv.session;
+      tUnit = resolveAuthorizedUnit(sTgtv, p.unit || "");
+      if (!tUnit || tUnit === "*") tUnit = HTNV_DEFAULT_UNIT_CODE;
+    }
+
+    var tChecksFile = "htnv_tgtv01_checks_" + tUnit + ".json";
+    var tDataFile = "htnv_tgtv01_data_" + tUnit + ".gz.b64";
+    var propsTgtv = PropertiesService.getScriptProperties();
+
+    if (p.api === "tgtv01_get") {
+      var checksObj = readDriveJsonHelper(tChecksFile, {});
+      if (!checksObj || typeof checksObj !== "object" || Array.isArray(checksObj)) checksObj = {};
+      var tMeta = null;
+      try { tMeta = JSON.parse(propsTgtv.getProperty("HTNV_TGTV01_META_" + tUnit) || "null"); } catch (eTm) { tMeta = null; }
+      var inlineGz = "";
+      var chunkCountOut = (tMeta && Number(tMeta.chunkCount)) ? Number(tMeta.chunkCount) : 0;
+      if (String(p.withData || "0") === "1" && tMeta) {
+        try {
+          var folderT = getOrCreatePrivateFolder();
+          var itD = folderT.getFilesByName(tDataFile);
+          if (itD.hasNext()) {
+            var gzAll = itD.next().getBlob().getDataAsString("UTF-8");
+            chunkCountOut = Math.ceil(gzAll.length / HTNV_CHUNK_SIZE);
+            if (gzAll.length <= HTNV_CHUNK_SIZE) {
+              inlineGz = gzAll;
+            }
+          }
+        } catch (eRd) {}
+      }
+      return outputJsonOrJsonp({
+        status: "ok",
+        serverVer: "20261210_01tgtv",
+        unitCode: tUnit,
+        checks: checksObj,
+        hasSnapshot: !!(tMeta && chunkCountOut > 0),
+        snapshotMeta: tMeta,
+        chunkCount: chunkCountOut,
+        gzipBase64: inlineGz
+      }, cb);
+    }
+
+    if (p.api === "tgtv01_chunk") {
+      var cIdx = parseInt(p.idx || "0", 10) || 0;
+      try {
+        var folderTc = getOrCreatePrivateFolder();
+        var itTc = folderTc.getFilesByName(tDataFile);
+        if (!itTc.hasNext()) {
+          return outputJsonOrJsonp({ status: "error", message: "Chưa có dữ liệu 01/TGTV trên Cloud cho PGD " + tUnit + "." }, cb);
+        }
+        var fullGz = itTc.next().getBlob().getDataAsString("UTF-8");
+        var totalChunks = Math.ceil(fullGz.length / HTNV_CHUNK_SIZE);
+        var startPos = cIdx * HTNV_CHUNK_SIZE;
+        var part = fullGz.substring(startPos, startPos + HTNV_CHUNK_SIZE);
+        return outputJsonOrJsonp({
+          status: "ok",
+          unitCode: tUnit,
+          idx: cIdx,
+          total: totalChunks,
+          data: part
+        }, cb);
+      } catch (eCh) {
+        return outputJsonOrJsonp({ status: "error", message: String(eCh) }, cb);
+      }
+    }
+
+    if (p.api === "tgtv01_save") {
+      if (!isDesktopTgtv) {
+        var perm01 = canEdit01TgtvServer(sTgtv, String(p.xa || "").trim(), String(p.dgd || "").trim());
+        if (!perm01.ok) {
+          return outputJsonOrJsonp({ status: "error", message: perm01.message }, cb);
+        }
+      }
+      var makhKey = String(p.makh || "").trim();
+      if (!makhKey) {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã khách hàng." }, cb);
+      }
+      var recFlag = String(p.received || "0") === "1" || String(p.received || "").toLowerCase() === "true";
+      var noteVal = String(p.note !== undefined ? p.note : "").trim().substring(0, 500);
+      var matoVal = String(p.mato || "").trim();
+      var actorLabel = isDesktopTgtv
+        ? String(p.actor || "HTNV Desktop (Kế toán)").trim()
+        : (sTgtv.fullname || sTgtv.username);
+      var nowT = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+
+      var lockT = LockService.getScriptLock();
+      lockT.waitLock(15000);
+      try {
+        var curMap = readDriveJsonHelper(tChecksFile, {});
+        if (!curMap || typeof curMap !== "object" || Array.isArray(curMap)) curMap = {};
+        curMap[makhKey] = {
+          received: recFlag,
+          status: recFlag ? "da_nhan" : "chua_nhan",
+          note: noteVal,
+          mato: matoVal || String((curMap[makhKey] && curMap[makhKey].mato) || ""),
+          updatedBy: actorLabel,
+          updatedAt: nowT,
+          source: isDesktopTgtv ? "desktop" : "online"
+        };
+        writeDriveJsonHelper(tChecksFile, curMap);
+        return outputJsonOrJsonp({
+          status: "ok",
+          serverVer: "20261210_01tgtv",
+          unitCode: tUnit,
+          makh: makhKey,
+          record: curMap[makhKey],
+          message: recFlag ? "✅ Đã tích Đã nhận 01/TGTV (" + makhKey + ")" : "💾 Đã lưu trạng thái Chưa nhận / Ghi chú (" + makhKey + ")"
+        }, cb);
+      } finally {
+        lockT.releaseLock();
+      }
+    }
+  }
+
+  // =========================================================================
   // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
   if (p.api === "chat_sync" || p.api === "chat_send" || p.api === "chat_action") {
@@ -2583,6 +2726,63 @@ function doPost(e) {
         return outputJsonOrJsonp({ status: "ok", unitCode: mUnit, count: mArr.length, message: "✅ Đã lưu DS Tổ Sáp nhập (" + mArr.length + " dòng) cho PGD " + mUnit }, "");
       }
 
+      if (payload.action === "tgtv01_save_batch") {
+        var permBatch = canEdit01TgtvServer(sPost, "", "");
+        if (!permBatch.ok) {
+          return outputJsonOrJsonp({ status: "error", message: permBatch.message }, "");
+        }
+        var tbUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!tbUnit || tbUnit === "*") tbUnit = HTNV_DEFAULT_UNIT_CODE;
+        var tbItems = Array.isArray(payload.items) ? payload.items : [];
+        if (tbItems.length === 0) {
+          return outputJsonOrJsonp({ status: "error", message: "Không có dữ liệu cần lưu." }, "");
+        }
+        var tbFullArea = !!permBatch.fullArea;
+        var tbNow = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+        var tbActor = sPost.fullname || sPost.username;
+        var tbFile = "htnv_tgtv01_checks_" + tbUnit + ".json";
+        var tbLock = LockService.getScriptLock();
+        tbLock.waitLock(15000);
+        try {
+          var tbMap = readDriveJsonHelper(tbFile, {});
+          if (!tbMap || typeof tbMap !== "object" || Array.isArray(tbMap)) tbMap = {};
+          var savedCnt = 0;
+          for (var ti = 0; ti < tbItems.length; ti++) {
+            var itm = tbItems[ti];
+            if (!itm) continue;
+            var mk = String(itm.makh || "").trim();
+            if (!mk) continue;
+            if (!tbFullArea && !isAreaAllowedForSessionServer(sPost, String(itm.xa || "").trim(), String(itm.dgd || "").trim())) {
+              continue;
+            }
+            var recB = (itm.received === true || String(itm.received) === "1");
+            tbMap[mk] = {
+              received: recB,
+              status: recB ? "da_nhan" : "chua_nhan",
+              note: String(itm.note !== undefined ? itm.note : ((tbMap[mk] && tbMap[mk].note) || "")).trim().substring(0, 500),
+              mato: String(itm.mato || ((tbMap[mk] && tbMap[mk].mato) || "")).trim(),
+              updatedBy: tbActor,
+              updatedAt: tbNow,
+              source: "online"
+            };
+            savedCnt++;
+          }
+          if (savedCnt === 0) {
+            return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Các tổ được chọn nằm ngoài xã / điểm GD được phân quyền cho Cán bộ kế toán)." }, "");
+          }
+          writeDriveJsonHelper(tbFile, tbMap);
+          return outputJsonOrJsonp({
+            status: "ok",
+            unitCode: tbUnit,
+            savedCount: savedCnt,
+            updatedAt: tbNow,
+            message: "✅ Đã lưu trạng thái 01/TGTV cho " + savedCnt + " tổ viên!"
+          }, "");
+        } finally {
+          tbLock.releaseLock();
+        }
+      }
+
       if (payload.action === "uploadTaskFile") {
         if (!hasAssignedOfficerPermissionServer(sPost)) {
           return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, "");
@@ -2783,6 +2983,22 @@ function doPost(e) {
           }
         }
 
+        if (payload.tgtv01GzipBase64 && String(payload.tgtv01GzipBase64).length > 20) {
+          var tGzSnap = String(payload.tgtv01GzipBase64);
+          var tDataNameSnap = "htnv_tgtv01_data_" + uCode + ".gz.b64";
+          var tFolderSnap = getOrCreatePrivateFolder();
+          var tItSnap = tFolderSnap.getFilesByName(tDataNameSnap);
+          if (tItSnap.hasNext()) tItSnap.next().setContent(tGzSnap);
+          else tFolderSnap.createFile(tDataNameSnap, tGzSnap, MimeType.PLAIN_TEXT);
+          var tMetaSnap = payload.tgtv01Meta || {};
+          tMetaSnap.unitCode = uCode;
+          tMetaSnap.chunkCount = Math.ceil(tGzSnap.length / HTNV_CHUNK_SIZE);
+          tMetaSnap.payloadBytes = tGzSnap.length;
+          tMetaSnap.uploadedAt = meta.uploadedAt;
+          tMetaSnap.versionHash = uCode + "_t01_" + Utilities.getUuid().substring(0, 8);
+          props.setProperty("HTNV_TGTV01_META_" + uCode, JSON.stringify(tMetaSnap));
+        }
+
         if (Array.isArray(payload.branchUnits) && payload.branchUnits.length > 0) {
           var cleanBranch = [];
           for (var b = 0; b < payload.branchUnits.length; b++) {
@@ -2834,6 +3050,92 @@ function doPost(e) {
         count: mRowsDesk.length,
         message: "✅ Đã đồng bộ " + mRowsDesk.length + " lượt tổ sáp nhập (VB 4336) cho PGD " + mUnitDesk + " lên HTNV Online!"
       }, "");
+    }
+
+    if (payload.action === "tgtv01_save_batch") {
+      var dUnit = sanitizeUnitCode(payload.unitCode || payload.unit || "");
+      if (!dUnit || dUnit === "*") {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cụ thể." }, "");
+      }
+      var dItems = Array.isArray(payload.items) ? payload.items : [];
+      var dActor = String(payload.actor || ("HTNV Desktop (" + (payload.machineName || "Kế toán") + ")")).trim();
+      var dNow = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+      var dFile = "htnv_tgtv01_checks_" + dUnit + ".json";
+      var dLock = LockService.getScriptLock();
+      dLock.waitLock(15000);
+      try {
+        var dMap = readDriveJsonHelper(dFile, {});
+        if (!dMap || typeof dMap !== "object" || Array.isArray(dMap)) dMap = {};
+        var dSaved = 0;
+        for (var di = 0; di < dItems.length; di++) {
+          var diItem = dItems[di];
+          if (!diItem) continue;
+          var dMk = String(diItem.makh || "").trim();
+          if (!dMk) continue;
+          var dRec = (diItem.received === true || String(diItem.received) === "1");
+          dMap[dMk] = {
+            received: dRec,
+            status: dRec ? "da_nhan" : "chua_nhan",
+            note: String(diItem.note !== undefined ? diItem.note : ((dMap[dMk] && dMap[dMk].note) || "")).trim().substring(0, 500),
+            mato: String(diItem.mato || ((dMap[dMk] && dMap[dMk].mato) || "")).trim(),
+            updatedBy: String(diItem.updatedBy || dActor).trim(),
+            updatedAt: dNow,
+            source: "desktop"
+          };
+          dSaved++;
+        }
+        writeDriveJsonHelper(dFile, dMap);
+        return outputJsonOrJsonp({
+          status: "ok",
+          unitCode: dUnit,
+          savedCount: dSaved,
+          totalTracked: Object.keys(dMap).length,
+          updatedAt: dNow,
+          message: "✅ Đã đồng bộ " + dSaved + " trạng thái 01/TGTV từ HTNV Desktop lên Cloud!"
+        }, "");
+      } finally {
+        dLock.releaseLock();
+      }
+    }
+
+    if (payload.action === "tgtv01_upload_data") {
+      var upUnit = sanitizeUnitCode(payload.unitCode || (payload.meta && payload.meta.unitCode) || "");
+      if (!upUnit || upUnit === "*") {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cụ thể." }, "");
+      }
+      var upGz = String(payload.gzipBase64 || "");
+      if (!upGz || upGz.length < 20) {
+        return outputJsonOrJsonp({ status: "error", message: "Dữ liệu 01/TGTV nén rỗng." }, "");
+      }
+      var upLock = LockService.getScriptLock();
+      upLock.waitLock(20000);
+      try {
+        var upFolder = getOrCreatePrivateFolder();
+        var upFileName = "htnv_tgtv01_data_" + upUnit + ".gz.b64";
+        var upIt = upFolder.getFilesByName(upFileName);
+        if (upIt.hasNext()) upIt.next().setContent(upGz);
+        else upFolder.createFile(upFileName, upGz, MimeType.PLAIN_TEXT);
+
+        var upMeta = payload.meta || {};
+        upMeta.unitCode = upUnit;
+        upMeta.chunkCount = Math.ceil(upGz.length / HTNV_CHUNK_SIZE);
+        upMeta.payloadBytes = upGz.length;
+        upMeta.uploadedAt = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+        upMeta.versionHash = upUnit + "_t01_" + Utilities.getUuid().substring(0, 8);
+        PropertiesService.getScriptProperties().setProperty("HTNV_TGTV01_META_" + upUnit, JSON.stringify(upMeta));
+
+        return outputJsonOrJsonp({
+          status: "ok",
+          unitCode: upUnit,
+          chunkCount: upMeta.chunkCount,
+          payloadBytes: upMeta.payloadBytes,
+          uploadedAt: upMeta.uploadedAt,
+          versionHash: upMeta.versionHash,
+          message: "✅ Đã đồng bộ dữ liệu Quản lý 01/TGTV (" + (upMeta.totalMembers || 0) + " tổ viên) lên HTNV Online!"
+        }, "");
+      } finally {
+        upLock.releaseLock();
+      }
     }
 
     return outputJsonOrJsonp({ status: "error", message: "Hành động không hỗ trợ." }, "");

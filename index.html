@@ -1007,6 +1007,10 @@
                 class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-700 text-xs font-bold cursor-pointer transition">
                 📝 Biểu 3: Món vay chưa có Người uỷ quyền
               </button>
+              <button type="button" onclick="switchReportCatalog('bieu_4_01tgtv')" data-report-item="bieu_4_01tgtv"
+                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 text-xs font-bold cursor-pointer transition">
+                📂 Biểu 4: Quản lý mẫu 01/TGTV (01/02/03-TV)
+              </button>
             </div>
           </div>
 
@@ -1255,6 +1259,93 @@
             </div>
 
             <div id="reportTtuqBody" class="space-y-3"></div>
+          </div>
+
+          <!-- BIỂU 4: QUẢN LÝ MẪU 01/TGTV (MẪU 01/TV · 02/TV · 03/TV) — CHẠY SONG SONG VỚI HTNV DESKTOP -->
+          <div id="report01TgtvPanel" class="hidden space-y-3">
+            <div class="bg-white/95 rounded-2xl border border-teal-200 shadow-sm p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-950 text-[10.5px] font-extrabold mb-1">📂 MỤC BÁO CÁO · BIỂU SỐ 4 (ĐỒNG BỘ SONG SONG HTNV DESKTOP — KẾ TOÁN)</div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">4. Quản lý mẫu 01/TGTV (Danh sách Tổ viên 01/TV · Hết dư nợ 02/TV · Biến động 03/TV)</h3>
+                  <p id="r01SourceBadge" class="text-[11px] text-slate-600 mt-0.5">
+                    Đồng bộ 2 chiều với mục <strong>HTNV Desktop → Kế toán → Báo cáo · Quản lý 01TGTV</strong>: tích <strong>Đã nhận / Chưa nhận</strong> &amp; ghi nhận <strong>Ghi chú thiếu sót 01/TGTV</strong> theo từng tổ viên.
+                  </p>
+                  <div id="r01PermBadge" class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                    🧮 Quyền tích nhận 01/TGTV: Chỉ Trưởng BP Kế toán &amp; Cán bộ kế toán được phân quyền địa bàn
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btnR01MarkGroup" onclick="markCurrentGroup01TgtvReceived()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">✅ Tích cả tổ đã nhận</button>
+                  <button type="button" onclick="printReport01Tgtv()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In / PDF / Word Biểu đang xem</button>
+                  <button type="button" onclick="exportReport01TgtvCsv()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">📥 Xuất Excel (CSV)</button>
+                  <button type="button" onclick="loadReport01TgtvData(true)" class="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-xs font-bold cursor-pointer">🔄 Đồng bộ 2 chiều</button>
+                </div>
+              </div>
+
+              <!-- 5 Thẻ KPI nhanh (bấm để lọc / chuyển mẫu ngay) -->
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                <button type="button" onclick="setReport01TgtvQuickFilter('01tv','all')" class="text-left rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 p-2.5 cursor-pointer transition">
+                  <div class="text-[10px] font-bold text-slate-600 uppercase">👥 Tổng tổ viên (01/TV)</div>
+                  <div id="r01KpiTotal" class="text-lg font-extrabold text-slate-900">0</div>
+                  <div id="r01KpiGroupsSub" class="text-[10px] text-slate-500">0 Tổ TK&amp;VV</div>
+                </button>
+                <button type="button" onclick="setReport01TgtvQuickFilter('01tv','da_nhan')" class="text-left rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 p-2.5 cursor-pointer transition">
+                  <div class="text-[10px] font-bold text-emerald-800 uppercase">✅ Đã nhận 01/TGTV</div>
+                  <div id="r01KpiReceived" class="text-lg font-extrabold text-emerald-900">0</div>
+                  <div id="r01KpiPctSub" class="text-[10px] text-emerald-700 font-bold">0.0% hoàn thành</div>
+                </button>
+                <button type="button" onclick="setReport01TgtvQuickFilter('01tv','chua_nhan')" class="text-left rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 p-2.5 cursor-pointer transition">
+                  <div class="text-[10px] font-bold text-rose-800 uppercase">🔴 Chưa nhận 01/TGTV</div>
+                  <div id="r01KpiMissing" class="text-lg font-extrabold text-rose-700">0</div>
+                  <div id="r01KpiNotesSub" class="text-[10px] text-amber-800 font-semibold">0 có ghi chú thiếu sót</div>
+                </button>
+                <button type="button" onclick="switchReport01TgtvView('02tv')" class="text-left rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 p-2.5 cursor-pointer transition">
+                  <div class="text-[10px] font-bold text-amber-900 uppercase">⚠️ Hết dư nợ còn tổ (02/TV)</div>
+                  <div id="r01KpiZeroDebt" class="text-lg font-extrabold text-amber-950">0</div>
+                  <div class="text-[10px] text-amber-800">Gốc = 0, Lãi = 0</div>
+                </button>
+                <button type="button" onclick="switchReport01TgtvView('03tv')" class="text-left rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 p-2.5 cursor-pointer transition">
+                  <div class="text-[10px] font-bold text-sky-900 uppercase">🔄 Biến động TV (03/TV)</div>
+                  <div id="r01KpiChanges" class="text-lg font-extrabold text-sky-950">0</div>
+                  <div id="r01KpiChangesSub" class="text-[10px] text-sky-800 font-semibold">+0 vào · -0 ra</div>
+                </button>
+              </div>
+
+              <!-- 3 Tab mẫu biểu + Bộ lọc -->
+              <div class="space-y-2 pt-2 border-t border-teal-100">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="switchReport01TgtvView('01tv')" data-r01-view="01tv" class="r01-view-btn px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-extrabold cursor-pointer">📋 Biểu 01: Danh sách Tổ viên (Mẫu 01/TV + Tích 01/TGTV)</button>
+                    <button type="button" onclick="switchReport01TgtvView('02tv')" data-r01-view="02tv" class="r01-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">⚠️ Biểu 02: Hết dư nợ còn trong tổ (Mẫu 02/TV)</button>
+                    <button type="button" onclick="switchReport01TgtvView('03tv')" data-r01-view="03tv" class="r01-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">🔄 Biểu 03: Biến động vào / ra tổ (Mẫu 03/TV)</button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 bg-teal-50/60 border border-teal-200 rounded-xl p-2">
+                  <select id="r01FilterXa" onchange="onReport01TgtvXaChange()" class="px-2.5 py-1.5 rounded-lg border border-teal-300 text-xs font-semibold bg-white">
+                    <option value="">-- Tất cả Xã --</option>
+                  </select>
+                  <select id="r01FilterGroup" onchange="onReport01TgtvFilterChange()" class="px-2.5 py-1.5 rounded-lg border border-teal-300 text-xs font-semibold bg-white max-w-[260px]">
+                    <option value="">-- Tất cả Tổ TK&amp;VV --</option>
+                  </select>
+                  <select id="r01FilterStatus" onchange="onReport01TgtvFilterChange()" class="px-2.5 py-1.5 rounded-lg border border-teal-300 text-xs font-bold bg-white">
+                    <option value="all">Tất cả trạng thái 01/TGTV</option>
+                    <option value="da_nhan">✅ Đã nhận 01/TGTV</option>
+                    <option value="chua_nhan">🔴 Chưa nhận 01/TGTV</option>
+                    <option value="co_ghichu">📝 Có ghi chú thiếu sót</option>
+                  </select>
+                  <select id="r01FilterChangeType" onchange="onReport01TgtvFilterChange()" class="hidden px-2.5 py-1.5 rounded-lg border border-sky-300 text-xs font-bold bg-white">
+                    <option value="all">Tất cả biến động (Vào &amp; Ra)</option>
+                    <option value="VAO">➕ Chỉ kết nạp vào tổ</option>
+                    <option value="RA">➖ Chỉ cho ra khỏi tổ</option>
+                  </select>
+                  <input id="r01Search" type="search" oninput="onReport01TgtvFilterChange()" placeholder="🔍 Tìm tên KH, Mã KH, CCCD, SĐT, ghi chú..."
+                    class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg border border-teal-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                </div>
+              </div>
+            </div>
+
+            <div id="report01TgtvBody" class="space-y-3"></div>
           </div>
         </div>
       </section>
@@ -1719,6 +1810,55 @@
           <button type="button" onclick="closeReport4336NoteModal()" class="px-4 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">Đóng</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL GHI CHÚ THIẾU SÓT NHẬN MẪU 01/TGTV ==================== -->
+  <div id="r01NoteModal" class="fixed inset-0 z-[76] bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeReport01TgtvNoteModal()">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-teal-300">
+      <div class="poster-header-bg text-white px-4 py-3 flex items-center justify-between flex-shrink-0">
+        <div class="min-w-0 pr-2">
+          <h3 class="font-extrabold text-sm">📝 Ghi chú thiếu sót tiếp nhận Mẫu 01/TGTV</h3>
+          <p id="r01NoteModalSub" class="text-[11px] text-emerald-50 truncate"></p>
+        </div>
+        <button type="button" onclick="closeReport01TgtvNoteModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="saveReport01TgtvNoteModal(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <input type="hidden" id="r01NoteMakh" value="" />
+        <input type="hidden" id="r01NoteMato" value="" />
+        <input type="hidden" id="r01NoteXa" value="" />
+        <input type="hidden" id="r01NoteDgd" value="" />
+        <div class="flex flex-wrap items-center gap-3 bg-teal-50/70 border border-teal-200 rounded-xl px-3 py-2">
+          <span class="font-extrabold text-teal-950">Trạng thái nhận 01/TGTV:</span>
+          <label class="inline-flex items-center gap-1.5 font-bold text-emerald-800 cursor-pointer">
+            <input type="radio" name="r01NoteRec" id="r01NoteRecYes" value="1" class="accent-emerald-600" /> ✅ Đã nhận
+          </label>
+          <label class="inline-flex items-center gap-1.5 font-bold text-rose-700 cursor-pointer">
+            <input type="radio" name="r01NoteRec" id="r01NoteRecNo" value="0" class="accent-rose-600" /> 🔴 Chưa nhận
+          </label>
+        </div>
+        <div>
+          <label for="r01NoteInput" class="block font-extrabold text-emerald-950 mb-1">Nội dung ghi chú thiếu sót / cần bổ sung:</label>
+          <textarea id="r01NoteInput" rows="3" placeholder="VD: Thiếu chữ ký mẫu khách hàng, thiếu bản photo CCCD, sai số điện thoại, hẹn bổ sung kỳ GD tới..."
+            class="w-full px-3 py-2 rounded-xl border border-teal-300 bg-white text-xs leading-relaxed text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-400"></textarea>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10.5px] font-bold text-slate-500">Chèn nhanh:</span>
+          <button type="button" onclick="appendQuickReport01Note('Thiếu chữ ký mẫu khách hàng')" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-bold cursor-pointer">+ Thiếu chữ ký mẫu</button>
+          <button type="button" onclick="appendQuickReport01Note('Thiếu / sai số CCCD 12 số')" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-bold cursor-pointer">+ Thiếu/sai CCCD</button>
+          <button type="button" onclick="appendQuickReport01Note('Thiếu / sai số điện thoại chính chủ')" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-bold cursor-pointer">+ Sai SĐT</button>
+          <button type="button" onclick="appendQuickReport01Note('Chưa ký mục Cam kết / chưa tích điều khoản')" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-[10.5px] font-bold cursor-pointer">+ Thiếu ký cam kết</button>
+          <button type="button" onclick="appendQuickReport01Note('Hẹn bổ sung Mẫu 01/TGTV kỳ giao dịch tới')" class="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[10.5px] font-bold cursor-pointer">+ Hẹn bổ sung kỳ tới</button>
+        </div>
+        <div id="r01NoteAuditHint" class="text-[10.5px] text-slate-500"></div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="document.getElementById('r01NoteInput').value='';" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold cursor-pointer">🗑️ Xóa chữ</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeReport01TgtvNoteModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Đóng</button>
+            <button type="submit" id="r01NoteSaveBtn" class="px-4 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold cursor-pointer">💾 Lưu &amp; Đồng bộ Desktop</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -3109,6 +3249,7 @@
           const rHub = document.getElementById("reportsHubPanel");
           const rPanel = document.getElementById("report4336Panel");
           const ttuqPanel = document.getElementById("reportTtuqPanel");
+          const r01Panel = document.getElementById("report01TgtvPanel");
           if (rHub && !rHub.classList.contains("hidden") && rPanel && !rPanel.classList.contains("hidden")) {
             loadReport4336Data(true);
           } else if (typeof report4336State !== "undefined") {
@@ -3116,6 +3257,9 @@
           }
           if (rHub && !rHub.classList.contains("hidden") && ttuqPanel && !ttuqPanel.classList.contains("hidden") && typeof loadReportTtuqData === "function") {
             loadReportTtuqData(false);
+          }
+          if (rHub && !rHub.classList.contains("hidden") && r01Panel && !r01Panel.classList.contains("hidden") && typeof loadReport01TgtvData === "function") {
+            loadReport01TgtvData(true);
           }
         }
       } catch (eR4336) {}
@@ -6257,15 +6401,19 @@
       const p1 = document.getElementById("report4336Panel");
       const p2 = document.getElementById("reportPlanPanel");
       const p3 = document.getElementById("reportTtuqPanel");
+      const p4 = document.getElementById("report01TgtvPanel");
       if (p1) p1.classList.toggle("hidden", activeReportCatalog !== "bieu_1_4336");
       if (p2) p2.classList.toggle("hidden", activeReportCatalog !== "bieu_2_kehoach");
       if (p3) p3.classList.toggle("hidden", activeReportCatalog !== "bieu_3_ttuq");
+      if (p4) p4.classList.toggle("hidden", activeReportCatalog !== "bieu_4_01tgtv");
       if (activeReportCatalog === "bieu_1_4336") {
         loadReport4336Data();
       } else if (activeReportCatalog === "bieu_2_kehoach") {
         renderPlanTab();
       } else if (activeReportCatalog === "bieu_3_ttuq") {
         loadReportTtuqData(false);
+      } else if (activeReportCatalog === "bieu_4_01tgtv") {
+        loadReport01TgtvData(false);
       }
     }
 
@@ -8463,7 +8611,7 @@
 
     function buildStandaloneReportPrintHtml(title, innerHtml, autoPrint) {
       const safeTitle = escapeHtml(title || "Báo cáo HTNV Online");
-      const isWideTable = /10C kết nạp|01-02BG|Người uỷ quyền|Tổng hợp/i.test(innerHtml || "");
+      const isWideTable = /10C kết nạp|01-02BG|Người uỷ quyền|Tổng hợp|Thiếu sót 01\/TGTV|DANH SÁCH TỔ VIÊN TỔ TIẾT KIỆM/i.test(innerHtml || "");
       const pageSize = isWideTable ? "A4 landscape" : "A4 portrait";
       return `<!DOCTYPE html>
 <html lang="vi">
@@ -8574,7 +8722,7 @@
       const innerHtml = lastOverlayReportInnerHtml || (document.getElementById("reportPrintOverlayContent")?.innerHTML || "");
       const title = lastOverlayReportTitle || (document.getElementById("reportPrintOverlayTitle")?.textContent || "Báo cáo HTNV Online");
       if (!innerHtml) return;
-      const isWide = /10C kết nạp|01-02BG|Người uỷ quyền|Tổng hợp/i.test(innerHtml);
+      const isWide = /10C kết nạp|01-02BG|Người uỷ quyền|Tổng hợp|Thiếu sót 01\/TGTV|DANH SÁCH TỔ VIÊN TỔ TIẾT KIỆM/i.test(innerHtml);
       const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
@@ -12008,6 +12156,1109 @@
       showToast(`📥 Đã xuất file Excel/CSV: ${filename}`);
     }
 
+    // ==================== BÁO CÁO 4: QUẢN LÝ MẪU 01/TGTV (MẪU 01/TV · 02/TV · 03/TV) — CHẠY SONG SONG HTNV DESKTOP ====================
+    let report01TgtvState = {
+      loadedUnit: "",
+      viewMode: "01tv", // 01tv | 02tv | 03tv
+      limit: 200,
+      hasCloudData: false,
+      meta: null,
+      groups: [],
+      groupMap: new Map(),
+      members: [],
+      changes: [],
+      checks: {}
+    };
+
+    function getReport01TgtvLocalChecksKey() {
+      return "htnv_tgtv01_checks_" + (activeUnitCode || "006310");
+    }
+
+    function isAccountantRole01Tgtv() {
+      if (isRootAdminUser()) return true;
+      if (!canEditOtherReports()) return false;
+      const pos = getCurrentUserPosition();
+      return pos === "truong_kt" || pos === "ke_toan";
+    }
+
+    function canEdit01TgtvMember(xa, dgd) {
+      if (isRootAdminUser()) return true;
+      if (!canEditOtherReports()) return false;
+      const pos = getCurrentUserPosition();
+      if (pos === "truong_kt") return true;
+      if (pos !== "ke_toan") return false;
+      return isGroupInMyAssignedArea({ xa: xa || "", dgd: dgd || "" });
+    }
+
+    function get01TgtvNoPermissionMsg() {
+      if (!hasAssignedOfficerPermission()) return NO_FEATURE_PERMISSION_MSG;
+      const pos = getCurrentUserPosition();
+      if (pos === "ke_toan") {
+        return "Tổ TK&VV này nằm ngoài Xã / Điểm giao dịch được phân quyền cho Cán bộ kế toán nên bạn chỉ có thể xem!";
+      }
+      return "Chỉ Trưởng BP Kế toán hoặc Cán bộ kế toán được phân quyền mới có quyền tích nhận / ghi chú trên Mẫu 01/TGTV! Tài khoản hiện tại chỉ ở chế độ xem & in báo cáo.";
+    }
+
+    function buildFallback01TgtvFromAppData() {
+      const unitCode = activeUnitCode || "006310";
+      const unitName = getUnitDisplayLabel(unitCode);
+      const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
+      const grpMap = new Map();
+      const memMap = new Map();
+
+      for (let i = 0; i < loans.length; i++) {
+        const r = loans[i];
+        const maTo = String(r[6] || "").trim();
+        const maKh = String(r[0] || "").trim();
+        if (!maTo || !maKh) continue;
+        const tenTt = String(r[7] || ("Tổ " + maTo)).trim();
+        const xa = String(r[4] || "Chưa rõ Xã").trim();
+        const dgd = String(r[5] || xa).trim();
+        const hdt = String(r[8] || "").trim();
+        const diaChi = String(r[20] || "").trim();
+        const bal = Number(r[12]) || 0;
+        const laiTon = Number(r[16]) || 0;
+        const duCo = Number(r[25]) || 0;
+        const soTk = String(r[26] || "").trim();
+        const key = `${maTo}|${maKh}`;
+
+        if (!grpMap.has(maTo)) {
+          grpMap.set(maTo, {
+            maTo,
+            tenToTruong: tenTt,
+            tenToPho: "",
+            tenXa: xa,
+            tenDiemGd: dgd,
+            diaChiTo: `${xa} - Tỉnh Điện Biên`,
+            tenHoi: hdt,
+            startMemberCount: 0,
+            endMemberCount: 0,
+            joinedCount: 0,
+            leftCount: 0
+          });
+        }
+        if (!memMap.has(key)) {
+          memMap.set(key, {
+            maTo,
+            maKh,
+            hoTen: String(r[1] || maKh).trim(),
+            cccd: String(r[2] || "").trim(),
+            sdt: String(r[3] || "").trim(),
+            duNo: bal,
+            laiTon: Math.max(0, laiTon),
+            soDuTienGui: duCo,
+            soTk,
+            ngayVao: String(r[18] || "").trim(),
+            tenXa: xa,
+            tenDiemGd: dgd,
+            tenToTruong: tenTt,
+            tenToPho: "",
+            diaChiTo: diaChi || `${xa} - Tỉnh Điện Biên`
+          });
+        } else {
+          const ex = memMap.get(key);
+          ex.duNo += bal;
+          ex.laiTon += Math.max(0, laiTon);
+          if (duCo > ex.soDuTienGui) ex.soDuTienGui = duCo;
+        }
+      }
+
+      const members = Array.from(memMap.values()).sort((a, b) => a.maTo.localeCompare(b.maTo) || a.maKh.localeCompare(b.maKh));
+      members.forEach(m => {
+        const g = grpMap.get(m.maTo);
+        if (g) { g.endMemberCount++; g.startMemberCount++; }
+      });
+      const groups = Array.from(grpMap.values()).sort((a, b) => a.tenXa.localeCompare(b.tenXa, "vi") || a.maTo.localeCompare(b.maTo));
+      const snapDt = (appData && appData.meta && appData.meta.snapshotDate) || formatVnDateObj(new Date());
+      return {
+        hasCloudData: false,
+        meta: {
+          unitCode,
+          unitName,
+          provinceName: "Điện Biên",
+          snapshotDate: snapDt,
+          periodLabel: `Đến ngày ${snapDt} (Dữ liệu tạm từ gói HTNV Online — hãy đồng bộ từ HTNV Desktop để đủ KH hết dư nợ & biến động)`,
+          totalGroups: groups.length,
+          totalMembers: members.length
+        },
+        groups,
+        members,
+        changes: []
+      };
+    }
+
+    function applyUnpacked01TgtvBundle(bundle) {
+      const meta = (bundle && bundle.meta) || {};
+      const groups = (Array.isArray(bundle && bundle.groups) ? bundle.groups : []).map(g => ({
+        maTo: String(g[0] || "").trim(),
+        tenToTruong: String(g[1] || "").trim(),
+        tenToPho: String(g[2] || "").trim(),
+        tenXa: String(g[3] || "Chưa rõ Xã").trim(),
+        tenDiemGd: String(g[4] || g[3] || "").trim(),
+        diaChiTo: String(g[5] || "").trim(),
+        tenHoi: String(g[6] || "").trim(),
+        startMemberCount: Number(g[7]) || 0,
+        endMemberCount: Number(g[8]) || 0,
+        joinedCount: Number(g[9]) || 0,
+        leftCount: Number(g[10]) || 0
+      }));
+      const grpMap = new Map();
+      groups.forEach(g => grpMap.set(g.maTo, g));
+
+      const members = (Array.isArray(bundle && bundle.members) ? bundle.members : []).map(m => {
+        const maTo = String(m[0] || "").trim();
+        const g = grpMap.get(maTo);
+        return {
+          maTo,
+          maKh: String(m[1] || "").trim(),
+          hoTen: String(m[2] || "").trim(),
+          cccd: String(m[3] || "").trim(),
+          sdt: String(m[4] || "").trim(),
+          duNo: Number(m[5]) || 0,
+          laiTon: Number(m[6]) || 0,
+          soDuTienGui: Number(m[7]) || 0,
+          soTk: String(m[8] || "").trim(),
+          ngayVao: String(m[9] || "").trim(),
+          tenXa: g ? g.tenXa : "Chưa rõ Xã",
+          tenDiemGd: g ? g.tenDiemGd : "",
+          tenToTruong: g ? g.tenToTruong : ("Tổ " + maTo),
+          tenToPho: g ? g.tenToPho : "",
+          diaChiTo: g ? g.diaChiTo : ""
+        };
+      });
+
+      const changes = (Array.isArray(bundle && bundle.changes) ? bundle.changes : []).map(c => {
+        const maTo = String(c[0] || "").trim();
+        const g = grpMap.get(maTo);
+        const loai = String(c[3] || "").toUpperCase();
+        const dt = String(c[4] || "").trim();
+        return {
+          maTo,
+          maKh: String(c[1] || "").trim(),
+          hoTen: String(c[2] || "").trim(),
+          loaiBienDong: loai,
+          ngayVaoTo: loai === "VAO" ? dt : "",
+          ngayRaKhoiTo: loai === "RA" ? dt : "",
+          ghiChu: String(c[5] || "").trim(),
+          tenXa: g ? g.tenXa : "Chưa rõ Xã",
+          tenDiemGd: g ? g.tenDiemGd : "",
+          tenToTruong: g ? g.tenToTruong : ("Tổ " + maTo),
+          diaChiTo: g ? g.diaChiTo : ""
+        };
+      });
+
+      report01TgtvState.hasCloudData = true;
+      report01TgtvState.meta = meta;
+      report01TgtvState.groups = groups;
+      report01TgtvState.groupMap = grpMap;
+      report01TgtvState.members = members;
+      report01TgtvState.changes = changes;
+    }
+
+    async function loadReport01TgtvData(force) {
+      const unit = activeUnitCode || "006310";
+      const isNewUnit = report01TgtvState.loadedUnit !== unit;
+      if (!force && !isNewUnit && report01TgtvState.members.length > 0) {
+        renderReport01Tgtv();
+        return;
+      }
+
+      // Đọc tạm trạng thái tích lưu cục bộ để hiển thị tức thì
+      try {
+        const localSaved = JSON.parse(localStorage.getItem(getReport01TgtvLocalChecksKey()) || "{}");
+        if (localSaved && typeof localSaved === "object") report01TgtvState.checks = localSaved;
+      } catch (eLs) {}
+
+      // Nếu chưa có gói Cloud thì dựng sẵn từ appData để không bị trống
+      if (isNewUnit || report01TgtvState.members.length === 0) {
+        const fb = buildFallback01TgtvFromAppData();
+        report01TgtvState.hasCloudData = false;
+        report01TgtvState.meta = fb.meta;
+        report01TgtvState.groups = fb.groups;
+        report01TgtvState.groupMap = new Map(fb.groups.map(g => [g.maTo, g]));
+        report01TgtvState.members = fb.members;
+        report01TgtvState.changes = [];
+        populateReport01TgtvFilters();
+        renderReport01Tgtv();
+      }
+
+      if (!sessionState || !sessionState.token) return;
+      const badgeEl = document.getElementById("r01SourceBadge");
+      if (badgeEl) badgeEl.innerHTML = `⏳ Đang đồng bộ dữ liệu &amp; trạng thái tích 01/TGTV từ Cloud (PGD ${escapeHtml(unit)})...`;
+
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "tgtv01_get",
+          tk: sessionState.token,
+          unit,
+          withData: "1"
+        }, 18000);
+
+        if (res && res.status === "ok") {
+          if (res.checks && typeof res.checks === "object") {
+            report01TgtvState.checks = res.checks;
+            try { localStorage.setItem(getReport01TgtvLocalChecksKey(), JSON.stringify(res.checks)); } catch (eS) {}
+          }
+          if (res.hasSnapshot) {
+            let gzFull = String(res.gzipBase64 || "");
+            const totalChunks = Number(res.chunkCount) || 0;
+            if (!gzFull && totalChunks > 0) {
+              const parts = [];
+              for (let idx = 0; idx < totalChunks; idx++) {
+                const ch = await jsonpCall(getApiUrl(), {
+                  api: "tgtv01_chunk",
+                  tk: sessionState.token,
+                  unit,
+                  idx: String(idx)
+                }, 18000);
+                if (!ch || ch.status !== "ok") break;
+                parts.push(String(ch.data || ""));
+              }
+              gzFull = parts.join("");
+            }
+            if (gzFull && gzFull.length > 20) {
+              const unpacked = await decompressGzipBase64ToJson(gzFull);
+              applyUnpacked01TgtvBundle(unpacked);
+            }
+          }
+          report01TgtvState.loadedUnit = unit;
+          populateReport01TgtvFilters();
+          renderReport01Tgtv();
+          if (force) showToast("✅ Đã đồng bộ 2 chiều Quản lý mẫu 01/TGTV thành công!");
+        }
+      } catch (err) {
+        if (force) showToast("⚠️ Không tải được từ Cloud (đang dùng bản hiện có): " + (err && err.message || err));
+        renderReport01Tgtv();
+      }
+    }
+
+    function populateReport01TgtvFilters() {
+      const xaSel = document.getElementById("r01FilterXa");
+      const grpSel = document.getElementById("r01FilterGroup");
+      if (!xaSel || !grpSel) return;
+      const prevXa = xaSel.value;
+      const prevGrp = grpSel.value;
+      const groups = report01TgtvState.groups || [];
+      const xas = Array.from(new Set(groups.map(g => g.tenXa).filter(Boolean))).sort((a, b) => a.localeCompare(b, "vi"));
+      xaSel.innerHTML = `<option value="">-- Tất cả Xã (${xas.length}) --</option>` +
+        xas.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+      if (xas.includes(prevXa)) xaSel.value = prevXa;
+
+      const curXa = xaSel.value;
+      const scopedGroups = groups.filter(g => !curXa || g.tenXa === curXa);
+      grpSel.innerHTML = `<option value="">-- Tất cả Tổ TK&amp;VV (${scopedGroups.length} tổ) --</option>` +
+        scopedGroups.map(g => `<option value="${escapeHtml(g.maTo)}">${escapeHtml(g.maTo)} - ${escapeHtml(g.tenToTruong)} (${g.endMemberCount} TV)</option>`).join("");
+      if (scopedGroups.some(g => g.maTo === prevGrp)) grpSel.value = prevGrp;
+    }
+
+    function onReport01TgtvXaChange() {
+      report01TgtvState.limit = 200;
+      populateReport01TgtvFilters();
+      renderReport01Tgtv();
+    }
+
+    function onReport01TgtvFilterChange() {
+      report01TgtvState.limit = 200;
+      renderReport01Tgtv();
+    }
+
+    function switchReport01TgtvView(view) {
+      report01TgtvState.viewMode = view || "01tv";
+      report01TgtvState.limit = 200;
+      document.querySelectorAll(".r01-view-btn").forEach(btn => {
+        const active = btn.dataset.r01View === report01TgtvState.viewMode;
+        btn.classList.toggle("bg-teal-700", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("font-extrabold", active);
+        btn.classList.toggle("bg-slate-100", !active);
+        btn.classList.toggle("text-slate-700", !active);
+        btn.classList.toggle("font-bold", !active);
+      });
+      const stSel = document.getElementById("r01FilterStatus");
+      const chSel = document.getElementById("r01FilterChangeType");
+      const markBtn = document.getElementById("btnR01MarkGroup");
+      if (stSel) stSel.classList.toggle("hidden", report01TgtvState.viewMode !== "01tv");
+      if (chSel) chSel.classList.toggle("hidden", report01TgtvState.viewMode !== "03tv");
+      if (markBtn) markBtn.classList.toggle("hidden", report01TgtvState.viewMode !== "01tv");
+      renderReport01Tgtv();
+    }
+
+    function setReport01TgtvQuickFilter(view, statusVal) {
+      const stSel = document.getElementById("r01FilterStatus");
+      if (stSel && statusVal) stSel.value = statusVal;
+      switchReport01TgtvView(view || "01tv");
+    }
+
+    function getFiltered01TgtvMembers(zeroDebtOnly) {
+      const fXa = document.getElementById("r01FilterXa")?.value || "";
+      const fGrp = document.getElementById("r01FilterGroup")?.value || "";
+      const fSt = document.getElementById("r01FilterStatus")?.value || "all";
+      const q = normVn((document.getElementById("r01Search")?.value || "").trim());
+      const checks = report01TgtvState.checks || {};
+
+      return (report01TgtvState.members || []).filter(m => {
+        if (zeroDebtOnly && !(m.duNo <= 0 && m.laiTon <= 0)) return false;
+        if (fXa && m.tenXa !== fXa) return false;
+        if (fGrp && m.maTo !== fGrp) return false;
+        if (!zeroDebtOnly) {
+          const chk = checks[m.maKh];
+          const isRec = !!(chk && chk.received);
+          if (fSt === "da_nhan" && !isRec) return false;
+          if (fSt === "chua_nhan" && isRec) return false;
+          if (fSt === "co_ghichu" && !(chk && String(chk.note || "").trim())) return false;
+        }
+        if (q) {
+          const chk = checks[m.maKh];
+          const hay = normVn(`${m.hoTen} ${m.maKh} ${m.cccd} ${m.sdt} ${m.maTo} ${m.tenToTruong} ${m.tenXa} ${(chk && chk.note) || ""}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFiltered01TgtvChanges() {
+      const fXa = document.getElementById("r01FilterXa")?.value || "";
+      const fGrp = document.getElementById("r01FilterGroup")?.value || "";
+      const fType = document.getElementById("r01FilterChangeType")?.value || "all";
+      const q = normVn((document.getElementById("r01Search")?.value || "").trim());
+
+      return (report01TgtvState.changes || []).filter(c => {
+        if (fXa && c.tenXa !== fXa) return false;
+        if (fGrp && c.maTo !== fGrp) return false;
+        if (fType !== "all" && c.loaiBienDong !== fType) return false;
+        if (q) {
+          const hay = normVn(`${c.hoTen} ${c.maKh} ${c.maTo} ${c.tenToTruong} ${c.tenXa} ${c.ghiChu}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderReport01Tgtv() {
+      const fXa = document.getElementById("r01FilterXa")?.value || "";
+      const fGrp = document.getElementById("r01FilterGroup")?.value || "";
+      const checks = report01TgtvState.checks || {};
+      const meta = report01TgtvState.meta || {};
+      const snapDt = meta.snapshotDate || (appData && appData.meta && appData.meta.snapshotDate) || formatVnDateObj(new Date());
+
+      const badgeEl = document.getElementById("r01SourceBadge");
+      if (badgeEl) {
+        if (report01TgtvState.hasCloudData) {
+          badgeEl.innerHTML = `✅ <strong>Dữ liệu chuẩn Oracle (đồng bộ 2 chiều với HTNV Desktop · Kế toán)</strong> — Số liệu đến ngày <strong>${escapeHtml(snapDt)}</strong> · Kỳ biến động 03/TV: <strong>${escapeHtml(meta.periodLabel || "")}</strong>${meta.syncedAt ? ` · Cập nhật: ${escapeHtml(meta.syncedAt)}` : ""}`;
+        } else {
+          badgeEl.innerHTML = `ℹ️ Đang hiển thị từ dữ liệu nền HTNV Online (${escapeHtml(snapDt)}) — mở <strong>HTNV Desktop → Kế toán → Quản lý 01TGTV → ☁️ Đồng bộ Online</strong> để cập nhật đủ 100% KH hết dư nợ (02/TV) &amp; biến động vào/ra tổ (03/TV).`;
+        }
+      }
+
+      const permBadge = document.getElementById("r01PermBadge");
+      const markGrpBtn = document.getElementById("btnR01MarkGroup");
+      const canAcct01 = isAccountantRole01Tgtv();
+      const myPos01 = getCurrentUserPosition();
+      if (permBadge) {
+        if (isRootAdminUser()) {
+          permBadge.className = "inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300";
+          permBadge.textContent = "🛡️ Quản trị viên — Toàn quyền tích nhận & ghi chú Mẫu 01/TGTV";
+        } else if (myPos01 === "truong_kt") {
+          permBadge.className = "inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-100 text-rose-900 border border-rose-300";
+          permBadge.textContent = "🧮 Trưởng BP Kế toán — Được phép tích nhận & ghi chú Mẫu 01/TGTV toàn PGD";
+        } else if (myPos01 === "ke_toan" && canAcct01) {
+          const areaTxt = getCurrentUserAssignedArea();
+          permBadge.className = "inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-purple-100 text-purple-900 border border-purple-300";
+          permBadge.textContent = `📒 CB Kế toán — Được phép tích nhận & ghi chú 01/TGTV (${areaTxt || "Toàn PGD"})`;
+        } else {
+          permBadge.className = "inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-950 border border-amber-300";
+          permBadge.textContent = "👁️ Chế độ chỉ xem — Chỉ Trưởng BP Kế toán & CB Kế toán được phân quyền mới được tích nhận 01/TGTV";
+        }
+      }
+      if (markGrpBtn) {
+        markGrpBtn.classList.toggle("hidden", !canAcct01);
+      }
+
+      // Tính KPI theo phạm vi Xã / Tổ đang chọn
+      const scopeMembers = (report01TgtvState.members || []).filter(m => (!fXa || m.tenXa === fXa) && (!fGrp || m.maTo === fGrp));
+      const scopeGroups = (report01TgtvState.groups || []).filter(g => (!fXa || g.tenXa === fXa) && (!fGrp || g.maTo === fGrp));
+      const scopeChanges = (report01TgtvState.changes || []).filter(c => (!fXa || c.tenXa === fXa) && (!fGrp || c.maTo === fGrp));
+
+      let recCnt = 0, noteCnt = 0, zeroCnt = 0;
+      scopeMembers.forEach(m => {
+        const ck = checks[m.maKh];
+        if (ck && ck.received) recCnt++;
+        if (ck && String(ck.note || "").trim()) noteCnt++;
+        if (m.duNo <= 0 && m.laiTon <= 0) zeroCnt++;
+      });
+      const missCnt = scopeMembers.length - recCnt;
+      const pct = scopeMembers.length > 0 ? (recCnt * 100 / scopeMembers.length) : 0;
+      const joinCnt = scopeChanges.filter(c => c.loaiBienDong === "VAO").length;
+      const leaveCnt = scopeChanges.filter(c => c.loaiBienDong === "RA").length;
+
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT("r01KpiTotal", scopeMembers.length.toLocaleString("vi-VN"));
+      setT("r01KpiGroupsSub", `${scopeGroups.length.toLocaleString("vi-VN")} Tổ TK&VV`);
+      setT("r01KpiReceived", recCnt.toLocaleString("vi-VN"));
+      setT("r01KpiPctSub", `${pct.toFixed(1)}% hoàn thành`);
+      setT("r01KpiMissing", missCnt.toLocaleString("vi-VN"));
+      setT("r01KpiNotesSub", `${noteCnt.toLocaleString("vi-VN")} có ghi chú thiếu sót`);
+      setT("r01KpiZeroDebt", zeroCnt.toLocaleString("vi-VN"));
+      setT("r01KpiChanges", scopeChanges.length.toLocaleString("vi-VN"));
+      setT("r01KpiChangesSub", `+${joinCnt.toLocaleString("vi-VN")} vào · -${leaveCnt.toLocaleString("vi-VN")} ra`);
+
+      const box = document.getElementById("report01TgtvBody");
+      if (!box) return;
+      const selGroup = fGrp ? report01TgtvState.groupMap.get(fGrp) : null;
+
+      if (report01TgtvState.viewMode === "01tv") {
+        const list = getFiltered01TgtvMembers(false);
+        const shown = list.slice(0, report01TgtvState.limit);
+        const grpBanner = selGroup ? `
+          <div class="px-3.5 py-2 bg-emerald-50 border-b border-emerald-200 text-[11px] text-emerald-950 flex flex-wrap gap-x-5 gap-y-1">
+            <span><strong>Mã tổ:</strong> <span class="font-mono">${escapeHtml(selGroup.maTo)}</span></span>
+            <span><strong>Tên tổ trưởng:</strong> ${escapeHtml(selGroup.tenToTruong)}</span>
+            <span><strong>Tên tổ phó:</strong> ${escapeHtml(selGroup.tenToPho || "—")}</span>
+            <span><strong>Địa chỉ:</strong> ${escapeHtml(selGroup.diaChiTo || selGroup.tenXa)}</span>
+          </div>` : "";
+
+        box.innerHTML = `
+          <div class="bg-white/95 rounded-2xl border border-teal-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-teal-800 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <h4 class="font-extrabold uppercase">MẪU 01/TV — DANH SÁCH TỔ VIÊN TỔ TIẾT KIỆM VÀ VAY VỐN (THEO DÕI NHẬN 01/TGTV)</h4>
+                <div class="text-[10.5px] text-teal-100">Đến ngày ${escapeHtml(snapDt)} · ĐVT: đồng · Bấm trực tiếp cột <strong>Đã nhận / Chưa nhận</strong> hoặc <strong>Ghi chú</strong> (tự động đồng bộ sang HTNV Desktop)</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">Hiện ${shown.length.toLocaleString("vi-VN")} / ${list.length.toLocaleString("vi-VN")} TV</span>
+            </div>
+            ${grpBanner}
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-teal-50 text-teal-950 font-extrabold text-center">
+                    <th class="px-2 py-2 border border-slate-300 w-9">STT</th>
+                    ${selGroup ? "" : `<th class="px-2 py-2 border border-slate-300 text-left">Mã tổ / Tổ trưởng</th>`}
+                    <th class="px-2 py-2 border border-slate-300 text-left min-w-[130px]">Họ và tên</th>
+                    <th class="px-2 py-2 border border-slate-300">Mã KH</th>
+                    <th class="px-2 py-2 border border-slate-300">CMND/CCCD</th>
+                    <th class="px-2 py-2 border border-slate-300">Điện thoại</th>
+                    <th class="px-2 py-2 border border-slate-300 text-right">Dư nợ</th>
+                    <th class="px-2 py-2 border border-slate-300 text-right">Số dư tiền gửi</th>
+                    <th class="px-2 py-2 border border-slate-300 bg-emerald-100/80 text-emerald-950 w-16">Đã nhận</th>
+                    <th class="px-2 py-2 border border-slate-300 bg-rose-100/80 text-rose-900 w-16">Chưa nhận</th>
+                    <th class="px-2 py-2 border border-slate-300 bg-amber-50 text-amber-950 text-left min-w-[175px]">Ghi chú (Thiếu sót 01/TGTV)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${shown.length === 0
+                    ? `<tr><td colspan="${selGroup ? 10 : 11}" class="p-6 text-center text-slate-400">Không có tổ viên nào khớp điều kiện lọc hiện tại.</td></tr>`
+                    : shown.map((m, idx) => {
+                        const ck = checks[m.maKh];
+                        const isRec = !!(ck && ck.received);
+                        const note = (ck && ck.note) ? String(ck.note).trim() : "";
+                        const canEdit = canEdit01TgtvMember(m.tenXa, m.tenDiemGd);
+                        const rowCls = isRec ? "bg-emerald-50/45" : (note ? "bg-amber-50/60" : "hover:bg-slate-50");
+                        return `
+                        <tr class="${rowCls} transition">
+                          <td class="px-2 py-1.5 border border-slate-200 text-center font-bold text-slate-500">${idx + 1}</td>
+                          ${selGroup ? "" : `<td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(m.tenToTruong)}</div><div class="text-[10px] font-mono text-slate-500">${escapeHtml(m.maTo)} · ${escapeHtml(m.tenXa)}</div></td>`}
+                          <td class="px-2 py-1.5 border border-slate-200 font-extrabold text-emerald-950">${escapeHtml(m.hoTen)}${m.duNo <= 0 && m.laiTon <= 0 ? ` <span class="px-1 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-bold">Hết nợ</span>` : ""}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-center font-mono text-slate-700">${escapeHtml(m.maKh)}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-center font-mono text-slate-700">${escapeHtml(m.cccd)}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-center text-slate-700">${escapeHtml(m.sdt)}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-right font-bold ${m.duNo > 0 ? 'text-slate-900' : 'text-slate-400'}">${Math.round(m.duNo).toLocaleString("vi-VN")}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-right font-semibold text-teal-900">${Math.round(m.soDuTienGui).toLocaleString("vi-VN")}</td>
+                          <td class="px-1.5 py-1.5 border border-slate-200 text-center">
+                            <button type="button" onclick="toggleReport01TgtvCheck('${escapeHtml(m.maKh)}', true)"
+                              class="w-7 h-7 rounded-lg border text-sm font-extrabold transition ${canEdit ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'} ${isRec ? 'bg-emerald-600 border-emerald-700 text-white shadow-xs' : 'bg-white hover:bg-emerald-50 border-slate-300 text-slate-300'}"
+                              title="${canEdit ? 'Tích Đã nhận Mẫu 01/TGTV' : 'Chỉ Trưởng BP Kế toán / CB Kế toán được phân quyền mới được tích'}">${isRec ? "✓" : "☐"}</button>
+                          </td>
+                          <td class="px-1.5 py-1.5 border border-slate-200 text-center">
+                            <button type="button" onclick="toggleReport01TgtvCheck('${escapeHtml(m.maKh)}', false)"
+                              class="w-7 h-7 rounded-lg border text-sm font-extrabold transition ${canEdit ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'} ${!isRec ? 'bg-rose-600 border-rose-700 text-white shadow-xs' : 'bg-white hover:bg-rose-50 border-slate-300 text-slate-300'}"
+                              title="${canEdit ? 'Tích Chưa nhận Mẫu 01/TGTV' : 'Chỉ Trưởng BP Kế toán / CB Kế toán được phân quyền mới được tích'}">${!isRec ? "✓" : "☐"}</button>
+                          </td>
+                          <td class="px-2 py-1.5 border border-slate-200">
+                            <button type="button" onclick="openReport01TgtvNoteModal('${escapeHtml(m.maKh)}')"
+                              class="w-full text-left px-2 py-1 rounded-lg border text-[10.5px] transition cursor-pointer ${note ? 'bg-amber-100/80 hover:bg-amber-100 border-amber-400 text-amber-950 font-bold' : (canEdit ? 'bg-slate-50 hover:bg-teal-50 border-dashed border-slate-300 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-400')}">
+                              ${note ? `📝 ${escapeHtml(note)}` : (canEdit ? "+ Ghi chú thiếu sót..." : "—")}
+                            </button>
+                            ${ck && ck.updatedAt ? `<div class="text-[9px] text-slate-400 mt-0.5">${escapeHtml(ck.updatedBy || "")} · ${escapeHtml(ck.updatedAt)}${ck.source === "desktop" ? " (Desktop)" : ""}</div>` : ""}
+                          </td>
+                        </tr>`;
+                      }).join("")}
+                </tbody>
+              </table>
+            </div>
+            ${list.length > shown.length ? `
+              <div class="p-3 text-center border-t border-slate-200 bg-slate-50">
+                <button type="button" onclick="report01TgtvState.limit += 250; renderReport01Tgtv();" class="px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer">
+                  ⬇️ Xem thêm (${(list.length - shown.length).toLocaleString("vi-VN")} tổ viên còn lại)
+                </button>
+              </div>` : ""}
+          </div>`;
+        return;
+      }
+
+      if (report01TgtvState.viewMode === "02tv") {
+        const list = getFiltered01TgtvMembers(true);
+        const shown = list.slice(0, report01TgtvState.limit);
+        const totDep = list.reduce((s, m) => s + (m.soDuTienGui || 0), 0);
+        box.innerHTML = `
+          <div class="bg-white/95 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-amber-700 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <h4 class="font-extrabold uppercase">MẪU 02/TV — DANH SÁCH TỔ VIÊN KHÔNG CÒN DƯ NỢ (GỐC, LÃI) NHƯNG VẪN Ở TRONG TỔ</h4>
+                <div class="text-[10.5px] text-amber-100">Đến ngày ${escapeHtml(snapDt)} · Tổng: <strong>${list.length.toLocaleString("vi-VN")} tổ viên</strong> · Tổng số dư tiền gửi: <strong>${Math.round(totDep).toLocaleString("vi-VN")} đồng</strong></div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">Hiện ${shown.length}/${list.length}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-amber-50 text-amber-950 font-extrabold text-center">
+                    <th class="px-2 py-2 border border-slate-300 w-9">STT</th>
+                    ${selGroup ? "" : `<th class="px-2 py-2 border border-slate-300 text-left">Xã / Mã tổ · Tổ trưởng</th>`}
+                    <th class="px-2 py-2 border border-slate-300 text-left">Họ và tên</th>
+                    <th class="px-2 py-2 border border-slate-300">Mã khách hàng</th>
+                    <th class="px-2 py-2 border border-slate-300">CMND/CCCD</th>
+                    <th class="px-2 py-2 border border-slate-300">Điện thoại di động</th>
+                    <th class="px-2 py-2 border border-slate-300 text-right">Số dư tiền gửi</th>
+                    <th class="px-2 py-2 border border-slate-300">01/TGTV</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${shown.length === 0
+                    ? `<tr><td colspan="${selGroup ? 7 : 8}" class="p-6 text-center text-slate-400">Không có tổ viên nào hết dư nợ (gốc, lãi) còn trong tổ theo bộ lọc hiện tại.</td></tr>`
+                    : shown.map((m, idx) => {
+                        const isRec = !!(checks[m.maKh] && checks[m.maKh].received);
+                        return `
+                        <tr class="hover:bg-amber-50/40">
+                          <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
+                          ${selGroup ? "" : `<td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(m.tenToTruong)} <span class="font-mono text-slate-500">(${escapeHtml(m.maTo)})</span></div><div class="text-[10px] text-slate-500">${escapeHtml(m.tenXa)}</div></td>`}
+                          <td class="px-2 py-1.5 border border-slate-200 font-extrabold text-emerald-950">${escapeHtml(m.hoTen)}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-center font-mono">${escapeHtml(m.maKh)}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-center font-mono">${escapeHtml(m.cccd)}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-center">${escapeHtml(m.sdt)}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-amber-900">${Math.round(m.soDuTienGui).toLocaleString("vi-VN")}</td>
+                          <td class="px-2 py-1.5 border border-slate-200 text-center">${isRec ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✅ Đã nhận</span>` : `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">🔴 Chưa nhận</span>`}</td>
+                        </tr>`;
+                      }).join("")}
+                </tbody>
+              </table>
+            </div>
+            ${list.length > shown.length ? `
+              <div class="p-3 text-center border-t border-slate-200 bg-slate-50">
+                <button type="button" onclick="report01TgtvState.limit += 250; renderReport01Tgtv();" class="px-4 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold cursor-pointer">
+                  ⬇️ Xem thêm (${(list.length - shown.length).toLocaleString("vi-VN")} dòng còn lại)
+                </button>
+              </div>` : ""}
+          </div>`;
+        return;
+      }
+
+      // Biểu 03: Mẫu 03/TV — Danh sách theo dõi biến động tổ viên (Cho vào tổ / Cho ra khỏi tổ)
+      const list = getFiltered01TgtvChanges();
+      const shown = list.slice(0, report01TgtvState.limit);
+      const sumStart = scopeGroups.reduce((s, g) => s + (g.startMemberCount || 0), 0);
+      const sumEnd = scopeGroups.reduce((s, g) => s + (g.endMemberCount || 0), 0);
+      const listJoin = list.filter(c => c.loaiBienDong === "VAO").length;
+      const listLeave = list.filter(c => c.loaiBienDong === "RA").length;
+
+      box.innerHTML = `
+        <div class="bg-white/95 rounded-2xl border border-sky-200 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-sky-800 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <h4 class="font-extrabold uppercase">MẪU 03/TV — DANH SÁCH THEO DÕI BIẾN ĐỘNG TỔ VIÊN TỔ TK&amp;VV</h4>
+              <div class="text-[10.5px] text-sky-100">${escapeHtml(meta.periodLabel || ("Đến ngày " + snapDt))} · <strong>I. Đầu kỳ: ${sumStart.toLocaleString("vi-VN")} TV</strong> · <strong>➕ Kết nạp vào tổ: ${listJoin.toLocaleString("vi-VN")}</strong> · <strong>➖ Ra khỏi tổ: ${listLeave.toLocaleString("vi-VN")}</strong> · <strong>III. Cuối kỳ: ${sumEnd.toLocaleString("vi-VN")} TV</strong></div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">Hiện ${shown.length}/${list.length}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="bg-sky-50 text-sky-950 font-extrabold text-center">
+                  <th class="px-2 py-2 border border-slate-300 w-9">STT</th>
+                  ${selGroup ? "" : `<th class="px-2 py-2 border border-slate-300 text-left">Xã / Mã tổ · Tổ trưởng</th>`}
+                  <th class="px-2 py-2 border border-slate-300 text-left">Họ và tên</th>
+                  <th class="px-2 py-2 border border-slate-300">Mã khách hàng</th>
+                  <th class="px-2 py-2 border border-slate-300 bg-emerald-50 text-emerald-900">Tháng vào tổ</th>
+                  <th class="px-2 py-2 border border-slate-300 bg-rose-50 text-rose-800">Tháng ra khỏi tổ</th>
+                  <th class="px-2 py-2 border border-slate-300 text-left">Chi tiết biến động</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${shown.length === 0
+                  ? `<tr><td colspan="${selGroup ? 6 : 7}" class="p-6 text-center text-slate-400">Không có biến động tổ viên vào / ra tổ trong kỳ đang xem.</td></tr>`
+                  : shown.map((c, idx) => `
+                    <tr class="${c.loaiBienDong === 'VAO' ? 'bg-emerald-50/40' : 'bg-rose-50/40'}">
+                      <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${idx + 1}</td>
+                      ${selGroup ? "" : `<td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(c.tenToTruong)} <span class="font-mono text-slate-500">(${escapeHtml(c.maTo)})</span></div><div class="text-[10px] text-slate-500">${escapeHtml(c.tenXa)}</div></td>`}
+                      <td class="px-2 py-1.5 border border-slate-200 font-extrabold text-emerald-950">${escapeHtml(c.hoTen)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-center font-mono">${escapeHtml(c.maKh)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-center font-extrabold text-emerald-800">${escapeHtml(c.ngayVaoTo)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-center font-extrabold text-rose-700">${escapeHtml(c.ngayRaKhoiTo)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-slate-700">${c.loaiBienDong === 'VAO' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[10px] font-bold">➕ ${escapeHtml(c.ghiChu || "Kết nạp vào tổ")}</span>` : `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">➖ ${escapeHtml(c.ghiChu || "Cho ra khỏi tổ")}</span>`}</td>
+                    </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+          ${list.length > shown.length ? `
+            <div class="p-3 text-center border-t border-slate-200 bg-slate-50">
+              <button type="button" onclick="report01TgtvState.limit += 250; renderReport01Tgtv();" class="px-4 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold cursor-pointer">
+                ⬇️ Xem thêm (${(list.length - shown.length).toLocaleString("vi-VN")} dòng còn lại)
+              </button>
+            </div>` : ""}
+        </div>`;
+    }
+
+    async function toggleReport01TgtvCheck(makh, receivedBool) {
+      const m = (report01TgtvState.members || []).find(x => x.maKh === makh);
+      if (!m) return;
+      if (!canEdit01TgtvMember(m.tenXa, m.tenDiemGd)) {
+        showNoPermissionAlert(get01TgtvNoPermissionMsg());
+        return;
+      }
+      const prev = report01TgtvState.checks[makh] || {};
+      const nextNote = String(prev.note || "").trim();
+      const nowStr = formatVnDateObj(new Date());
+      report01TgtvState.checks[makh] = {
+        received: !!receivedBool,
+        status: receivedBool ? "da_nhan" : "chua_nhan",
+        note: nextNote,
+        mato: m.maTo,
+        updatedBy: (sessionState && sessionState.user && (sessionState.user.fullname || sessionState.user.username)) || "Online",
+        updatedAt: nowStr,
+        source: "online"
+      };
+      try { localStorage.setItem(getReport01TgtvLocalChecksKey(), JSON.stringify(report01TgtvState.checks)); } catch (eS) {}
+      renderReport01Tgtv();
+
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "tgtv01_save",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          makh,
+          received: receivedBool ? "1" : "0",
+          note: nextNote,
+          mato: m.maTo,
+          xa: m.tenXa || "",
+          dgd: m.tenDiemGd || ""
+        }, 12000);
+        if (res && res.status === "ok" && res.record) {
+          report01TgtvState.checks[makh] = res.record;
+          try { localStorage.setItem(getReport01TgtvLocalChecksKey(), JSON.stringify(report01TgtvState.checks)); } catch (eS2) {}
+          showToast(receivedBool ? `✅ Đã tích Đã nhận 01/TGTV: ${m.hoTen}` : `🔴 Đã chuyển Chưa nhận 01/TGTV: ${m.hoTen}`);
+        } else if (res && res.message) {
+          showToast("⚠️ " + res.message);
+        }
+      } catch (err) {
+        showToast("⚠️ Đã lưu tạm cục bộ (lỗi đồng bộ Cloud): " + (err && err.message || err));
+      }
+    }
+
+    function openReport01TgtvNoteModal(makh) {
+      const m = (report01TgtvState.members || []).find(x => x.maKh === makh);
+      if (!m) return;
+      const canEdit = canEdit01TgtvMember(m.tenXa, m.tenDiemGd);
+      const ck = report01TgtvState.checks[makh] || {};
+      document.getElementById("r01NoteMakh").value = m.maKh;
+      document.getElementById("r01NoteMato").value = m.maTo;
+      document.getElementById("r01NoteXa").value = m.tenXa || "";
+      document.getElementById("r01NoteDgd").value = m.tenDiemGd || "";
+      document.getElementById("r01NoteModalSub").textContent = `${m.hoTen} (${m.maKh}) · Tổ ${m.maTo} (${m.tenToTruong})`;
+      document.getElementById("r01NoteRecYes").checked = !!ck.received;
+      document.getElementById("r01NoteRecNo").checked = !ck.received;
+      document.getElementById("r01NoteRecYes").disabled = !canEdit;
+      document.getElementById("r01NoteRecNo").disabled = !canEdit;
+      const inp = document.getElementById("r01NoteInput");
+      inp.value = String(ck.note || "");
+      inp.readOnly = !canEdit;
+      const saveBtn = document.getElementById("r01NoteSaveBtn");
+      if (saveBtn) saveBtn.classList.toggle("hidden", !canEdit);
+      const hint = document.getElementById("r01NoteAuditHint");
+      if (hint) {
+        hint.textContent = ck.updatedAt
+          ? `Cập nhật gần nhất: ${ck.updatedBy || ""} lúc ${ck.updatedAt}${ck.source === "desktop" ? " (từ HTNV Desktop)" : " (từ HTNV Online)"}`
+          : (canEdit ? "Nhập các thiếu sót khi nhận mẫu 01/TGTV (tự động đồng bộ sang HTNV Desktop)." : "👁️ Chế độ chỉ xem — Chỉ Trưởng BP Kế toán hoặc CB Kế toán được phân quyền địa bàn mới được sửa.");
+      }
+      const modal = document.getElementById("r01NoteModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeReport01TgtvNoteModal() {
+      const modal = document.getElementById("r01NoteModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function appendQuickReport01Note(text) {
+      const inp = document.getElementById("r01NoteInput");
+      if (!inp || inp.readOnly) return;
+      const cur = inp.value.trim();
+      if (!cur) inp.value = text;
+      else if (!cur.toLowerCase().includes(text.toLowerCase())) inp.value = cur + "; " + text;
+      inp.focus();
+    }
+
+    async function saveReport01TgtvNoteModal(ev) {
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      const makh = document.getElementById("r01NoteMakh").value;
+      const mato = document.getElementById("r01NoteMato").value;
+      const xa = document.getElementById("r01NoteXa").value;
+      const dgd = document.getElementById("r01NoteDgd").value;
+      if (!canEdit01TgtvMember(xa, dgd)) {
+        showNoPermissionAlert(get01TgtvNoPermissionMsg());
+        return;
+      }
+      const receivedBool = !!document.getElementById("r01NoteRecYes").checked;
+      const note = (document.getElementById("r01NoteInput").value || "").trim();
+      report01TgtvState.checks[makh] = {
+        received: receivedBool,
+        status: receivedBool ? "da_nhan" : "chua_nhan",
+        note,
+        mato,
+        updatedBy: (sessionState && sessionState.user && (sessionState.user.fullname || sessionState.user.username)) || "Online",
+        updatedAt: formatVnDateObj(new Date()),
+        source: "online"
+      };
+      try { localStorage.setItem(getReport01TgtvLocalChecksKey(), JSON.stringify(report01TgtvState.checks)); } catch (eS) {}
+      closeReport01TgtvNoteModal();
+      renderReport01Tgtv();
+
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "tgtv01_save",
+          tk: sessionState.token,
+          unit: activeUnitCode || "006310",
+          makh,
+          received: receivedBool ? "1" : "0",
+          note,
+          mato,
+          xa,
+          dgd
+        }, 12000);
+        if (res && res.status === "ok" && res.record) {
+          report01TgtvState.checks[makh] = res.record;
+          try { localStorage.setItem(getReport01TgtvLocalChecksKey(), JSON.stringify(report01TgtvState.checks)); } catch (eS2) {}
+          renderReport01Tgtv();
+          showToast("✅ Đã lưu trạng thái & ghi chú 01/TGTV (đồng bộ sang HTNV Desktop)!");
+        } else if (res && res.message) {
+          showToast("⚠️ " + res.message);
+        }
+      } catch (err) {
+        showToast("⚠️ Đã lưu tạm cục bộ: " + (err && err.message || err));
+      }
+    }
+
+    async function markCurrentGroup01TgtvReceived() {
+      const fGrp = document.getElementById("r01FilterGroup")?.value || "";
+      if (!fGrp) {
+        showToast("⚠️ Vui lòng chọn cụ thể 1 Tổ TK&VV ở bộ lọc rồi bấm Tích cả tổ đã nhận!");
+        return;
+      }
+      const grp = report01TgtvState.groupMap.get(fGrp);
+      if (!grp || !canEdit01TgtvMember(grp.tenXa, grp.tenDiemGd)) {
+        showNoPermissionAlert(get01TgtvNoPermissionMsg());
+        return;
+      }
+      const list = getFiltered01TgtvMembers(false);
+      if (list.length === 0) {
+        showToast("⚠️ Không có tổ viên nào để tích.");
+        return;
+      }
+      if (!confirm(`Xác nhận tích ĐÃ NHẬN mẫu 01/TGTV cho toàn bộ ${list.length} tổ viên của Tổ ${grp.maTo} (${grp.tenToTruong})?`)) return;
+
+      const items = list.map(m => {
+        const prev = report01TgtvState.checks[m.maKh] || {};
+        const rec = {
+          received: true,
+          status: "da_nhan",
+          note: String(prev.note || ""),
+          mato: m.maTo,
+          updatedBy: (sessionState && sessionState.user && (sessionState.user.fullname || sessionState.user.username)) || "Online",
+          updatedAt: formatVnDateObj(new Date()),
+          source: "online"
+        };
+        report01TgtvState.checks[m.maKh] = rec;
+        return { makh: m.maKh, received: true, note: rec.note, mato: m.maTo, xa: m.tenXa || "", dgd: m.tenDiemGd || "" };
+      });
+      try { localStorage.setItem(getReport01TgtvLocalChecksKey(), JSON.stringify(report01TgtvState.checks)); } catch (eS) {}
+      renderReport01Tgtv();
+
+      try {
+        const resp = await fetch(getApiUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "tgtv01_save_batch",
+            tk: sessionState.token,
+            unit: activeUnitCode || "006310",
+            items
+          })
+        });
+        const j = await resp.json();
+        if (j && j.status === "ok") {
+          showToast(`✅ Đã tích Đã nhận 01/TGTV cho ${j.savedCount || items.length} tổ viên (đồng bộ sang HTNV Desktop)!`);
+        } else {
+          showToast("⚠️ " + ((j && j.message) || "Chưa lưu được hàng loạt lên Cloud."));
+        }
+      } catch (err) {
+        showToast("⚠️ Đã tích cục bộ (lỗi kết nối POST): " + (err && err.message || err));
+      }
+    }
+
+    function printReport01Tgtv() {
+      const fXa = document.getElementById("r01FilterXa")?.value || "";
+      const fGrp = document.getElementById("r01FilterGroup")?.value || "";
+      const unitCode = activeUnitCode || "006310";
+      const unitLbl = getUnitDisplayLabel(unitCode).toUpperCase();
+      const meta = report01TgtvState.meta || {};
+      const snapDt = meta.snapshotDate || (appData && appData.meta && appData.meta.snapshotDate) || formatVnDateObj(new Date());
+      const dtParts = String(snapDt).split("/");
+      const vnDateLine = dtParts.length === 3 ? `(Đến ngày ${dtParts[0]} tháng ${dtParts[1]} năm ${dtParts[2]})` : `(Đến ngày ${snapDt})`;
+      const selGroup = fGrp ? report01TgtvState.groupMap.get(fGrp) : null;
+      const checks = report01TgtvState.checks || {};
+
+      const headerLeft = `NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>CHI NHÁNH TỈNH/TP ĐIỆN BIÊN<br>${escapeHtml(unitLbl)}`;
+
+      if (report01TgtvState.viewMode === "01tv") {
+        const list = getFiltered01TgtvMembers(false);
+        const printList = list.slice(0, 800);
+        let recCnt = 0, totDebt = 0, totDep = 0;
+        list.forEach(m => {
+          if (checks[m.maKh] && checks[m.maKh].received) recCnt++;
+          totDebt += m.duNo || 0;
+          totDep += m.soDuTienGui || 0;
+        });
+        const infoHtml = selGroup
+          ? `<div style="margin:6px 0;font-size:10.5pt;line-height:1.45">
+               <div>Mã tổ: <b>${escapeHtml(selGroup.maTo)}</b></div>
+               <div>Tên tổ trưởng: <b>${escapeHtml(selGroup.tenToTruong)}</b></div>
+               <div>Tên tổ phó: <b>${escapeHtml(selGroup.tenToPho || "")}</b></div>
+               <div style="display:flex;justify-content:space-between"><span>Địa chỉ: ${escapeHtml(selGroup.diaChiTo || selGroup.tenXa)}</span><i>Đơn vị tính: đồng</i></div>
+             </div>`
+          : `<div style="display:flex;justify-content:space-between;margin:6px 0;font-size:10.5pt"><span>Phạm vi: <b>${escapeHtml(fXa || "Toàn PGD")}</b> (${list.length} tổ viên)</span><i>Đơn vị tính: đồng</i></div>`;
+
+        const html = `
+          <div style="display:flex;justify-content:space-between;font-size:10pt">
+            <div>${headerLeft}</div>
+            <div style="font-weight:bold">Mẫu 01/TV</div>
+          </div>
+          <h2 style="text-align:center;margin:10px 0 2px;font-size:13.5pt;font-weight:bold">DANH SÁCH TỔ VIÊN TỔ TIẾT KIỆM VÀ VAY VỐN</h2>
+          <div style="text-align:center;font-style:italic;margin-bottom:8px">${escapeHtml(vnDateLine)}</div>
+          ${infoHtml}
+          <table style="width:100%;border-collapse:collapse;font-size:9.8pt">
+            <thead>
+              <tr style="background:#f8fafc;text-align:center">
+                <th style="border:1px solid #333;padding:4px">STT</th>
+                ${selGroup ? "" : `<th style="border:1px solid #333;padding:4px">Mã tổ / Tổ trưởng</th>`}
+                <th style="border:1px solid #333;padding:4px">Họ và tên</th>
+                <th style="border:1px solid #333;padding:4px">Mã<br>khách hàng</th>
+                <th style="border:1px solid #333;padding:4px">CMND/CCCD</th>
+                <th style="border:1px solid #333;padding:4px">Điện thoại di động</th>
+                <th style="border:1px solid #333;padding:4px">Dư nợ</th>
+                <th style="border:1px solid #333;padding:4px">Số dư tiền gửi</th>
+                <th style="border:1px solid #333;padding:4px">Đã nhận</th>
+                <th style="border:1px solid #333;padding:4px">Chưa nhận</th>
+                <th style="border:1px solid #333;padding:4px">Ghi chú (Thiếu sót 01/TGTV)</th>
+              </tr>
+              <tr style="text-align:center;font-style:italic;font-size:9pt">
+                <td style="border:1px solid #333;padding:2px">(1)</td>
+                ${selGroup ? "" : `<td style="border:1px solid #333;padding:2px">—</td>`}
+                <td style="border:1px solid #333;padding:2px">(2)</td>
+                <td style="border:1px solid #333;padding:2px">(3)</td>
+                <td style="border:1px solid #333;padding:2px">(4)</td>
+                <td style="border:1px solid #333;padding:2px">(5)</td>
+                <td style="border:1px solid #333;padding:2px">(6)</td>
+                <td style="border:1px solid #333;padding:2px">(7)</td>
+                <td style="border:1px solid #333;padding:2px">(8)</td>
+                <td style="border:1px solid #333;padding:2px">(9)</td>
+                <td style="border:1px solid #333;padding:2px">(10)</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${printList.map((m, i) => {
+                const ck = checks[m.maKh] || {};
+                const isRec = !!ck.received;
+                return `<tr>
+                  <td style="border:1px solid #333;padding:3px;text-align:center">${i + 1}</td>
+                  ${selGroup ? "" : `<td style="border:1px solid #333;padding:3px">${escapeHtml(m.maTo)} - ${escapeHtml(m.tenToTruong)}</td>`}
+                  <td style="border:1px solid #333;padding:3px">${escapeHtml(m.hoTen)}</td>
+                  <td style="border:1px solid #333;padding:3px;text-align:center">${escapeHtml(m.maKh)}</td>
+                  <td style="border:1px solid #333;padding:3px;text-align:center">${escapeHtml(m.cccd)}</td>
+                  <td style="border:1px solid #333;padding:3px;text-align:center">${escapeHtml(m.sdt)}</td>
+                  <td style="border:1px solid #333;padding:3px;text-align:right">${Math.round(m.duNo).toLocaleString("vi-VN")}</td>
+                  <td style="border:1px solid #333;padding:3px;text-align:right">${Math.round(m.soDuTienGui).toLocaleString("vi-VN")}</td>
+                  <td style="border:1px solid #333;padding:3px;text-align:center;font-size:12pt">${isRec ? "☑" : "☐"}</td>
+                  <td style="border:1px solid #333;padding:3px;text-align:center;font-size:12pt">${!isRec ? "☑" : "☐"}</td>
+                  <td style="border:1px solid #333;padding:3px">${escapeHtml(ck.note || "")}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+          <div style="margin-top:8px;font-weight:bold;font-size:10.5pt">
+            Tổng số tổ viên: ${list.length.toLocaleString("vi-VN")} &nbsp;|&nbsp; Đã nhận 01/TGTV: ${recCnt.toLocaleString("vi-VN")} &nbsp;|&nbsp; Chưa nhận: ${(list.length - recCnt).toLocaleString("vi-VN")} &nbsp;|&nbsp; Tổng dư nợ: ${Math.round(totDebt).toLocaleString("vi-VN")} đ &nbsp;|&nbsp; Tổng tiền gửi: ${Math.round(totDep).toLocaleString("vi-VN")} đ
+          </div>`;
+        openReportPrintOverlay(`Mẫu 01/TV — Quản lý 01/TGTV (${selGroup ? selGroup.maTo : unitCode})`, html);
+        return;
+      }
+
+      if (report01TgtvState.viewMode === "02tv") {
+        const list = getFiltered01TgtvMembers(true);
+        const totDep = list.reduce((s, m) => s + (m.soDuTienGui || 0), 0);
+        const infoHtml = selGroup
+          ? `<div style="margin:6px 0;font-size:10.5pt;line-height:1.45">
+               <div>Tên tổ trưởng: <b>${escapeHtml(selGroup.tenToTruong)}</b></div>
+               <div>Mã tổ: <b>${escapeHtml(selGroup.maTo)}</b></div>
+               <div style="display:flex;justify-content:space-between"><span>Địa chỉ: ${escapeHtml(selGroup.diaChiTo || selGroup.tenXa)}</span><i>Đơn vị tính: đồng</i></div>
+             </div>`
+          : `<div style="display:flex;justify-content:space-between;margin:6px 0;font-size:10.5pt"><span>Phạm vi: <b>${escapeHtml(fXa || "Toàn PGD")}</b> (${list.length} tổ viên hết dư nợ)</span><i>Đơn vị tính: đồng</i></div>`;
+        const html = `
+          <div style="display:flex;justify-content:space-between;font-size:10pt">
+            <div>${headerLeft}</div>
+            <div style="font-weight:bold">Mẫu 02/TV</div>
+          </div>
+          <h2 style="text-align:center;margin:10px 0 2px;font-size:13.5pt;font-weight:bold">DANH SÁCH TỔ VIÊN KHÔNG CÒN DƯ NỢ (GỐC, LÃI)</h2>
+          <div style="text-align:center;font-style:italic;margin-bottom:8px">${escapeHtml(vnDateLine)}</div>
+          ${infoHtml}
+          <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
+            <thead>
+              <tr style="background:#f8fafc;text-align:center">
+                <th style="border:1px solid #333;padding:4px">STT</th>
+                ${selGroup ? "" : `<th style="border:1px solid #333;padding:4px">Mã tổ / Tổ trưởng</th>`}
+                <th style="border:1px solid #333;padding:4px">Họ và tên</th>
+                <th style="border:1px solid #333;padding:4px">Mã khách hàng</th>
+                <th style="border:1px solid #333;padding:4px">CMND/CCCD</th>
+                <th style="border:1px solid #333;padding:4px">Điện thoại di động</th>
+                <th style="border:1px solid #333;padding:4px">Số dư tiền gửi</th>
+              </tr>
+              <tr style="text-align:center;font-style:italic;font-size:9.5pt">
+                <td style="border:1px solid #333;padding:2px">(1)</td>
+                ${selGroup ? "" : `<td style="border:1px solid #333;padding:2px">—</td>`}
+                <td style="border:1px solid #333;padding:2px">(2)</td>
+                <td style="border:1px solid #333;padding:2px">(3)</td>
+                <td style="border:1px solid #333;padding:2px">(4)</td>
+                <td style="border:1px solid #333;padding:2px">(5)</td>
+                <td style="border:1px solid #333;padding:2px">(6)</td>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.length === 0
+                ? `<tr><td colspan="${selGroup ? 6 : 7}" style="border:1px solid #333;padding:8px;text-align:center;font-style:italic">Không có tổ viên không còn dư nợ (gốc, lãi).</td></tr>`
+                : list.slice(0, 800).map((m, i) => `<tr>
+                    <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
+                    ${selGroup ? "" : `<td style="border:1px solid #333;padding:4px">${escapeHtml(m.maTo)} - ${escapeHtml(m.tenToTruong)}</td>`}
+                    <td style="border:1px solid #333;padding:4px">${escapeHtml(m.hoTen)}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center">${escapeHtml(m.maKh)}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center">${escapeHtml(m.cccd)}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:center">${escapeHtml(m.sdt)}</td>
+                    <td style="border:1px solid #333;padding:4px;text-align:right">${Math.round(m.soDuTienGui).toLocaleString("vi-VN")}</td>
+                  </tr>`).join("")}
+            </tbody>
+          </table>
+          <div style="margin-top:8px;font-weight:bold">Tổng số tổ viên không còn dư nợ: ${list.length.toLocaleString("vi-VN")} &nbsp;|&nbsp; Tổng số dư tiền gửi: ${Math.round(totDep).toLocaleString("vi-VN")} đồng</div>`;
+        openReportPrintOverlay(`Mẫu 02/TV — Tổ viên không còn dư nợ (${selGroup ? selGroup.maTo : unitCode})`, html);
+        return;
+      }
+
+      // Mẫu 03/TV
+      const list = getFiltered01TgtvChanges();
+      const scopeGroups = (report01TgtvState.groups || []).filter(g => (!fXa || g.tenXa === fXa) && (!fGrp || g.maTo === fGrp));
+      const sumStart = scopeGroups.reduce((s, g) => s + (g.startMemberCount || 0), 0);
+      const sumEnd = scopeGroups.reduce((s, g) => s + (g.endMemberCount || 0), 0);
+      const joinCnt = list.filter(c => c.loaiBienDong === "VAO").length;
+      const leaveCnt = list.filter(c => c.loaiBienDong === "RA").length;
+      const infoHtml = selGroup
+        ? `<div style="margin:8px 0;font-size:11pt;font-weight:bold;line-height:1.5">
+             <div>Tên Tổ Trưởng: ${escapeHtml(selGroup.tenToTruong)}</div>
+             <div>Mã tổ: ${escapeHtml(selGroup.maTo)}</div>
+             <div>Địa chỉ: ${escapeHtml(selGroup.diaChiTo || selGroup.tenXa)}</div>
+           </div>`
+        : `<div style="margin:8px 0;font-size:11pt;font-weight:bold">Phạm vi: ${escapeHtml(fXa || "Toàn PGD")} (${scopeGroups.length} Tổ TK&amp;VV)</div>`;
+
+      const html = `
+        <div style="display:flex;justify-content:space-between;font-size:10pt">
+          <div>${headerLeft}</div>
+          <div style="font-weight:bold">Mẫu 03/TV</div>
+        </div>
+        <h2 style="text-align:center;margin:10px 0 2px;font-size:13.5pt;font-weight:bold">DANH SÁCH THEO DÕI BIẾN ĐỘNG TỔ VIÊN TỔ TK&amp;VV</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">${escapeHtml(meta.periodLabel || ("Đến ngày " + snapDt))}</div>
+        ${infoHtml}
+        <div style="font-weight:bold;margin:8px 0 4px">I - Tổng số tổ viên đầu kỳ: ${sumStart.toLocaleString("vi-VN")} tổ viên</div>
+        <div style="font-weight:bold;margin:4px 0 6px">II - Danh sách biến động tổ viên trong kỳ:</div>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
+          <thead>
+            <tr style="background:#f8fafc;text-align:center">
+              <th style="border:1px solid #333;padding:5px">STT</th>
+              ${selGroup ? "" : `<th style="border:1px solid #333;padding:5px">Mã tổ / Tổ trưởng</th>`}
+              <th style="border:1px solid #333;padding:5px">Họ và tên</th>
+              <th style="border:1px solid #333;padding:5px">Mã khách hàng</th>
+              <th style="border:1px solid #333;padding:5px">Tháng vào tổ</th>
+              <th style="border:1px solid #333;padding:5px">Tháng ra khỏi tổ</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.length === 0
+              ? `<tr><td colspan="${selGroup ? 5 : 6}" style="border:1px solid #333;padding:8px;text-align:center;font-style:italic">Không có biến động tổ viên trong kỳ.</td></tr>`
+              : list.slice(0, 800).map((c, i) => `<tr>
+                  <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
+                  ${selGroup ? "" : `<td style="border:1px solid #333;padding:4px">${escapeHtml(c.maTo)} - ${escapeHtml(c.tenToTruong)}</td>`}
+                  <td style="border:1px solid #333;padding:4px">${escapeHtml(c.hoTen)}</td>
+                  <td style="border:1px solid #333;padding:4px;text-align:center">${escapeHtml(c.maKh)}</td>
+                  <td style="border:1px solid #333;padding:4px;text-align:center">${escapeHtml(c.ngayVaoTo)}</td>
+                  <td style="border:1px solid #333;padding:4px;text-align:center">${escapeHtml(c.ngayRaKhoiTo)}</td>
+                </tr>`).join("")}
+          </tbody>
+        </table>
+        <div style="margin:8px 0 2px 24px">Tổng số tổ viên kết nạp trong kỳ: ${joinCnt.toLocaleString("vi-VN")} tổ viên</div>
+        <div style="margin:2px 0 10px 24px">Tổng số tổ viên ra khỏi tổ trong kỳ: ${leaveCnt.toLocaleString("vi-VN")} tổ viên</div>
+        <div style="font-weight:bold;margin-top:8px">III - Tổng số tổ viên cuối kỳ: ${sumEnd.toLocaleString("vi-VN")} tổ viên</div>`;
+      openReportPrintOverlay(`Mẫu 03/TV — Biến động Tổ viên (${selGroup ? selGroup.maTo : unitCode})`, html);
+    }
+
+    function exportReport01TgtvCsv() {
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const unitCode = activeUnitCode || "006310";
+      const snapDt = ((report01TgtvState.meta && report01TgtvState.meta.snapshotDate) || formatVnDateObj(new Date())).replace(/\//g, "");
+      const checks = report01TgtvState.checks || {};
+      let csv = "\uFEFF";
+      let filename = `Mau_01TV_QuanLy01TGTV_${unitCode}_${snapDt}.csv`;
+
+      if (report01TgtvState.viewMode === "01tv") {
+        const list = getFiltered01TgtvMembers(false);
+        csv += ["STT", "Xã", "Mã tổ", "Tổ trưởng", "Tổ phó", "Họ và tên", "Mã khách hàng", "CMND/CCCD", "Điện thoại di động", "Dư nợ", "Số dư tiền gửi", "Đã nhận 01/TGTV", "Chưa nhận 01/TGTV", "Ghi chú thiếu sót"].map(esc).join(",") + "\r\n";
+        list.forEach((m, i) => {
+          const ck = checks[m.maKh] || {};
+          const isRec = !!ck.received;
+          csv += [i + 1, m.tenXa, m.maTo, m.tenToTruong, m.tenToPho, m.hoTen, m.maKh, m.cccd, m.sdt, Math.round(m.duNo), Math.round(m.soDuTienGui), isRec ? "X" : "", isRec ? "" : "X", ck.note || ""].map(esc).join(",") + "\r\n";
+        });
+      } else if (report01TgtvState.viewMode === "02tv") {
+        filename = `Mau_02TV_HetDuNo_${unitCode}_${snapDt}.csv`;
+        const list = getFiltered01TgtvMembers(true);
+        csv += ["STT", "Xã", "Mã tổ", "Tổ trưởng", "Họ và tên", "Mã khách hàng", "CMND/CCCD", "Điện thoại di động", "Số dư tiền gửi"].map(esc).join(",") + "\r\n";
+        list.forEach((m, i) => {
+          csv += [i + 1, m.tenXa, m.maTo, m.tenToTruong, m.hoTen, m.maKh, m.cccd, m.sdt, Math.round(m.soDuTienGui)].map(esc).join(",") + "\r\n";
+        });
+      } else {
+        filename = `Mau_03TV_BienDongToVien_${unitCode}_${snapDt}.csv`;
+        const list = getFiltered01TgtvChanges();
+        csv += ["STT", "Xã", "Mã tổ", "Tổ trưởng", "Họ và tên", "Mã khách hàng", "Tháng vào tổ", "Tháng ra khỏi tổ", "Chi tiết biến động"].map(esc).join(",") + "\r\n";
+        list.forEach((c, i) => {
+          csv += [i + 1, c.tenXa, c.maTo, c.tenToTruong, c.hoTen, c.maKh, c.ngayVaoTo, c.ngayRaKhoiTo, c.ghiChu].map(esc).join(",") + "\r\n";
+        });
+      }
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`📥 Đã xuất Excel/CSV: ${filename}`);
+    }
+
     // ==================== NHẮN TIN NHÓM PGD · LIÊN PGD · CHAT RIÊNG (GIAO DIỆN ZALO FULL TÍNH NĂNG) ====================
     const CHAT_EMOJIS = [
       "👍", "❤️", "😂", "😊", "😍", "🙏", "👏", "🤝", "👌", "💪", "🔥", "🎉",
@@ -13158,6 +14409,23 @@ function canEditReport4336Server(session) {
   var pos = normalizePosition(session.position, session.username, session.role);
   if (pos === "thu_quy") return false;
   return true;
+}
+
+function canEdit01TgtvServer(session, reqXa, reqDgd) {
+  if (!session) return { ok: false, message: HTNV_NO_PERMISSION_MSG };
+  if (isRootAdminSession(session)) return { ok: true, fullArea: true };
+  if (!canEditReport4336Server(session)) {
+    return { ok: false, message: HTNV_NO_PERMISSION_MSG };
+  }
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "truong_kt") return { ok: true, fullArea: true };
+  if (pos !== "ke_toan") {
+    return { ok: false, message: HTNV_NO_PERMISSION_MSG + " (Chỉ Trưởng BP Kế toán hoặc Cán bộ kế toán được phân quyền mới được tích nhận / ghi chú Mẫu 01/TGTV)." };
+  }
+  if ((reqXa || reqDgd) && !isAreaAllowedForSessionServer(session, reqXa, reqDgd)) {
+    return { ok: false, message: HTNV_NO_PERMISSION_MSG + " (Ngoài xã / điểm GD được phân quyền cho Cán bộ kế toán)." };
+  }
+  return { ok: true, fullArea: false };
 }
 
 function parseTaskAttachmentsMeta(rawJson) {
@@ -15293,6 +16561,132 @@ function doGet(e) {
   }
 
   // =========================================================================
+  // BÁO CÁO 4: QUẢN LÝ MẪU 01/TGTV (MẪU 01/TV · 02/TV · 03/TV) — ĐỒNG BỘ 2 CHIỀU DESKTOP <-> ONLINE
+  // =========================================================================
+  if (p.api === "tgtv01_get" || p.api === "tgtv01_chunk" || p.api === "tgtv01_save") {
+    var isDesktopTgtv = (String(p.syncToken || "") === HTNV_ONLINE_SYNC_TOKEN) && !p.tk;
+    var sTgtv = null;
+    var tUnit = "";
+    if (isDesktopTgtv) {
+      tUnit = sanitizeUnitCode(p.unit || HTNV_DEFAULT_UNIT_CODE);
+      if (!tUnit || tUnit === "*") tUnit = HTNV_DEFAULT_UNIT_CODE;
+    } else {
+      var chkTgtv = verifySessionDetailed(p.tk);
+      if (!chkTgtv.ok) return buildAuthFailResponse(chkTgtv, cb);
+      sTgtv = chkTgtv.session;
+      tUnit = resolveAuthorizedUnit(sTgtv, p.unit || "");
+      if (!tUnit || tUnit === "*") tUnit = HTNV_DEFAULT_UNIT_CODE;
+    }
+
+    var tChecksFile = "htnv_tgtv01_checks_" + tUnit + ".json";
+    var tDataFile = "htnv_tgtv01_data_" + tUnit + ".gz.b64";
+    var propsTgtv = PropertiesService.getScriptProperties();
+
+    if (p.api === "tgtv01_get") {
+      var checksObj = readDriveJsonHelper(tChecksFile, {});
+      if (!checksObj || typeof checksObj !== "object" || Array.isArray(checksObj)) checksObj = {};
+      var tMeta = null;
+      try { tMeta = JSON.parse(propsTgtv.getProperty("HTNV_TGTV01_META_" + tUnit) || "null"); } catch (eTm) { tMeta = null; }
+      var inlineGz = "";
+      var chunkCountOut = (tMeta && Number(tMeta.chunkCount)) ? Number(tMeta.chunkCount) : 0;
+      if (String(p.withData || "0") === "1" && tMeta) {
+        try {
+          var folderT = getOrCreatePrivateFolder();
+          var itD = folderT.getFilesByName(tDataFile);
+          if (itD.hasNext()) {
+            var gzAll = itD.next().getBlob().getDataAsString("UTF-8");
+            chunkCountOut = Math.ceil(gzAll.length / HTNV_CHUNK_SIZE);
+            if (gzAll.length <= HTNV_CHUNK_SIZE) {
+              inlineGz = gzAll;
+            }
+          }
+        } catch (eRd) {}
+      }
+      return outputJsonOrJsonp({
+        status: "ok",
+        serverVer: "20261210_01tgtv",
+        unitCode: tUnit,
+        checks: checksObj,
+        hasSnapshot: !!(tMeta && chunkCountOut > 0),
+        snapshotMeta: tMeta,
+        chunkCount: chunkCountOut,
+        gzipBase64: inlineGz
+      }, cb);
+    }
+
+    if (p.api === "tgtv01_chunk") {
+      var cIdx = parseInt(p.idx || "0", 10) || 0;
+      try {
+        var folderTc = getOrCreatePrivateFolder();
+        var itTc = folderTc.getFilesByName(tDataFile);
+        if (!itTc.hasNext()) {
+          return outputJsonOrJsonp({ status: "error", message: "Chưa có dữ liệu 01/TGTV trên Cloud cho PGD " + tUnit + "." }, cb);
+        }
+        var fullGz = itTc.next().getBlob().getDataAsString("UTF-8");
+        var totalChunks = Math.ceil(fullGz.length / HTNV_CHUNK_SIZE);
+        var startPos = cIdx * HTNV_CHUNK_SIZE;
+        var part = fullGz.substring(startPos, startPos + HTNV_CHUNK_SIZE);
+        return outputJsonOrJsonp({
+          status: "ok",
+          unitCode: tUnit,
+          idx: cIdx,
+          total: totalChunks,
+          data: part
+        }, cb);
+      } catch (eCh) {
+        return outputJsonOrJsonp({ status: "error", message: String(eCh) }, cb);
+      }
+    }
+
+    if (p.api === "tgtv01_save") {
+      if (!isDesktopTgtv) {
+        var perm01 = canEdit01TgtvServer(sTgtv, String(p.xa || "").trim(), String(p.dgd || "").trim());
+        if (!perm01.ok) {
+          return outputJsonOrJsonp({ status: "error", message: perm01.message }, cb);
+        }
+      }
+      var makhKey = String(p.makh || "").trim();
+      if (!makhKey) {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã khách hàng." }, cb);
+      }
+      var recFlag = String(p.received || "0") === "1" || String(p.received || "").toLowerCase() === "true";
+      var noteVal = String(p.note !== undefined ? p.note : "").trim().substring(0, 500);
+      var matoVal = String(p.mato || "").trim();
+      var actorLabel = isDesktopTgtv
+        ? String(p.actor || "HTNV Desktop (Kế toán)").trim()
+        : (sTgtv.fullname || sTgtv.username);
+      var nowT = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+
+      var lockT = LockService.getScriptLock();
+      lockT.waitLock(15000);
+      try {
+        var curMap = readDriveJsonHelper(tChecksFile, {});
+        if (!curMap || typeof curMap !== "object" || Array.isArray(curMap)) curMap = {};
+        curMap[makhKey] = {
+          received: recFlag,
+          status: recFlag ? "da_nhan" : "chua_nhan",
+          note: noteVal,
+          mato: matoVal || String((curMap[makhKey] && curMap[makhKey].mato) || ""),
+          updatedBy: actorLabel,
+          updatedAt: nowT,
+          source: isDesktopTgtv ? "desktop" : "online"
+        };
+        writeDriveJsonHelper(tChecksFile, curMap);
+        return outputJsonOrJsonp({
+          status: "ok",
+          serverVer: "20261210_01tgtv",
+          unitCode: tUnit,
+          makh: makhKey,
+          record: curMap[makhKey],
+          message: recFlag ? "✅ Đã tích Đã nhận 01/TGTV (" + makhKey + ")" : "💾 Đã lưu trạng thái Chưa nhận / Ghi chú (" + makhKey + ")"
+        }, cb);
+      } finally {
+        lockT.releaseLock();
+      }
+    }
+  }
+
+  // =========================================================================
   // NHẮN TIN NHÓM PGD · LIÊN PGD · NHẮN TIN RIÊNG (KIỂU ZALO + ONLINE + MEDIA)
   // =========================================================================
   if (p.api === "chat_sync" || p.api === "chat_send" || p.api === "chat_action") {
@@ -15532,6 +16926,63 @@ function doPost(e) {
         return outputJsonOrJsonp({ status: "ok", unitCode: mUnit, count: mArr.length, message: "✅ Đã lưu DS Tổ Sáp nhập (" + mArr.length + " dòng) cho PGD " + mUnit }, "");
       }
 
+      if (payload.action === "tgtv01_save_batch") {
+        var permBatch = canEdit01TgtvServer(sPost, "", "");
+        if (!permBatch.ok) {
+          return outputJsonOrJsonp({ status: "error", message: permBatch.message }, "");
+        }
+        var tbUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!tbUnit || tbUnit === "*") tbUnit = HTNV_DEFAULT_UNIT_CODE;
+        var tbItems = Array.isArray(payload.items) ? payload.items : [];
+        if (tbItems.length === 0) {
+          return outputJsonOrJsonp({ status: "error", message: "Không có dữ liệu cần lưu." }, "");
+        }
+        var tbFullArea = !!permBatch.fullArea;
+        var tbNow = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+        var tbActor = sPost.fullname || sPost.username;
+        var tbFile = "htnv_tgtv01_checks_" + tbUnit + ".json";
+        var tbLock = LockService.getScriptLock();
+        tbLock.waitLock(15000);
+        try {
+          var tbMap = readDriveJsonHelper(tbFile, {});
+          if (!tbMap || typeof tbMap !== "object" || Array.isArray(tbMap)) tbMap = {};
+          var savedCnt = 0;
+          for (var ti = 0; ti < tbItems.length; ti++) {
+            var itm = tbItems[ti];
+            if (!itm) continue;
+            var mk = String(itm.makh || "").trim();
+            if (!mk) continue;
+            if (!tbFullArea && !isAreaAllowedForSessionServer(sPost, String(itm.xa || "").trim(), String(itm.dgd || "").trim())) {
+              continue;
+            }
+            var recB = (itm.received === true || String(itm.received) === "1");
+            tbMap[mk] = {
+              received: recB,
+              status: recB ? "da_nhan" : "chua_nhan",
+              note: String(itm.note !== undefined ? itm.note : ((tbMap[mk] && tbMap[mk].note) || "")).trim().substring(0, 500),
+              mato: String(itm.mato || ((tbMap[mk] && tbMap[mk].mato) || "")).trim(),
+              updatedBy: tbActor,
+              updatedAt: tbNow,
+              source: "online"
+            };
+            savedCnt++;
+          }
+          if (savedCnt === 0) {
+            return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Các tổ được chọn nằm ngoài xã / điểm GD được phân quyền cho Cán bộ kế toán)." }, "");
+          }
+          writeDriveJsonHelper(tbFile, tbMap);
+          return outputJsonOrJsonp({
+            status: "ok",
+            unitCode: tbUnit,
+            savedCount: savedCnt,
+            updatedAt: tbNow,
+            message: "✅ Đã lưu trạng thái 01/TGTV cho " + savedCnt + " tổ viên!"
+          }, "");
+        } finally {
+          tbLock.releaseLock();
+        }
+      }
+
       if (payload.action === "uploadTaskFile") {
         if (!hasAssignedOfficerPermissionServer(sPost)) {
           return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, "");
@@ -15732,6 +17183,22 @@ function doPost(e) {
           }
         }
 
+        if (payload.tgtv01GzipBase64 && String(payload.tgtv01GzipBase64).length > 20) {
+          var tGzSnap = String(payload.tgtv01GzipBase64);
+          var tDataNameSnap = "htnv_tgtv01_data_" + uCode + ".gz.b64";
+          var tFolderSnap = getOrCreatePrivateFolder();
+          var tItSnap = tFolderSnap.getFilesByName(tDataNameSnap);
+          if (tItSnap.hasNext()) tItSnap.next().setContent(tGzSnap);
+          else tFolderSnap.createFile(tDataNameSnap, tGzSnap, MimeType.PLAIN_TEXT);
+          var tMetaSnap = payload.tgtv01Meta || {};
+          tMetaSnap.unitCode = uCode;
+          tMetaSnap.chunkCount = Math.ceil(tGzSnap.length / HTNV_CHUNK_SIZE);
+          tMetaSnap.payloadBytes = tGzSnap.length;
+          tMetaSnap.uploadedAt = meta.uploadedAt;
+          tMetaSnap.versionHash = uCode + "_t01_" + Utilities.getUuid().substring(0, 8);
+          props.setProperty("HTNV_TGTV01_META_" + uCode, JSON.stringify(tMetaSnap));
+        }
+
         if (Array.isArray(payload.branchUnits) && payload.branchUnits.length > 0) {
           var cleanBranch = [];
           for (var b = 0; b < payload.branchUnits.length; b++) {
@@ -15785,12 +17252,99 @@ function doPost(e) {
       }, "");
     }
 
+    if (payload.action === "tgtv01_save_batch") {
+      var dUnit = sanitizeUnitCode(payload.unitCode || payload.unit || "");
+      if (!dUnit || dUnit === "*") {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cụ thể." }, "");
+      }
+      var dItems = Array.isArray(payload.items) ? payload.items : [];
+      var dActor = String(payload.actor || ("HTNV Desktop (" + (payload.machineName || "Kế toán") + ")")).trim();
+      var dNow = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+      var dFile = "htnv_tgtv01_checks_" + dUnit + ".json";
+      var dLock = LockService.getScriptLock();
+      dLock.waitLock(15000);
+      try {
+        var dMap = readDriveJsonHelper(dFile, {});
+        if (!dMap || typeof dMap !== "object" || Array.isArray(dMap)) dMap = {};
+        var dSaved = 0;
+        for (var di = 0; di < dItems.length; di++) {
+          var diItem = dItems[di];
+          if (!diItem) continue;
+          var dMk = String(diItem.makh || "").trim();
+          if (!dMk) continue;
+          var dRec = (diItem.received === true || String(diItem.received) === "1");
+          dMap[dMk] = {
+            received: dRec,
+            status: dRec ? "da_nhan" : "chua_nhan",
+            note: String(diItem.note !== undefined ? diItem.note : ((dMap[dMk] && dMap[dMk].note) || "")).trim().substring(0, 500),
+            mato: String(diItem.mato || ((dMap[dMk] && dMap[dMk].mato) || "")).trim(),
+            updatedBy: String(diItem.updatedBy || dActor).trim(),
+            updatedAt: dNow,
+            source: "desktop"
+          };
+          dSaved++;
+        }
+        writeDriveJsonHelper(dFile, dMap);
+        return outputJsonOrJsonp({
+          status: "ok",
+          unitCode: dUnit,
+          savedCount: dSaved,
+          totalTracked: Object.keys(dMap).length,
+          updatedAt: dNow,
+          message: "✅ Đã đồng bộ " + dSaved + " trạng thái 01/TGTV từ HTNV Desktop lên Cloud!"
+        }, "");
+      } finally {
+        dLock.releaseLock();
+      }
+    }
+
+    if (payload.action === "tgtv01_upload_data") {
+      var upUnit = sanitizeUnitCode(payload.unitCode || (payload.meta && payload.meta.unitCode) || "");
+      if (!upUnit || upUnit === "*") {
+        return outputJsonOrJsonp({ status: "error", message: "Thiếu mã PGD cụ thể." }, "");
+      }
+      var upGz = String(payload.gzipBase64 || "");
+      if (!upGz || upGz.length < 20) {
+        return outputJsonOrJsonp({ status: "error", message: "Dữ liệu 01/TGTV nén rỗng." }, "");
+      }
+      var upLock = LockService.getScriptLock();
+      upLock.waitLock(20000);
+      try {
+        var upFolder = getOrCreatePrivateFolder();
+        var upFileName = "htnv_tgtv01_data_" + upUnit + ".gz.b64";
+        var upIt = upFolder.getFilesByName(upFileName);
+        if (upIt.hasNext()) upIt.next().setContent(upGz);
+        else upFolder.createFile(upFileName, upGz, MimeType.PLAIN_TEXT);
+
+        var upMeta = payload.meta || {};
+        upMeta.unitCode = upUnit;
+        upMeta.chunkCount = Math.ceil(upGz.length / HTNV_CHUNK_SIZE);
+        upMeta.payloadBytes = upGz.length;
+        upMeta.uploadedAt = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+        upMeta.versionHash = upUnit + "_t01_" + Utilities.getUuid().substring(0, 8);
+        PropertiesService.getScriptProperties().setProperty("HTNV_TGTV01_META_" + upUnit, JSON.stringify(upMeta));
+
+        return outputJsonOrJsonp({
+          status: "ok",
+          unitCode: upUnit,
+          chunkCount: upMeta.chunkCount,
+          payloadBytes: upMeta.payloadBytes,
+          uploadedAt: upMeta.uploadedAt,
+          versionHash: upMeta.versionHash,
+          message: "✅ Đã đồng bộ dữ liệu Quản lý 01/TGTV (" + (upMeta.totalMembers || 0) + " tổ viên) lên HTNV Online!"
+        }, "");
+      } finally {
+        upLock.releaseLock();
+      }
+    }
+
     return outputJsonOrJsonp({ status: "error", message: "Hành động không hỗ trợ." }, "");
   } catch (err) {
     return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
   }
 }
-    </script>
+
+  </script>
 
   <script>
     // ==================== KHÓA ADMIN & COPY NHANH HTML / HTNV.GS ====================
