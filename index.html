@@ -597,19 +597,20 @@
               <option value="admin">Quản trị viên toàn chi nhánh</option>
             </select>
             <select id="admPosition" class="px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-emerald-50/40 text-emerald-950">
-              <option value="tin_dung">💼 Cán bộ tín dụng</option>
+              <option value="chua_phan_quyen">👁️ Chưa phân quyền (Chỉ xem)</option>
+              <option value="tin_dung" selected>💼 Cán bộ tín dụng</option>
               <option value="ke_toan">📒 Cán bộ kế toán</option>
-              <option value="thu_quy">💰 Cán bộ thủ quỹ (Chỉ tra cứu KH)</option>
+              <option value="thu_quy">💰 Cán bộ thủ quỹ (Xem &amp; Làm Báo cáo/Giao việc)</option>
               <option value="truong_td">🧭 Trưởng bộ phận Tín dụng</option>
               <option value="truong_kt">🧮 Trưởng bộ phận Kế toán</option>
               <option value="lanh_dao">👑 Lãnh đạo PGD / CN</option>
             </select>
             <div class="sm:col-span-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span id="admAreaTitleLabel" class="text-[11.5px] font-extrabold text-emerald-950">📍 Tích chọn Xã &amp; Điểm Giao dịch phân quyền cho cán bộ (để trống = toàn PGD):</span>
+                <span id="admAreaTitleLabel" class="text-[11.5px] font-extrabold text-emerald-950">📍 Tích chọn Xã &amp; Điểm Giao dịch phân quyền cho cán bộ (chưa tích = Chỉ xem · bấm "Toàn quyền PGD" nếu phụ trách cả PGD):</span>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="clearAdmAreaCheckboxes()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[10.5px] font-bold text-slate-700 cursor-pointer">☐ Cả PGD</button>
-                  <button type="button" onclick="selectAllAdmAreaCheckboxes()" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[10.5px] font-bold text-white cursor-pointer">☑ Chọn hết</button>
+                  <button type="button" onclick="clearAdmAreaCheckboxes()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[10.5px] font-bold text-slate-700 cursor-pointer">🚫 Bỏ tích (Chỉ xem)</button>
+                  <button type="button" onclick="selectAllAdmAreaCheckboxes()" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-[10.5px] font-bold text-white cursor-pointer">☑ Toàn quyền PGD</button>
                 </div>
               </div>
               <div id="admAreaCheckboxesWrap" class="max-h-40 overflow-y-auto space-y-1.5 bg-white rounded-lg border border-emerald-200/80 p-2 text-[11px]"></div>
@@ -846,10 +847,10 @@
             <div id="toolsGridCredit" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"></div>
           </div>
 
-          <!-- Nhóm 2: Mở, Thay đổi & Đóng Tài khoản (TGTT / TGTV) -->
+          <!-- Nhóm 2: Mở & Thay đổi Thông tin Tài khoản (TGTT / TGTV) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between px-1">
-              <h3 class="text-xs font-extrabold uppercase tracking-wide text-emerald-900">💳 2. Mở, Thay đổi &amp; Đóng Tài khoản (02TGTT · 03TGTT · 08TGTT · 01TGTV · 10TGTT)</h3>
+              <h3 class="text-xs font-extrabold uppercase tracking-wide text-emerald-900">💳 2. Mở &amp; Thay đổi Thông tin Tài khoản (02TGTT · 08TGTT · 01TGTV)</h3>
               <span class="text-[11px] text-slate-500">Tích hợp sẵn biểu mẫu in A4 + Xuất Word + Nạp bản HTML gốc</span>
             </div>
             <div id="toolsGridAccount" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -879,11 +880,15 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-base font-extrabold text-emerald-950">📋 Báo cáo, Giao việc &amp; Giao nhận Chứng từ</h2>
+                <span id="tasksActiveUnitBadge" class="px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-950 text-[11px] font-extrabold">🏛️ PGD Điện Biên Đông (006310)</span>
                 <span id="tasksMyRoleBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold">👤 Cán bộ quản lý</span>
               </div>
               <p class="text-[11.5px] text-slate-600 mt-0.5">
-                Phân cấp điều hành: <strong>👑 Lãnh đạo → 🧭 Trưởng bộ phận → 👤 Cán bộ quản lý</strong> · Theo dõi tiến độ hoàn thiện, giao nhận chứng từ &amp; xem/duyệt báo cáo.
+                Phân quyền riêng theo từng Phòng Giao dịch (PGD nào xem dữ liệu của PGD đó) · Phân cấp: <strong>👑 Lãnh đạo → 🧭 Trưởng bộ phận → 👤 Cán bộ quản lý</strong>.
               </p>
+              <div id="tasksReadOnlyBanner" class="hidden mt-1.5 rounded-xl bg-amber-50 border border-amber-300 px-3 py-1.5 text-[11px] font-bold text-amber-950">
+                👁️ Chế độ Chỉ xem: Tài khoản của bạn chưa được phân quyền nên chỉ xem được báo cáo/công việc/chứng từ của PGD, chưa tích chọn hoặc giao nhận được.
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="openTaskCreateModal('giao_viec')" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer shadow-xs">➕ Giao việc mới</button>
@@ -988,7 +993,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="openReport4336MergePicker('')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Nhặt Tổ Sáp nhập (4336)</button>
-                <button type="button" onclick="openReport4336ProvinceSummary()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🌐 Tổng hợp Toàn Chi nhánh</button>
+                <button id="btnR4336ProvinceSummary" type="button" onclick="openReport4336ProvinceSummary()" class="hidden px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🌐 Tổng hợp Toàn Chi nhánh</button>
                 <button type="button" onclick="printReport4336(true)" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336 (Toàn PGD)</button>
                 <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ <span class="text-[9.5px] opacity-70">v1208c</span></button>
               </div>
@@ -1158,7 +1163,7 @@
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="printReportTtuqBranchSummary()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In BC Tổng hợp CN</button>
+                  <button id="btnTtuqPrintBranch" type="button" onclick="printReportTtuqBranchSummary()" class="hidden px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In BC Tổng hợp CN</button>
                   <button type="button" onclick="printReportTtuqDetail()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In Sao kê Chi tiết PGD</button>
                   <button type="button" onclick="exportReportTtuqCsv()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">📥 Xuất Excel (CSV)</button>
                   <button type="button" onclick="loadReportTtuqData(true)" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer">🔄 Đồng bộ</button>
@@ -1189,7 +1194,7 @@
               <!-- Chuyển chế độ xem + Bộ lọc chi tiết PGD -->
               <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="switchReportTtuqView('branch')" data-ttuq-view="branch" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">🌐 Tổng hợp Toàn Chi nhánh</button>
+                  <button id="btnTtuqViewBranch" type="button" onclick="switchReportTtuqView('branch')" data-ttuq-view="branch" class="hidden ttuq-view-btn px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">🌐 Tổng hợp Toàn Chi nhánh</button>
                   <button type="button" onclick="switchReportTtuqView('pgd_summary')" data-ttuq-view="pgd_summary" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Tổng hợp PGD (Xã / Tổ)</button>
                   <button type="button" onclick="switchReportTtuqView('detail')" data-ttuq-view="detail" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📋 Sao kê Chi tiết món vay</button>
                 </div>
@@ -1540,9 +1545,21 @@
           <textarea id="tfDesc" rows="5" placeholder="Nhập yêu cầu cụ thể, danh mục chứng từ bàn giao hoặc nội dung báo cáo..."
             class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs leading-relaxed"></textarea>
         </div>
-        <div id="tfAttachWrap" class="hidden">
-          <label class="block font-bold text-slate-700 mb-1">Đường dẫn tệp / Google Drive đính kèm (nếu có)</label>
-          <input id="tfAttachUrl" type="url" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs" />
+        <div id="tfFilesUploadBox" class="rounded-xl border border-sky-200 bg-sky-50/50 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label class="block font-extrabold text-sky-950 text-xs">📎 Đính kèm file giao việc / mẫu báo cáo (Word, Excel, PDF, JPG, PNG)</label>
+              <p class="text-[10.5px] text-slate-500">Đính kèm biểu mẫu, bảng số liệu (.doc, .docx, .xls, .xlsx, .csv, .pdf, .jpg, .png) để cán bộ tải về nhặt số liệu hoặc làm báo cáo</p>
+            </div>
+            <div>
+              <input id="tfFileInput" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,image/jpeg,image/png,application/pdf" class="hidden" onchange="handleTaskFilesSelected(event, 'create')" />
+              <button type="button" onclick="document.getElementById('tfFileInput').click()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">📤 Chọn file Word / Excel / PDF / Ảnh</button>
+            </div>
+          </div>
+          <div id="tfUploadedFilesList" class="space-y-1.5"></div>
+          <div id="tfAttachWrap" class="pt-1 border-t border-sky-200/70">
+            <input id="tfAttachUrl" type="url" placeholder="🔗 Hoặc dán đường dẫn Google Drive / tài liệu ngoài (tùy chọn)..." class="w-full px-2.5 py-1.5 rounded-lg border border-sky-200 bg-white text-xs" />
+          </div>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
           <button type="button" onclick="closeTaskFormModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Hủy</button>
@@ -1744,7 +1761,7 @@
           <div id="wsDossierSubTabs" class="hidden flex-shrink-0 bg-white border-b border-emerald-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" data-subform="01gqvl" onclick="switchDossierSubForm('01gqvl')" class="ws-subform-btn px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition">📄 Mẫu 01/GQVL (2 tr dọc)</button>
-              <button type="button" data-subform="01tgtv" onclick="switchDossierSubForm('01tgtv')" class="ws-subform-btn px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition">🏦 Mẫu 01/TGTV (4 tr dọc)</button>
+              <button type="button" data-subform="01tgtv" onclick="switchDossierSubForm('01tgtv')" class="ws-subform-btn px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition">🏦 Mẫu 01/TGTV (3 tr dọc)</button>
               <button type="button" data-subform="03td" onclick="switchDossierSubForm('03td')" class="ws-subform-btn px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition">📋 Mẫu 03/TD (1 tr ngang)</button>
               <button type="button" data-subform="bia" onclick="switchDossierSubForm('bia')" class="ws-subform-btn px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition">📘 Bìa Sổ vay vốn (2 tr ngang)</button>
             </div>
@@ -2482,11 +2499,23 @@
       if (typeof tasksState !== "undefined") {
         tasksState.loadedUnit = "";
         tasksState.items = [];
+        tasksState.staff = [];
         tasksState.notifs = [];
       }
+      if (typeof reportTtuqState !== "undefined") {
+        reportTtuqState.cloudLoaded = false;
+      }
+      if (typeof updateTasksUnitScopeUi === "function") updateTasksUnitScopeUi();
       showToast(`Đang chuyển sang ${getShortUnitTitle(activeUnitCode)}...`);
       await syncSnapshotFromCloud(false, null);
-      if (typeof pollMyTaskNotifications === "function") pollMyTaskNotifications(false);
+      if (currentTab === "tasks") {
+        await loadTasksData(true);
+        if (tasksState.subTab === "bao_cao_4336") {
+          switchReportCatalog(activeReportCatalog || "bieu_1_4336");
+        }
+      } else if (typeof pollMyTaskNotifications === "function") {
+        pollMyTaskNotifications(false);
+      }
     }
 
     function enterAppShell() {
@@ -2519,6 +2548,7 @@
       document.getElementById("navMobileAdmin").classList.toggle("hidden", !isAdmin);
       renderMyAvatarButtons();
       renderUnitSwitcher();
+      if (typeof updateTasksUnitScopeUi === "function") updateTasksUnitScopeUi();
       startSessionGuardPolling();
       if (typeof startTaskNotifPolling === "function") startTaskNotifPolling();
     }
@@ -2968,6 +2998,7 @@
       renderSummaryTab();
       renderOverdueTab();
       renderPlanTab();
+      if (typeof updateTasksUnitScopeUi === "function") updateTasksUnitScopeUi();
       try {
         if (typeof buildReport4336GroupsFromLoans === "function") {
           const rHub = document.getElementById("reportsHubPanel");
@@ -4856,15 +4887,22 @@
           ? `🕒 Đăng nhập gần nhất: <strong>${escapeHtml(act.lastLoginAt || act.lastSeenAt)}</strong>${act.device ? " · " + escapeHtml(act.device) : ""}${act.loginCount ? " · " + act.loginCount + " lượt" : ""}`
           : "";
         const contactTxt = [u.email ? `📧 ${u.email}` : "", u.phone ? `📱 ${u.phone}` : ""].filter(Boolean).join(" · ");
-        const posMap = { lanh_dao: "👑 Lãnh đạo", truong_td: "🧭 Trưởng BP Tín dụng", truong_kt: "🧮 Trưởng BP Kế toán", truong_bp: "🧭 Trưởng BP Tín dụng", ke_toan: "📒 CB Kế toán", thu_quy: "💰 CB Thủ quỹ", tin_dung: "💼 CB Tín dụng", can_bo: "💼 CB Tín dụng" };
+        const posMap = { chua_phan_quyen: "👁️ Chưa phân quyền (Chỉ xem)", lanh_dao: "👑 Lãnh đạo", truong_td: "🧭 Trưởng BP Tín dụng", truong_kt: "🧮 Trưởng BP Kế toán", truong_bp: "🧭 Trưởng BP Tín dụng", ke_toan: "📒 CB Kế toán", thu_quy: "💰 CB Thủ quỹ", tin_dung: "💼 CB Tín dụng", can_bo: "💼 CB Tín dụng" };
         const posCode = (u.position === "can_bo" ? "tin_dung" : (u.position === "truong_bp" ? "truong_td" : u.position)) || (u.username === "admin" ? "lanh_dao" : "tin_dung");
-        const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_td' ? 'bg-sky-100 text-sky-900' : (posCode === 'truong_kt' ? 'bg-rose-100 text-rose-900' : (posCode === 'ke_toan' ? 'bg-purple-100 text-purple-900' : (posCode === 'thu_quy' ? 'bg-orange-100 text-orange-900' : 'bg-teal-100 text-teal-900'))))}">${posMap[posCode] || "💼 CB Tín dụng"}</span>`;
+        const posBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${posCode === 'chua_phan_quyen' ? 'bg-slate-200 text-slate-800' : (posCode === 'lanh_dao' ? 'bg-amber-100 text-amber-900' : (posCode === 'truong_td' ? 'bg-sky-100 text-sky-900' : (posCode === 'truong_kt' ? 'bg-rose-100 text-rose-900' : (posCode === 'ke_toan' ? 'bg-purple-100 text-purple-900' : (posCode === 'thu_quy' ? 'bg-orange-100 text-orange-900' : 'bg-teal-100 text-teal-900')))))}">${posMap[posCode] || "💼 CB Tín dụng"}</span>`;
         const isFullPgd = isFullUnitAssignedArea(u.assignedArea, uc);
-        const areaBadge = u.assignedArea
-          ? (isFullPgd
-            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 border border-emerald-300 text-emerald-900" title="Đã phân quyền toàn bộ các xã/điểm giao dịch của PGD">✅ Toàn quyền PGD</span>`
-            : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-900" title="${escapeHtml(u.assignedArea)}">📍 ${escapeHtml(u.assignedArea)}</span>`)
-          : "";
+        const isLeaderOrHeadPos = posCode === "lanh_dao" || posCode === "truong_td" || posCode === "truong_kt" || u.username === "admin";
+        const areaBadge = posCode === "chua_phan_quyen"
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 border border-rose-200 text-rose-800" title="Chỉ xem dữ liệu PGD, chưa được tích chọn hay thao tác">👁️ Chỉ xem</span>`
+          : (u.assignedArea
+            ? (isFullPgd
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 border border-emerald-300 text-emerald-900" title="Đã phân quyền toàn bộ các xã/điểm giao dịch của PGD">✅ Toàn quyền PGD</span>`
+              : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-900" title="${escapeHtml(u.assignedArea)}">📍 ${escapeHtml(u.assignedArea)}</span>`)
+            : (isLeaderOrHeadPos
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-800">✅ Toàn PGD (theo chức vụ)</span>`
+              : (posCode === "thu_quy"
+                ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 border border-orange-200 text-orange-900" title="Chỉ xem dữ liệu PGD & các báo cáo khác; được quyền vào làm mục Báo cáo & Giao việc">👁️ Xem &amp; Làm BC/Giao việc</span>`
+                : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 border border-amber-300 text-amber-950" title="Chưa tích chọn Xã/Điểm GD hoặc Toàn quyền PGD — cán bộ chỉ xem được dữ liệu PGD, chưa tích chọn được">⚠️ Chưa phân quyền (Chỉ xem)</span>`)));
         const avHtml = getAvatarHtml(u.avatar || cachedAvatarsMap[String(u.username || "").toLowerCase()], u.fullname || u.username, "w-9 h-9", "bg-emerald-700");
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
@@ -5410,7 +5448,7 @@
         const xaCnt = Array.isArray(list) ? list.length : 0;
         const dgdCnt = Array.isArray(list) ? list.reduce((s, it) => s + ((it.dgds && it.dgds.length) || 0), 0) : 0;
         const statTxt = xaCnt > 0 ? ` · ${xaCnt} xã/phường, ${dgdCnt} điểm GD` : "";
-        titleEl.textContent = `📍 Tích chọn Xã & Điểm Giao dịch — ${getUnitDisplayLabel(uc)}${statTxt} (để trống = toàn PGD):`;
+        titleEl.textContent = `📍 Tích chọn Xã & Điểm Giao dịch — ${getUnitDisplayLabel(uc)}${statTxt} (chưa tích = Chỉ xem · bấm "Toàn quyền PGD" nếu phụ trách cả PGD):`;
       };
 
       const wrap = document.getElementById("admAreaCheckboxesWrap");
@@ -5901,18 +5939,6 @@
     }
 
     function switchTab(tab) {
-      if (isCashierUser() && tab !== "lookup") {
-        showNoPermissionAlert("Bạn không có phân quyền vào mục này");
-        if (currentTab !== "lookup") {
-          currentTab = "lookup";
-          document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-          const lkp = document.getElementById("tabLookup");
-          if (lkp) lkp.classList.remove("hidden");
-          document.querySelectorAll(".desktop-tab").forEach(b => b.classList.toggle("tab-pill-active", b.dataset.tab === "lookup"));
-          document.querySelectorAll(".mobile-tab").forEach(b => b.classList.toggle("mobile-nav-active", b.dataset.tab === "lookup"));
-        }
-        return;
-      }
       if (tab === "plan") {
         switchTab("tasks");
         switchTasksSubTab("bao_cao_4336");
@@ -6005,15 +6031,373 @@
       return normVn(String(str || "").replace(/\s+/g, " ").trim()).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
     }
 
+    const NO_FEATURE_PERMISSION_MSG = "Tài khoản của bạn chưa được phân quyền nên chưa sử dụng được tính năng này!";
+
+    function hasAssignedOfficerPermission() {
+      if (isRootAdminUser()) return true;
+      const pos = getCurrentUserPosition();
+      if (!pos || pos === "chua_phan_quyen") return false;
+      if (pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt" || pos === "thu_quy") return true;
+      const rawArea = getCurrentUserAssignedArea();
+      if (!rawArea) return false;
+      const normArea = normVn(rawArea);
+      if (!normArea || normArea === "chua_phan_quyen" || normArea === "none") return false;
+      return true;
+    }
+
+    function canEditOtherReports() {
+      if (isRootAdminUser()) return true;
+      if (!hasAssignedOfficerPermission()) return false;
+      const pos = getCurrentUserPosition();
+      if (pos === "thu_quy") return false;
+      return true;
+    }
+
+    function isGroupInMyAssignedArea(groupObj) {
+      if (!canEditOtherReports()) return false;
+      if (isRootAdminUser()) return true;
+      const pos = getCurrentUserPosition();
+      if (pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt") return true;
+      const rawArea = getCurrentUserAssignedArea();
+      if (isFullUnitAssignedArea(rawArea, activeUnitCode || "006310")) return true;
+      if (!groupObj) return true;
+      const tokens = rawArea.split(/[,;|]/).map(stripAreaPrefixVn).filter(Boolean);
+      if (tokens.length === 0) return false;
+      const xaClean = stripAreaPrefixVn(groupObj.xa || "");
+      const dgdClean = stripAreaPrefixVn(groupObj.dgd || "");
+      const hay = `${xaClean} ${dgdClean}`.trim();
+      return tokens.some(t => (hay && hay.includes(t)) || (xaClean && t.includes(xaClean)) || (dgdClean && t.includes(dgdClean)));
+    }
+
+    function canManageGroup4336(groupObj) {
+      return canEditOtherReports() && isGroupInMyAssignedArea(groupObj);
+    }
+
+    function updateTasksUnitScopeUi() {
+      const unit = activeUnitCode || "006310";
+      const unitBadge = document.getElementById("tasksActiveUnitBadge");
+      if (unitBadge) {
+        unitBadge.textContent = `🏛️ ${getUnitDisplayLabel(unit)}`;
+      }
+      const hasPerm = hasAssignedOfficerPermission();
+      const roBanner = document.getElementById("tasksReadOnlyBanner");
+      if (roBanner) {
+        roBanner.classList.toggle("hidden", !sessionState || hasPerm);
+      }
+      const roleBadge = document.getElementById("tasksMyRoleBadge");
+      if (roleBadge && sessionState && sessionState.user) {
+        const myPos = getCurrentUserPosition();
+        const myName = tasksState.myFullname || sessionState.user.fullname || sessionState.user.username || "";
+        const lbl = hasPerm
+          ? (TASK_POS_LABELS[myPos] || "👤 Cán bộ quản lý")
+          : "👁️ Chưa phân quyền (Chỉ xem)";
+        roleBadge.textContent = `${lbl} · ${myName}`;
+        roleBadge.className = hasPerm
+          ? "px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold"
+          : "px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-extrabold";
+      }
+      const allowAllUnits = canSwitchAllUnits();
+      ["btnR4336ProvinceSummary", "btnTtuqPrintBranch", "btnTtuqViewBranch"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", !allowAllUnits);
+      });
+      if (!allowAllUnits && typeof reportTtuqState !== "undefined" && reportTtuqState.viewMode === "branch") {
+        reportTtuqState.viewMode = "pgd_summary";
+        document.querySelectorAll(".ttuq-view-btn").forEach(btn => {
+          const active = btn.dataset.ttuqView === "pgd_summary";
+          btn.classList.toggle("bg-amber-600", active);
+          btn.classList.toggle("text-white", active);
+          btn.classList.toggle("font-extrabold", active);
+          btn.classList.toggle("bg-slate-100", !active);
+          btn.classList.toggle("text-slate-700", !active);
+          btn.classList.toggle("font-bold", !active);
+        });
+        const fBar = document.getElementById("ttuqFilterBar");
+        if (fBar) fBar.classList.remove("hidden");
+      }
+    }
+
     const TASK_POS_LABELS = {
+      chua_phan_quyen: "👁️ Chưa phân quyền (Chỉ xem)",
       lanh_dao: "👑 Lãnh đạo",
       truong_td: "🧭 Trưởng BP Tín dụng",
       truong_kt: "🧮 Trưởng BP Kế toán",
       truong_bp: "🧭 Trưởng BP Tín dụng",
       ke_toan: "📒 Cán bộ kế toán",
+      thu_quy: "💰 Cán bộ thủ quỹ",
       tin_dung: "💼 Cán bộ tín dụng",
       can_bo: "💼 Cán bộ tín dụng"
     };
+
+    // ==================== ĐÍNH KÈM FILE GIAO VIỆC & BÁO CÁO (WORD, EXCEL, PDF, JPG, PNG) ====================
+    const TASK_ALLOWED_FILE_EXT_RE = /\.(doc|docx|xls|xlsx|csv|jpg|jpeg|png|pdf)$/i;
+    let pendingTaskAttachments = [];
+    let pendingCompletionAttachments = [];
+    let taskFileUploadingCount = 0;
+    const taskAttachmentBlobCache = {};
+
+    function formatTaskFileSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n <= 0) return "";
+      if (n < 1024) return n + " B";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+      return (n / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function getTaskFileBadgeStyle(fileName) {
+      const low = String(fileName || "").toLowerCase();
+      if (/\.(doc|docx)$/.test(low)) return { icon: "📘", tag: "Word", cls: "bg-blue-50 border-blue-200 text-blue-900 hover:bg-blue-100" };
+      if (/\.(xls|xlsx|csv)$/.test(low)) return { icon: "📗", tag: "Excel", cls: "bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100" };
+      if (/\.pdf$/.test(low)) return { icon: "📕", tag: "PDF", cls: "bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100" };
+      if (/\.(jpg|jpeg|png)$/.test(low)) return { icon: "🖼️", tag: "Ảnh", cls: "bg-indigo-50 border-indigo-200 text-indigo-900 hover:bg-indigo-100" };
+      return { icon: "📎", tag: "Tệp", cls: "bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100" };
+    }
+
+    function renderPendingTaskAttachmentsUi(targetMode) {
+      const isComplete = targetMode === "complete";
+      const list = isComplete ? pendingCompletionAttachments : pendingTaskAttachments;
+      const box = document.getElementById(isComplete ? "taCompleteFilesList" : "tfUploadedFilesList");
+      if (!box) return;
+      if (!Array.isArray(list) || list.length === 0) {
+        box.innerHTML = `<div class="text-[10.5px] text-slate-400 italic">Chưa chọn tệp đính kèm nào.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((f, idx) => {
+        const st = getTaskFileBadgeStyle(f.name);
+        const sizeLbl = formatTaskFileSize(f.size);
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${st.cls} text-[11px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span>${st.icon}</span>
+              <span class="font-bold truncate">${escapeHtml(f.name)}</span>
+              ${sizeLbl ? `<span class="text-[10px] opacity-75 flex-shrink-0">(${escapeHtml(sizeLbl)})</span>` : ""}
+              ${f.uploading
+                ? `<span class="px-1.5 py-0.2 rounded bg-amber-500 text-white text-[9.5px] font-extrabold flex-shrink-0">⏳ Đang tải lên...</span>`
+                : `<span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[9.5px] font-extrabold flex-shrink-0">✓ Đã sẵn sàng</span>`}
+            </div>
+            <button type="button" onclick="removePendingTaskAttachment('${isComplete ? "complete" : "create"}', ${idx})" class="px-1.5 py-0.5 rounded bg-white/80 hover:bg-rose-100 text-rose-700 font-extrabold text-[10.5px] cursor-pointer flex-shrink-0" title="Gỡ tệp này">✕</button>
+          </div>`;
+      }).join("");
+    }
+
+    function removePendingTaskAttachment(targetMode, idx) {
+      const list = targetMode === "complete" ? pendingCompletionAttachments : pendingTaskAttachments;
+      if (idx >= 0 && idx < list.length) {
+        list.splice(idx, 1);
+        renderPendingTaskAttachmentsUi(targetMode);
+      }
+    }
+
+    function readFileAsDataUrlPromise(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Không đọc được tệp từ máy."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleTaskFilesSelected(ev, targetMode) {
+      const mode = targetMode === "complete" ? "complete" : "create";
+      const files = Array.from((ev && ev.target && ev.target.files) || []);
+      if (ev && ev.target) ev.target.value = "";
+      if (files.length === 0) return;
+
+      const targetList = mode === "complete" ? pendingCompletionAttachments : pendingTaskAttachments;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (!TASK_ALLOWED_FILE_EXT_RE.test(file.name)) {
+          showToast(`⚠️ File "${file.name}" không hợp lệ! Chỉ nhận Word (.doc/.docx), Excel (.xls/.xlsx/.csv), PDF (.pdf), Ảnh (.jpg/.png).`);
+          continue;
+        }
+        if (file.size > 18 * 1024 * 1024) {
+          showToast(`⚠️ File "${file.name}" vượt quá giới hạn 18MB!`);
+          continue;
+        }
+        if (targetList.length >= 10) {
+          showToast("⚠️ Mỗi công việc đính kèm tối đa 10 tệp.");
+          break;
+        }
+        const tempEntry = {
+          tempId: "TMP_" + Date.now() + "_" + i,
+          fileId: "",
+          name: file.name,
+          size: file.size,
+          mimeType: file.type || "application/octet-stream",
+          uploadedAt: "",
+          uploading: true
+        };
+        targetList.push(tempEntry);
+        renderPendingTaskAttachmentsUi(mode);
+        taskFileUploadingCount++;
+
+        try {
+          const dataUrl = await readFileAsDataUrlPromise(file);
+          let uploadedMeta = null;
+          try {
+            const res = await postToGasApi({
+              action: "uploadTaskFile",
+              tk: sessionState && sessionState.token,
+              unit: activeUnitCode || "006310",
+              fileName: file.name,
+              mimeType: file.type || "",
+              base64Data: dataUrl
+            });
+            if (res && res.status === "ok" && res.file && res.file.fileId) {
+              uploadedMeta = res.file;
+            } else if (res && res.message) {
+              throw new Error(res.message);
+            }
+          } catch (cloudErr) {
+            const localId = "LOCAL_TF_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+            taskAttachmentBlobCache[localId] = dataUrl;
+            if (dataUrl.length <= 350000) {
+              try { localStorage.setItem("htnv_tf_blob_" + localId, dataUrl); } catch (eLs) {}
+            }
+            uploadedMeta = {
+              fileId: localId,
+              name: file.name,
+              size: file.size,
+              mimeType: file.type || "application/octet-stream",
+              uploadedAt: new Date().toLocaleString("vi-VN")
+            };
+            showToast("⚠️ Đã đính kèm tạm trên máy (Hãy Deploy lại Code.gs mới lên Apps Script để cán bộ máy khác tải được file).");
+          }
+
+          if (uploadedMeta && uploadedMeta.fileId) {
+            taskAttachmentBlobCache[uploadedMeta.fileId] = dataUrl;
+            tempEntry.fileId = uploadedMeta.fileId;
+            tempEntry.name = uploadedMeta.name || file.name;
+            tempEntry.size = Number(uploadedMeta.size) || file.size;
+            tempEntry.mimeType = uploadedMeta.mimeType || file.type || "application/octet-stream";
+            tempEntry.uploadedAt = uploadedMeta.uploadedAt || new Date().toLocaleString("vi-VN");
+            tempEntry.uploading = false;
+          }
+        } catch (errF) {
+          const idxRem = targetList.indexOf(tempEntry);
+          if (idxRem >= 0) targetList.splice(idxRem, 1);
+          showToast("❌ Lỗi đọc file " + file.name + ": " + errF.message);
+        } finally {
+          taskFileUploadingCount = Math.max(0, taskFileUploadingCount - 1);
+          renderPendingTaskAttachmentsUi(mode);
+        }
+      }
+    }
+
+    function renderTaskAttachmentsBlock(atts, headingText) {
+      if (!Array.isArray(atts) || atts.length === 0) return "";
+      const chips = atts.map((f, idx) => {
+        if (!f || !f.name) return "";
+        const st = getTaskFileBadgeStyle(f.name);
+        const sizeLbl = formatTaskFileSize(f.size);
+        const isImg = /\.(jpg|jpeg|png)$/i.test(f.name);
+        const fidSafe = escapeHtml(f.fileId || "");
+        const nameSafe = escapeHtml(f.name);
+        const mimeSafe = escapeHtml(f.mimeType || "");
+        return `
+          <div class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition ${st.cls}">
+            <button type="button" onclick="downloadOrPreviewTaskAttachment('${fidSafe}', '${nameSafe.replace(/'/g, "\\'")}', '${mimeSafe}', false)" class="inline-flex items-center gap-1 cursor-pointer text-left" title="Bấm để tải tệp về máy">
+              <span>${st.icon}</span>
+              <span class="underline decoration-dotted max-w-[210px] truncate">${nameSafe}</span>
+              ${sizeLbl ? `<span class="text-[10px] font-normal opacity-75">(${escapeHtml(sizeLbl)})</span>` : ""}
+              <span class="ml-0.5 px-1.5 py-0.2 rounded bg-white/80 text-[10px] font-extrabold">⬇️ Tải</span>
+            </button>
+            ${isImg ? `<button type="button" onclick="downloadOrPreviewTaskAttachment('${fidSafe}', '${nameSafe.replace(/'/g, "\\'")}', '${mimeSafe}', true)" class="ml-0.5 px-1.5 py-0.2 rounded bg-indigo-600 text-white text-[10px] font-extrabold cursor-pointer" title="Xem nhanh ảnh">👁️ Xem</button>` : ""}
+          </div>`;
+      }).filter(Boolean).join("");
+      if (!chips) return "";
+      return `
+        <div class="rounded-xl bg-sky-50/60 border border-sky-200/90 px-2.5 py-2 space-y-1">
+          <div class="text-[10.5px] font-extrabold text-sky-950">${escapeHtml(headingText || "📎 Tệp đính kèm:")}</div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        </div>`;
+    }
+
+    function dataUrlToBlob(dataUrl, fallbackMime) {
+      const str = String(dataUrl || "");
+      const comma = str.indexOf(",");
+      const b64 = comma >= 0 ? str.slice(comma + 1) : str;
+      let mime = fallbackMime || "application/octet-stream";
+      if (str.startsWith("data:") && comma > 5) {
+        const m = str.slice(5, comma).split(";")[0];
+        if (m) mime = m;
+      }
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+
+    async function downloadOrPreviewTaskAttachment(fileId, fileName, mimeType, previewOnly) {
+      const fid = String(fileId || "").trim();
+      const fname = String(fileName || "tai_lieu_dinh_kem").trim();
+      if (!fid) {
+        showToast("⚠️ Tệp đính kèm chưa có mã lưu trữ trên máy chủ.");
+        return;
+      }
+      let dataUrl = taskAttachmentBlobCache[fid] || "";
+      if (!dataUrl && fid.startsWith("LOCAL_TF_")) {
+        try { dataUrl = localStorage.getItem("htnv_tf_blob_" + fid) || ""; } catch (e) {}
+      }
+      if (!dataUrl) {
+        if (fid.startsWith("LOCAL_TF_")) {
+          showToast("⚠️ Tệp này được lưu tạm trên máy người gửi (cần Deploy Code.gs mới để đồng bộ file giữa các máy).");
+          return;
+        }
+        showToast("⏳ Đang tải tệp \"" + fname + "\" từ máy chủ PGD...");
+        try {
+          const res = await postToGasApi({
+            action: "downloadTaskFile",
+            tk: sessionState && sessionState.token,
+            unit: activeUnitCode || "006310",
+            fileId: fid
+          });
+          if (!res || res.status !== "ok" || !res.base64Data) {
+            throw new Error((res && res.message) || "Không tải được tệp đính kèm.");
+          }
+          const resolvedMime = res.mimeType || mimeType || "application/octet-stream";
+          dataUrl = `data:${resolvedMime};base64,${res.base64Data}`;
+          taskAttachmentBlobCache[fid] = dataUrl;
+        } catch (errDl) {
+          showToast("❌ " + errDl.message);
+          return;
+        }
+      }
+
+      if (previewOnly && /\.(jpg|jpeg|png)$/i.test(fname)) {
+        document.getElementById("taskActionModalTitle").textContent = "🖼️ Xem tệp ảnh đính kèm";
+        document.getElementById("taskActionModalBody").innerHTML = `
+          <div class="space-y-2.5 text-center">
+            <div class="font-bold text-slate-800 text-xs">${escapeHtml(fname)}</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-2 max-h-[68vh] overflow-auto">
+              <img src="${dataUrl}" alt="${escapeHtml(fname)}" class="max-w-full mx-auto rounded-lg shadow-xs" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="downloadOrPreviewTaskAttachment('${escapeHtml(fid)}', '${escapeHtml(fname).replace(/'/g, "\\'")}', '${escapeHtml(mimeType || "")}', false)" class="px-3.5 py-1.5 rounded-xl btn-fresh-green text-white font-extrabold text-xs cursor-pointer">⬇️ Tải ảnh về máy</button>
+              <button type="button" onclick="closeTaskActionModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer">Đóng</button>
+            </div>
+          </div>`;
+        const m = document.getElementById("taskActionModal");
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+        return;
+      }
+
+      try {
+        const blob = dataUrlToBlob(dataUrl, mimeType);
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+        showToast("✅ Đã tải tệp \"" + fname + "\" về máy!");
+      } catch (eSave) {
+        showToast("❌ Không thể lưu tệp: " + eSave.message);
+      }
+    }
 
     const TASK_STATUS_META = {
       moi: { label: "🆕 Mới giao · Chờ nhận", cls: "bg-sky-100 text-sky-800" },
@@ -6240,10 +6624,15 @@
           tasksState.myUsername = String(res.myUsername || tasksState.myUsername).toLowerCase();
           tasksState.myFullname = res.myFullname || tasksState.myFullname;
           tasksState.myPosition = (res.myPosition === "can_bo" ? "tin_dung" : res.myPosition) || tasksState.myPosition;
-          tasksState.myAssignedArea = String(res.myAssignedArea || tasksState.myAssignedArea || "").trim();
-          tasksState.staff = Array.isArray(res.staff) ? res.staff : tasksState.staff;
-          tasksState.items = res.items;
+          tasksState.myAssignedArea = String(res.myAssignedArea !== undefined ? res.myAssignedArea : (tasksState.myAssignedArea || "")).trim();
+          if (sessionState && sessionState.user && String(sessionState.user.username || "").toLowerCase() === tasksState.myUsername) {
+            sessionState.user.position = tasksState.myPosition;
+            sessionState.user.assignedArea = tasksState.myAssignedArea;
+          }
+          tasksState.staff = (Array.isArray(res.staff) ? res.staff : tasksState.staff).filter(s => s && String(s.username || "").toLowerCase() !== "admin" && (!s.unitCode || s.unitCode === unit));
+          tasksState.items = res.items.filter(it => it && (!it.unitCode || it.unitCode === unit));
           tasksState.notifs = Array.isArray(res.notifs) ? res.notifs : [];
+          updateTasksUnitScopeUi();
           try { localStorage.setItem(getTasksLocalKey(), JSON.stringify(tasksState.items)); } catch (e) {}
           evaluateMyTaskNotifications(allowAutoPopup);
           if (currentTab === "tasks") {
@@ -6389,7 +6778,7 @@
         const firstNewKey = needProgress.length > 0
           ? ("prog_" + needProgress[0].item.id + "_" + (needProgress[0].item.remindCount || 0) + "_" + needProgress[0].rem.remindIso)
           : (needAccept.length > 0 ? ("acc_" + needAccept[0].id) : "");
-        if (firstNewKey && !tasksState.autoPromptedKeys[firstNewKey]) {
+        if (firstNewKey && !tasksState.autoPromptedKeys[firstNewKey] && hasAssignedOfficerPermission()) {
           tasksState.autoPromptedKeys[firstNewKey] = true;
           const modalOpen = !document.getElementById("taskActionModal")?.classList.contains("hidden") ||
             !document.getElementById("taskFormModal")?.classList.contains("hidden");
@@ -6538,6 +6927,7 @@
       const box = document.getElementById("tasksListContainer");
       const unit = activeUnitCode || "006310";
       if (!force && tasksState.loadedUnit === unit && tasksState.items.length > 0) {
+        updateTasksUnitScopeUi();
         if (tasksState.subTab === "lich_su_thang") renderMonthlyWorkReport();
         else renderTasksList();
         evaluateMyTaskNotifications(false);
@@ -6560,9 +6950,13 @@
           tasksState.myUsername = String(res.myUsername || tasksState.myUsername).toLowerCase();
           tasksState.myFullname = res.myFullname || tasksState.myFullname;
           tasksState.myPosition = (res.myPosition === "can_bo" ? "tin_dung" : res.myPosition) || tasksState.myPosition;
-          tasksState.myAssignedArea = String(res.myAssignedArea || tasksState.myAssignedArea || "").trim();
-          tasksState.staff = Array.isArray(res.staff) ? res.staff : [];
-          tasksState.items = res.items;
+          tasksState.myAssignedArea = String(res.myAssignedArea !== undefined ? res.myAssignedArea : (tasksState.myAssignedArea || "")).trim();
+          if (sessionState && sessionState.user && String(sessionState.user.username || "").toLowerCase() === tasksState.myUsername) {
+            sessionState.user.position = tasksState.myPosition;
+            sessionState.user.assignedArea = tasksState.myAssignedArea;
+          }
+          tasksState.staff = (Array.isArray(res.staff) ? res.staff : []).filter(s => s && String(s.username || "").toLowerCase() !== "admin" && (!s.unitCode || s.unitCode === unit));
+          tasksState.items = res.items.filter(it => it && (!it.unitCode || it.unitCode === unit));
           tasksState.notifs = Array.isArray(res.notifs) ? res.notifs : [];
           try { localStorage.setItem(getTasksLocalKey(), JSON.stringify(tasksState.items)); } catch (e) {}
         } else {
@@ -6583,10 +6977,7 @@
         }
       }
 
-      const roleBadge = document.getElementById("tasksMyRoleBadge");
-      if (roleBadge) {
-        roleBadge.textContent = `${TASK_POS_LABELS[tasksState.myPosition] || "👤 Cán bộ quản lý"} · ${tasksState.myFullname}`;
-      }
+      updateTasksUnitScopeUi();
       evaluateMyTaskNotifications(false);
       if (tasksState.subTab === "lich_su_thang") renderMonthlyWorkReport();
       else renderTasksList();
@@ -6628,7 +7019,10 @@
       const me = tasksState.myUsername;
       const myPos = tasksState.myPosition;
 
+      const curUnitFilter = activeUnitCode || "006310";
+      const hasPerm = hasAssignedOfficerPermission();
       const filtered = (tasksState.items || []).filter(it => {
+        if (!it || (it.unitCode && it.unitCode !== curUnitFilter)) return false;
         if (it.kind !== tasksState.subTab) return false;
         if (fStatus && it.status !== fStatus) return false;
         if (onlyMine) {
@@ -6670,15 +7064,22 @@
         }
 
         const isDeptHead = myPos === "truong_td" || myPos === "truong_kt" || myPos === "truong_bp";
-        const canDelegate = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
+        const canAcceptJob = hasPerm && it.kind === "giao_viec" && it.status === "moi" && !it.acceptedAt &&
+          (getTaskExecutorUser(it) === me || it.assignee === me || isRootAdminUser());
+        const showAcceptJobBtn = it.kind === "giao_viec" && it.status === "moi" && !it.acceptedAt &&
+          (canAcceptJob || !hasPerm);
+        const canDelegate = hasPerm && it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
           (isDeptHead || myPos === "lanh_dao" || isRootAdminUser() || it.assignee === me);
-        const canUpdateProgress = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
+        const canUpdateProgress = hasPerm && it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
           (it.assignee === me || it.subAssignee === me || it.createdBy === me || myPos === "lanh_dao" || isDeptHead || isRootAdminUser());
-        const canConfirmHandover = it.kind === "chung_tu" && it.status === "cho_nhan" &&
+        const showUpdateProgressBtn = it.kind === "giao_viec" && it.status !== "hoan_thanh" &&
+          (canUpdateProgress || !hasPerm);
+        const canConfirmHandover = hasPerm && it.kind === "chung_tu" && it.status === "cho_nhan" &&
           (it.assignee === me || myPos === "truong_kt" || myPos === "ke_toan" || myPos === "lanh_dao" || isRootAdminUser());
-        const canApprove = (it.kind === "giao_viec" || it.kind === "bao_cao") && it.status !== "hoan_thanh" &&
+        const showConfirmHandoverBtn = it.kind === "chung_tu" && it.status === "cho_nhan";
+        const canApprove = hasPerm && (it.kind === "giao_viec" || it.kind === "bao_cao") && it.status !== "hoan_thanh" &&
           (myPos === "lanh_dao" || isDeptHead || isRootAdminUser() || it.createdBy === me);
-        const canDelete = myPos === "lanh_dao" || isRootAdminUser() || it.createdBy === me;
+        const canDelete = hasPerm && (myPos === "lanh_dao" || isRootAdminUser() || it.createdBy === me);
 
         const latestLog = Array.isArray(it.logs) && it.logs[0]
           ? `<div class="text-[10.5px] text-slate-500">🕒 ${escapeHtml(it.logs[0].at)} · <strong>${escapeHtml(it.logs[0].by)}</strong>: ${escapeHtml(it.logs[0].text)}</div>`
@@ -6712,7 +7113,10 @@
 
           ${it.desc ? `<div class="text-xs text-slate-700 whitespace-pre-line bg-emerald-50/30 border border-emerald-100 rounded-xl p-2.5 max-h-36 overflow-y-auto">${escapeHtml(it.desc)}</div>` : ""}
 
-          ${it.attachUrl ? `<div><a href="${escapeHtml(it.attachUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline">🔗 Mở tài liệu / báo cáo đính kèm</a></div>` : ""}
+          ${renderTaskAttachmentsBlock(it.attachments, it.kind === "giao_viec" ? "📎 File giao việc / biểu mẫu đính kèm (bấm để tải về làm báo cáo):" : "📎 Tệp tài liệu đính kèm:")}
+          ${renderTaskAttachmentsBlock(it.completionAttachments, "📤 File báo cáo kết quả hoàn thành của cán bộ:")}
+
+          ${it.attachUrl ? `<div><a href="${escapeHtml(it.attachUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:underline">🔗 Mở tài liệu / báo cáo đính kèm (Link)</a></div>` : ""}
 
           ${it.kind === "giao_viec" ? `
             <div class="space-y-1">
@@ -6728,9 +7132,10 @@
           ${latestLog}
 
           <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+            ${showAcceptJobBtn ? `<button type="button" onclick="acceptTaskItem('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg ${canAcceptJob ? 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer' : 'bg-slate-100 border border-slate-300 text-slate-600 opacity-80 cursor-not-allowed'} text-[11px] font-bold">☐ Xác nhận đã nhận việc</button>` : ""}
             ${canDelegate ? `<button type="button" onclick="openTaskDelegateModal('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer">➡️ Giao tiếp Cán bộ QL</button>` : ""}
-            ${canUpdateProgress ? `<button type="button" onclick="openTaskProgressModal('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold cursor-pointer">📈 Cập nhật tiến độ</button>` : ""}
-            ${canConfirmHandover ? `<button type="button" onclick="confirmTaskHandover('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">✍️ Xác nhận đã nhận chứng từ</button>` : ""}
+            ${showUpdateProgressBtn ? `<button type="button" onclick="openTaskProgressModal('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg ${canUpdateProgress ? 'bg-amber-500 hover:bg-amber-600 text-white cursor-pointer' : 'bg-slate-100 border border-slate-300 text-slate-600 opacity-80 cursor-not-allowed'} text-[11px] font-bold">📈 Cập nhật tiến độ</button>` : ""}
+            ${showConfirmHandoverBtn ? `<button type="button" onclick="confirmTaskHandover('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg ${canConfirmHandover ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer' : 'bg-slate-100 border border-slate-300 text-slate-600 opacity-80 cursor-not-allowed'} text-[11px] font-bold">☐ Tích xác nhận đã nhận chứng từ</button>` : ""}
             ${canApprove ? `<button type="button" onclick="approveTaskItem('${escapeHtml(it.id)}', false)" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold cursor-pointer">✅ Duyệt hoàn thành</button>` : ""}
             ${canApprove && it.status === "cho_duyet" ? `<button type="button" onclick="approveTaskItem('${escapeHtml(it.id)}', true)" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">↩️ Yêu cầu bổ sung</button>` : ""}
             <button type="button" onclick="openTaskDetailModal('${escapeHtml(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">👁️ Chi tiết &amp; Nhật ký</button>
@@ -6761,6 +7166,10 @@
     }
 
     function openTaskCreateModal(kind) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       document.getElementById("tfId").value = "";
       document.getElementById("tfKind").value = kind;
       document.getElementById("tfTitle").value = "";
@@ -6770,6 +7179,10 @@
       document.getElementById("tfPeriod").value = "";
       document.getElementById("tfAttachUrl").value = "";
       document.getElementById("tfPriority").value = "thuong";
+      pendingTaskAttachments = [];
+      const tfFileInp = document.getElementById("tfFileInput");
+      if (tfFileInp) tfFileInp.value = "";
+      renderPendingTaskAttachmentsUi("create");
       const todayIso = getTodayIsoLocal();
       const startEl = document.getElementById("tfStartDate");
       if (startEl) startEl.value = todayIso;
@@ -6800,7 +7213,7 @@
       document.getElementById("tfPriorityRow").classList.toggle("hidden", isDoc);
       document.getElementById("tfPeriodWrap").classList.toggle("hidden", !isRep);
       document.getElementById("tfDocRow").classList.toggle("hidden", !isDoc);
-      document.getElementById("tfAttachWrap").classList.toggle("hidden", !isRep);
+      document.getElementById("tfFilesUploadBox")?.classList.remove("hidden");
       document.getElementById("tfBtnInsertStats").classList.toggle("hidden", !isRep);
 
       const preferPos = isRep ? "lanh_dao" : (tasksState.myPosition === "lanh_dao" ? "truong_td" : (tasksState.myPosition === "truong_kt" ? "ke_toan" : "tin_dung"));
@@ -6843,6 +7256,10 @@
 
     async function submitTaskForm(ev) {
       ev.preventDefault();
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const kind = document.getElementById("tfKind").value;
       const title = document.getElementById("tfTitle").value.trim();
       const desc = document.getElementById("tfDesc").value.trim();
@@ -6869,6 +7286,20 @@
         return;
       }
 
+      if (taskFileUploadingCount > 0) {
+        showToast("⏳ Đang tải tệp đính kèm lên máy chủ, vui lòng chờ hoàn tất...");
+        return;
+      }
+      const attachmentsMeta = (pendingTaskAttachments || [])
+        .filter(f => f && f.fileId && f.name)
+        .map(f => ({
+          fileId: f.fileId,
+          name: f.name,
+          size: Number(f.size) || 0,
+          mimeType: f.mimeType || "application/octet-stream",
+          uploadedAt: f.uploadedAt || ""
+        }));
+
       const unit = activeUnitCode || "006310";
       const url = getApiUrl();
       try {
@@ -6889,9 +7320,11 @@
           docCode,
           docQty,
           period,
-          attachUrl
+          attachUrl,
+          attachmentsJson: JSON.stringify(attachmentsMeta)
         }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không lưu được lên máy chủ.");
+        pendingTaskAttachments = [];
         closeTaskFormModal();
         switchTasksSubTab(kind);
         showToast(res.message || "✅ Đã giao việc & gửi thông báo riêng cho cán bộ!");
@@ -6902,8 +7335,17 @@
     }
 
     async function acceptTaskItem(id) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
+      const me = String(tasksState.myUsername || (sessionState && sessionState.user && sessionState.user.username) || "").toLowerCase();
+      if (!isRootAdminUser() && getTaskExecutorUser(it) !== me && String(it.assignee || "").toLowerCase() !== me) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       try {
         const res = await jsonpCall(getApiUrl(), {
           api: "task_action",
@@ -6921,6 +7363,10 @@
     }
 
     function openTaskRemindModal(id) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
       const targetName = getTaskExecutorName(it);
@@ -6966,6 +7412,10 @@
     }
 
     function openTaskDelegateModal(id) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
       document.getElementById("taskActionModalTitle").textContent = "➡️ Giao tiếp việc cho Cán bộ quản lý";
@@ -7029,8 +7479,19 @@
     }
 
     function openTaskProgressModal(id, reminderBannerText) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
+      const me = String(tasksState.myUsername || (sessionState && sessionState.user && sessionState.user.username) || "").toLowerCase();
+      const myPos = getCurrentUserPosition();
+      const isDeptHead = myPos === "truong_td" || myPos === "truong_kt";
+      if (!isRootAdminUser() && myPos !== "lanh_dao" && !isDeptHead && it.assignee !== me && it.subAssignee !== me && it.createdBy !== me) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const curPct = Number(it.progress) || 0;
       const rem = computeTaskReminderInfo(it);
       const progHist = Array.isArray(it.progressHistory) && it.progressHistory.length > 0
@@ -7112,22 +7573,37 @@
     }
 
     function openTaskCompleteModal(id) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
+      pendingCompletionAttachments = Array.isArray(it.completionAttachments)
+        ? it.completionAttachments.map(f => ({ ...f, uploading: false }))
+        : [];
       document.getElementById("taskActionModalTitle").textContent = "📤 Báo cáo Hoàn thành Công việc (Trình Lãnh đạo duyệt)";
       document.getElementById("taskActionModalBody").innerHTML = `
         <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
           <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
           <div class="text-[11px] text-purple-900">Người duyệt: <strong>${escapeHtml(getTaskLeaderName(it))}</strong> · Hạn hoàn thành: <strong>${fmtIsoToVn(it.dueDate)}</strong></div>
         </div>
+        ${renderTaskAttachmentsBlock(it.attachments, "📎 File biểu mẫu / yêu cầu được giao:")}
         <div class="space-y-2.5">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nội dung báo cáo kết quả hoàn thành *</label>
             <textarea id="taCompleteReport" rows="4" placeholder="Nêu rõ kết quả thực hiện, số liệu đã hoàn thiện, tài liệu đã bàn giao..." class="w-full px-3 py-2 rounded-xl border border-purple-300 text-xs">${escapeHtml(it.completionReport || "")}</textarea>
           </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Đường dẫn tệp / minh chứng đính kèm (nếu có)</label>
-            <input id="taCompleteAttach" type="url" value="${escapeHtml(it.completionAttachUrl || "")}" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs" />
+          <div class="rounded-xl border border-purple-200 bg-purple-50/40 p-2.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-purple-950 text-xs">📎 Đính kèm file kết quả báo cáo (Word, Excel, PDF, JPG, PNG)</span>
+              <div>
+                <input id="taCompleteFileInput" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png,.pdf" class="hidden" onchange="handleTaskFilesSelected(event, 'complete')" />
+                <button type="button" onclick="document.getElementById('taCompleteFileInput').click()" class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-extrabold cursor-pointer">📤 Tải file kết quả lên</button>
+              </div>
+            </div>
+            <div id="taCompleteFilesList" class="space-y-1"></div>
+            <input id="taCompleteAttach" type="url" value="${escapeHtml(it.completionAttachUrl || "")}" placeholder="🔗 Hoặc dán đường dẫn Google Drive đính kèm (tùy chọn)..." class="w-full px-2.5 py-1.5 rounded-lg border border-purple-200 bg-white text-xs" />
           </div>
           <div class="text-[11px] text-slate-500">✅ Sau khi gửi, tiến độ sẽ chuyển lên <strong>100% (Chờ Lãnh đạo duyệt)</strong> và hệ thống tự động gửi thông báo tới <strong>${escapeHtml(getTaskLeaderName(it))}</strong>.</div>
           <div class="flex justify-end gap-2 pt-2">
@@ -7135,18 +7611,32 @@
             <button type="button" onclick="submitTaskCompletion('${escapeHtml(id)}')" class="px-4 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold cursor-pointer">📤 Gửi báo cáo hoàn thành</button>
           </div>
         </div>`;
+      renderPendingTaskAttachmentsUi("complete");
       const m = document.getElementById("taskActionModal");
       m.classList.remove("hidden");
       m.classList.add("flex");
     }
 
     async function submitTaskCompletion(id) {
+      if (taskFileUploadingCount > 0) {
+        showToast("⏳ Đang tải tệp kết quả lên máy chủ, vui lòng chờ giây lát...");
+        return;
+      }
       const note = (document.getElementById("taCompleteReport")?.value || "").trim();
       const attachUrl = (document.getElementById("taCompleteAttach")?.value || "").trim();
       if (!note) {
         showToast("⚠️ Vui lòng nhập nội dung báo cáo kết quả hoàn thành!");
         return;
       }
+      const compMeta = (pendingCompletionAttachments || [])
+        .filter(f => f && f.fileId && f.name)
+        .map(f => ({
+          fileId: f.fileId,
+          name: f.name,
+          size: Number(f.size) || 0,
+          mimeType: f.mimeType || "application/octet-stream",
+          uploadedAt: f.uploadedAt || ""
+        }));
       try {
         const res = await jsonpCall(getApiUrl(), {
           api: "task_action",
@@ -7155,9 +7645,11 @@
           id,
           act: "submit_completion",
           note,
-          attachUrl
+          attachUrl,
+          completionAttachmentsJson: JSON.stringify(compMeta)
         }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không gửi báo cáo hoàn thành được.");
+        pendingCompletionAttachments = [];
         closeTaskActionModal();
         showToast("📤 Đã gửi báo cáo hoàn thành tới Lãnh đạo giao việc để duyệt!");
         await loadTasksData(true);
@@ -7165,6 +7657,10 @@
     }
 
     function openTaskApproveModal(id) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const it = (tasksState.items || []).find(x => x.id === id);
       if (!it) return;
       const overdue = isTaskOverdue(it);
@@ -7174,11 +7670,13 @@
           <div class="font-extrabold text-emerald-950">${escapeHtml(it.title)}</div>
           <div class="text-[11px] text-slate-600">Cán bộ thực hiện: <strong>${escapeHtml(getTaskExecutorName(it))}</strong> · Hạn: <strong>${fmtIsoToVn(it.dueDate)}</strong> ${overdue ? '<span class="text-rose-700 font-extrabold">(Quá hạn)</span>' : '<span class="text-emerald-700 font-bold">(Trong hạn)</span>'}</div>
         </div>
+        ${renderTaskAttachmentsBlock(it.attachments, "📎 File giao việc đính kèm:")}
         ${it.completionReport ? `
-          <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-xs space-y-1">
+          <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-xs space-y-1.5">
             <div class="font-bold text-purple-900">📤 Báo cáo hoàn thành của cán bộ (${escapeHtml(it.completedSubmittedAt || "")}):</div>
             <div class="whitespace-pre-line text-slate-800">${escapeHtml(it.completionReport)}</div>
-            ${it.completionAttachUrl ? `<a href="${escapeHtml(it.completionAttachUrl)}" target="_blank" rel="noopener" class="text-sky-700 font-bold hover:underline">🔗 Xem minh chứng đính kèm</a>` : ""}
+            ${renderTaskAttachmentsBlock(it.completionAttachments, "📎 File kết quả báo cáo cán bộ gửi lên:")}
+            ${it.completionAttachUrl ? `<a href="${escapeHtml(it.completionAttachUrl)}" target="_blank" rel="noopener" class="text-sky-700 font-bold hover:underline">🔗 Xem minh chứng đính kèm (Link)</a>` : ""}
           </div>` : `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">ℹ️ Cán bộ chưa gửi mục Báo cáo hoàn thành riêng (tiến độ hiện tại: ${Number(it.progress) || 0}%). Lãnh đạo vẫn có thể duyệt trực tiếp hoặc yêu cầu bổ sung.</div>`}
         <div class="space-y-2.5">
           <div>
@@ -7231,6 +7729,18 @@
     }
 
     async function confirmTaskHandover(id) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
+      const it = (tasksState.items || []).find(x => x.id === id);
+      const me = String(tasksState.myUsername || (sessionState && sessionState.user && sessionState.user.username) || "").toLowerCase();
+      const myPos = getCurrentUserPosition();
+      const canConfirm = isRootAdminUser() || myPos === "truong_kt" || myPos === "ke_toan" || myPos === "lanh_dao" || (it && String(it.assignee || "").toLowerCase() === me);
+      if (!canConfirm) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const note = window.prompt("Ghi chú xác nhận nhận chứng từ (có thể để trống):", "Đã kiểm tra và nhận đủ chứng từ");
       if (note === null) return;
       try {
@@ -7249,6 +7759,10 @@
     }
 
     async function approveTaskItem(id, isReject) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const note = window.prompt(isReject ? "Nhập yêu cầu chỉnh sửa / bổ sung:" : "Ghi chú phê duyệt (có thể để trống):", isReject ? "" : "Đồng ý duyệt hoàn thành");
       if (note === null) return;
       try {
@@ -7267,6 +7781,10 @@
     }
 
     async function deleteTaskItem(id) {
+      if (!hasAssignedOfficerPermission()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       if (!window.confirm("Bạn chắc chắn muốn xóa bản ghi này?")) return;
       try {
         const res = await jsonpCall(getApiUrl(), {
@@ -7295,7 +7813,9 @@
           <div class="text-[11px] text-slate-600">Người lập: <strong>${escapeHtml(it.createdByName || it.createdBy)}</strong> · Người nhận: <strong>${escapeHtml(it.assigneeName || it.assignee || "—")}</strong>${it.subAssigneeName ? ` · Cán bộ thực hiện: <strong>${escapeHtml(it.subAssigneeName)}</strong>` : ""}</div>
           ${rem && rem.dueIso ? `<div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">📅 Thời gian: <strong>${fmtIsoToVn(rem.startIso)} → ${fmtIsoToVn(rem.dueIso)}</strong> (${rem.totalDays} ngày) · 🔔 Mốc nhắc ${rem.remPct}%: <strong>${fmtIsoToVn(rem.remindIso)}</strong> · Xác nhận nhận việc: <strong>${it.acceptedAt ? (escapeHtml(it.acceptedBy) + " (" + escapeHtml(it.acceptedAt) + ")") : "Chưa xác nhận"}</strong></div>` : ""}
           ${it.desc ? `<div class="p-2.5 rounded-xl bg-emerald-50/40 border border-emerald-200 whitespace-pre-line">${escapeHtml(it.desc)}</div>` : ""}
+          ${renderTaskAttachmentsBlock(it.attachments, "📎 File giao việc / tài liệu đính kèm:")}
           ${it.completionReport ? `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 whitespace-pre-line"><strong class="text-purple-900">📤 Báo cáo hoàn thành:</strong><br>${escapeHtml(it.completionReport)}</div>` : ""}
+          ${renderTaskAttachmentsBlock(it.completionAttachments, "📤 File kết quả báo cáo hoàn thành:")}
           <div class="font-bold text-slate-700 pt-1">🕒 Lịch sử cập nhật &amp; giao nhận:</div>
           <div class="space-y-1.5 max-h-60 overflow-y-auto">${logsHtml}</div>
         </div>`;
@@ -7323,9 +7843,10 @@
     }
 
     function computeMonthlyEvaluationData(monthYm, filterStaffUser) {
-      const jobs = (tasksState.items || []).filter(x => x.kind === "giao_viec" && getTaskWorkMonth(x) === monthYm);
+      const curUnitM = activeUnitCode || "006310";
+      const jobs = (tasksState.items || []).filter(x => x && (!x.unitCode || x.unitCode === curUnitM) && x.kind === "giao_viec" && getTaskWorkMonth(x) === monthYm);
       const staffMap = new Map();
-      (tasksState.staff || []).forEach(s => {
+      (tasksState.staff || []).filter(s => s && String(s.username || "").toLowerCase() !== "admin" && (!s.unitCode || s.unitCode === curUnitM)).forEach(s => {
         const u = String(s.username || "").toLowerCase();
         if (!u) return;
         staffMap.set(u, {
@@ -8116,25 +8637,19 @@
     }
 
     function canAccountantCheck4336(groupObj) {
+      if (isRootAdminUser()) return true;
+      if (!canEditOtherReports()) return false;
       const pos = getCurrentUserPosition();
       if (pos === "truong_kt") return true;
       if (pos !== "ke_toan") return false;
-      const rawArea = getCurrentUserAssignedArea();
-      if (!rawArea || isFullUnitAssignedArea(rawArea, activeUnitCode || "006310")) return true;
-      if (!groupObj) return true;
-      const tokens = rawArea.split(/[,;|]/).map(stripAreaPrefixVn).filter(Boolean);
-      if (tokens.length === 0) return true;
-      const xaClean = stripAreaPrefixVn(groupObj.xa || "");
-      const dgdClean = stripAreaPrefixVn(groupObj.dgd || "");
-      const hay = `${xaClean} ${dgdClean}`.trim();
-      return tokens.some(t => (hay && hay.includes(t)) || (xaClean && t.includes(xaClean)) || (dgdClean && t.includes(dgdClean)));
+      return isGroupInMyAssignedArea(groupObj);
     }
 
     function getMyAssignedAreaList() {
       const pos = getCurrentUserPosition();
-      if (isRootAdminUser() || pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt" || pos === "truong_bp" || pos === "ke_toan") return [];
+      if (isRootAdminUser() || pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt" || pos === "truong_bp" || pos === "ke_toan" || pos === "thu_quy" || pos === "chua_phan_quyen") return [];
       const raw = getCurrentUserAssignedArea();
-      if (isFullUnitAssignedArea(raw, activeUnitCode || "006310")) return [];
+      if (!raw || isFullUnitAssignedArea(raw, activeUnitCode || "006310")) return [];
       return String(raw).split(/[,;|]/).map(stripAreaPrefixVn).filter(Boolean);
     }
 
@@ -8405,8 +8920,13 @@
         });
       }
       if (areaBadge) {
-        if (myPos4336 === "ke_toan") {
-          const scopeLbl = (!myRawArea4336 || isFullUnitAssignedArea(myRawArea4336, activeUnitCode || "006310"))
+        if (!canEditOtherReports()) {
+          areaBadge.textContent = myPos4336 === "thu_quy"
+            ? "👁️ Cán bộ Thủ quỹ: Chế độ Chỉ xem báo cáo (không có quyền tích chọn)"
+            : "👁️ Chế độ Chỉ xem (Tài khoản chưa được phân quyền tích chọn)";
+          areaBadge.classList.remove("hidden");
+        } else if (myPos4336 === "ke_toan") {
+          const scopeLbl = isFullUnitAssignedArea(myRawArea4336, activeUnitCode || "006310")
             ? "Toàn quyền PGD"
             : myRawArea4336;
           areaBadge.textContent = "📒 CB Kế toán được tích giao nhận HS VB 4336: " + scopeLbl;
@@ -8618,6 +9138,7 @@
     }
 
     async function loadReport4336Data(force) {
+      updateTasksUnitScopeUi();
       const unit = activeUnitCode || "006310";
       if (report4336State.loadedUnit !== unit) {
         report4336State.records = {};
@@ -8671,7 +9192,21 @@
       }
     }
 
+    function triggerReport4336MergerImport() {
+      if (!canEditOtherReports()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
+      const inp = document.getElementById("r4336MergerCsvInput");
+      if (inp) inp.click();
+    }
+
     async function handleReport4336MergerImport(ev) {
+      if (!canEditOtherReports()) {
+        if (ev && ev.target) ev.target.value = "";
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
       try {
@@ -8717,6 +9252,10 @@
     }
 
     async function openReport4336ProvinceSummary() {
+      if (!canSwitchAllUnits()) {
+        showNoPermissionAlert(`Tài khoản của bạn chỉ được phân quyền xem báo cáo của ${getUnitDisplayLabel(activeUnitCode || "006310")}!`);
+        return;
+      }
       showToast("⏳ Đang tổng hợp báo cáo VB 4336 toàn Chi nhánh...");
       try {
         const res = await jsonpCall(getApiUrl(), { api: "report4336_all_units", tk: sessionState.token }, 15000);
@@ -8915,6 +9454,10 @@
 
     // ---- NHẶT TỔ SÁP NHẬP (GIỐNG TÍN DỤNG -> VB4336 -> DS SÁP NHẬP) ----
     function openReport4336MergePicker(preselectOldCode) {
+      if (!canEditOtherReports()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const groups = report4336State.groups || [];
       if (groups.length === 0) {
         showToast("⚠️ Chưa có danh sách Tổ TK&VV để nhặt.");
@@ -8981,6 +9524,10 @@
 
     function submitReport4336MergePicker(ev) {
       ev.preventDefault();
+      if (!canEditOtherReports()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const oldCode = document.getElementById("mpOldGroup")?.value || "";
       const newCode = document.getElementById("mpNewGroup")?.value || "";
       if (!oldCode || !newCode) return;
@@ -9026,6 +9573,10 @@
     }
 
     function removeMergeStatusFromPicker() {
+      if (!canEditOtherReports()) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const oldCode = document.getElementById("mpOldGroup")?.value || "";
       if (!oldCode) return;
       const rec = getReport4336Record(oldCode);
@@ -9049,6 +9600,10 @@
 
     function toggleReport4336KienToan(gcode) {
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
+      if (!canManageGroup4336(grp)) {
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
+        return;
+      }
       const rec = getReport4336Record(gcode, grp);
       if (rec.status === "sap_nhap" || rec.isSeededNewMerger) {
         showToast("ℹ️ Tổ này đã thuộc Mục I (Tổ đã sáp nhập) — không đưa vào bảng Tổ Kiện toàn.");
@@ -9071,10 +9626,7 @@
     function toggleReport4336No10B(gcode) {
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
       if (!canAccountantCheck4336(grp) && !isRootAdminUser()) {
-        const pos = getCurrentUserPosition();
-        showToast(pos === "ke_toan"
-          ? `🔒 Bạn chỉ được tích [Sáp nhập ko 10B] cho các xã/điểm GD được phân công theo dõi (${grp ? grp.xa : "ngoài địa bàn"}).`
-          : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích [Sáp nhập ko 10B].");
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
         return;
       }
       const rec = getReport4336Record(gcode, grp);
@@ -9097,10 +9649,7 @@
     function toggleReport4336Doc(gcode, docKey) {
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
       if (!canAccountantCheck4336(grp)) {
-        const pos = getCurrentUserPosition();
-        showToast(pos === "ke_toan"
-          ? `🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (${grp ? grp.xa : "ngoài địa bàn"}).`
-          : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích xác nhận hồ sơ đã nhận.");
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
         return;
       }
       const rec = getReport4336Record(gcode, grp);
@@ -9123,10 +9672,7 @@
     function toggleReport4336AcctAll(gcode) {
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
       if (!canAccountantCheck4336(grp)) {
-        const pos = getCurrentUserPosition();
-        showToast(pos === "ke_toan"
-          ? `🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (${grp ? grp.xa : "ngoài địa bàn"}).`
-          : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã này mới được tích xác nhận hồ sơ đã nhận.");
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
         return;
       }
       const rec = getReport4336Record(gcode, grp);
@@ -9228,7 +9774,7 @@
       if (!gcode) return;
       const grp = (report4336State.allGroups || []).find(x => x.code === gcode) || null;
       if (!canAccountantCheck4336(grp) && !isRootAdminUser()) {
-        showToast("🔒 Chỉ cán bộ chấm (Kế toán phụ trách / Trưởng BP Kế toán) mới được cập nhật ghi chú nhận thêm.");
+        showNoPermissionAlert(NO_FEATURE_PERMISSION_MSG);
         return;
       }
       const val = (document.getElementById("r4336NoteInput")?.value || "").trim();
@@ -9520,9 +10066,10 @@
                 class="px-2 py-1 rounded-lg border text-[11px] font-extrabold transition ${canCheckGroup ? 'cursor-pointer' : 'opacity-75 cursor-not-allowed'} ${cls}">${checked ? "✓" : "✕"} ${dk.label}</button>`;
             }).join("");
 
+            const canManageGroup = canManageGroup4336(g);
             const ktToggleBtn = rec.status !== "sap_nhap"
               ? `<button type="button" onclick="toggleReport4336KienToan('${escapeHtml(g.code)}')"
-                  class="px-2 py-1 rounded-lg border text-[11px] font-extrabold cursor-pointer transition ${isKt ? 'bg-indigo-600 border-indigo-700 text-white' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-900'}">
+                  class="px-2 py-1 rounded-lg border text-[11px] font-extrabold transition ${canManageGroup ? 'cursor-pointer' : 'opacity-75 cursor-not-allowed'} ${isKt ? 'bg-indigo-600 border-indigo-700 text-white' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-900'}">
                   ${isKt ? '☑ Tổ Kiện toàn' : '☐ Tổ Kiện toàn'}
                 </button>`
               : "";
@@ -9959,7 +10506,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="openReport4336MergePicker('')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">➕ Nhặt thêm tổ SN</button>
-              <button type="button" onclick="document.getElementById('r4336MergerCsvInput').click()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold cursor-pointer">📥 Nạp CSV/JSON</button>
+              <button type="button" onclick="triggerReport4336MergerImport()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold cursor-pointer">📥 Nạp CSV/JSON</button>
               <button type="button" onclick="printReport4336MergersSubreport()" class="px-3 py-1.5 rounded-xl bg-white text-sky-900 hover:bg-sky-50 text-xs font-extrabold cursor-pointer">🖨️ Xem &amp; In BC Phụ</button>
             </div>
           </div>
@@ -10280,7 +10827,12 @@
     }
 
     function switchReportTtuqView(view) {
-      reportTtuqState.viewMode = view || "branch";
+      let nextView = view || (canSwitchAllUnits() ? "branch" : "pgd_summary");
+      if (nextView === "branch" && !canSwitchAllUnits()) {
+        showNoPermissionAlert(`Tài khoản của bạn chỉ được phân quyền xem báo cáo của ${getUnitDisplayLabel(activeUnitCode || "006310")}!`);
+        nextView = "pgd_summary";
+      }
+      reportTtuqState.viewMode = nextView;
       reportTtuqState.detailLimit = 120;
       document.querySelectorAll(".ttuq-view-btn").forEach(btn => {
         const active = btn.dataset.ttuqView === reportTtuqState.viewMode;
@@ -10365,8 +10917,10 @@
     }
 
     async function loadReportTtuqData(force) {
+      updateTasksUnitScopeUi();
       populateReportTtuqFilters();
       renderReportTtuq();
+      if (!canSwitchAllUnits()) return;
       if (!force && reportTtuqState.cloudLoaded) return;
       try {
         const res = await jsonpCall(getApiUrl(), { api: "report_ttuq_all_units", tk: sessionState.token }, 12000);
@@ -10399,6 +10953,12 @@
 
       const box = document.getElementById("reportTtuqBody");
       if (!box) return;
+
+      if (reportTtuqState.viewMode === "branch" && !canSwitchAllUnits()) {
+        reportTtuqState.viewMode = "pgd_summary";
+        const fBarAuto = document.getElementById("ttuqFilterBar");
+        if (fBarAuto) fBarAuto.classList.remove("hidden");
+      }
 
       if (reportTtuqState.viewMode === "branch") {
         const { rows, totals, latestDateStr } = getTtuqBranchRows();
@@ -10500,8 +11060,52 @@
 
         const pRows = Array.from(byPoint.values()).sort((a, b) => b.custs.size - a.custs.size || a.xa.localeCompare(b.xa, "vi"));
         const gRows = Array.from(byGroup.values()).sort((a, b) => b.custs.size - a.custs.size || a.xa.localeCompare(b.xa, "vi"));
+        const curBaseline = TTUQ_BRANCH_BASELINES.find(b => b.unitCode === (activeUnitCode || "006310"));
+        let ownPgdCompareHtml = "";
+        if (curBaseline) {
+          const snapDt = (appData && appData.meta && appData.meta.snapshotDate) ? appData.meta.snapshotDate : "Hiện tại";
+          const curMiss = pgd.missingCustCount;
+          const done3011 = Math.max(0, curBaseline.base1011 - curBaseline.prev3011);
+          const pct3011 = curBaseline.base1011 > 0 ? (done3011 * 100 / curBaseline.base1011) : 0;
+          const doneCur = Math.max(0, curBaseline.base1011 - curMiss);
+          const pctCur = curBaseline.base1011 > 0 ? (doneCur * 100 / curBaseline.base1011) : 0;
+          ownPgdCompareHtml = `
+            <div class="bg-white/95 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+              <div class="px-3.5 py-2 bg-amber-700 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-extrabold">📈 Tiến độ rà soát bổ sung TT Người uỷ quyền — ${escapeHtml(unitLbl)}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-white/20 font-extrabold">Tỷ lệ hoàn thành PGD: ${pctCur.toFixed(1)}%</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-[11px] border-collapse text-center">
+                  <thead>
+                    <tr class="bg-amber-50 text-amber-950 font-bold">
+                      <th class="px-2 py-1.5 border border-slate-200">SL 10/11/2026<br/>(Chưa TTUQ)</th>
+                      <th class="px-2 py-1.5 border border-slate-200 bg-sky-50">SL 30/11/2026<br/>(Còn phải BS)</th>
+                      <th class="px-2 py-1.5 border border-slate-200 bg-sky-50">Đã ĐK BS<br/>(đến 30/11)</th>
+                      <th class="px-2 py-1.5 border border-slate-200 bg-sky-50">Tỷ lệ<br/>(30/11)</th>
+                      <th class="px-2 py-1.5 border border-slate-200 bg-emerald-50">SL ${escapeHtml(snapDt)}<br/>(Còn phải BS)</th>
+                      <th class="px-2 py-1.5 border border-slate-200 bg-emerald-50">Đã ĐK BS<br/>(Hiện tại)</th>
+                      <th class="px-2 py-1.5 border border-slate-200 bg-emerald-50">Tỷ lệ hoàn thành</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="font-bold">
+                      <td class="px-2 py-1.5 border border-slate-200">${curBaseline.base1011.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200">${curBaseline.prev3011.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200">${done3011.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200">${pct3011.toFixed(1)}%</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-rose-700 font-extrabold">${curMiss.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-emerald-800 font-extrabold">${doneCur.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-emerald-800 font-extrabold bg-emerald-50/70">${pctCur.toFixed(1)}%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>`;
+        }
 
         box.innerHTML = `
+          ${ownPgdCompareHtml}
           <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
             <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex items-center justify-between text-xs">
               <h4 class="font-extrabold">📊 Tổng hợp KH / Món vay chưa có Người uỷ quyền theo Xã → Điểm GD — ${escapeHtml(unitLbl)}</h4>
@@ -10638,6 +11242,10 @@
     }
 
     function printReportTtuqBranchSummary() {
+      if (!canSwitchAllUnits()) {
+        showNoPermissionAlert(`Tài khoản của bạn chỉ được phân quyền xem & in báo cáo của ${getUnitDisplayLabel(activeUnitCode || "006310")}!`);
+        return;
+      }
       const { rows, totals, latestDateStr } = getTtuqBranchRows();
       const todayStr = new Date().toLocaleDateString("vi-VN");
       const html = `
@@ -10764,6 +11372,12 @@
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       let csv = "\uFEFF";
       let filename = "Sao_ke_chua_co_nguoi_uy_quyen.csv";
+      if (reportTtuqState.viewMode === "branch" && !canSwitchAllUnits()) {
+        reportTtuqState.viewMode = "pgd_summary";
+        const fBarAuto = document.getElementById("ttuqFilterBar");
+        if (fBarAuto) fBarAuto.classList.remove("hidden");
+      }
+
       if (reportTtuqState.viewMode === "branch") {
         const { rows, totals, latestDateStr } = getTtuqBranchRows();
         filename = `Tong_hop_TTUQ_Toan_CN_${latestDateStr.replace(/\//g, "")}.csv`;
@@ -11888,11 +12502,112 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung" || p === "thu_quy") return p;
+  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung" || p === "thu_quy" || p === "chua_phan_quyen") return p;
   if (p === "truong_bp") return "truong_td";
   if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
   return "tin_dung";
+}
+
+var HTNV_NO_PERMISSION_MSG = "Tài khoản của bạn chưa được phân quyền nên chưa sử dụng được tính năng này!";
+
+function normVnServer(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripAreaPfxServer(str) {
+  return normVnServer(str).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
+}
+
+function isFullPgdAssignedAreaServer(rawArea) {
+  var norm = normVnServer(rawArea);
+  if (!norm || norm === "chua_phan_quyen" || norm === "none") return false;
+  return norm.indexOf("toan quyen") >= 0 || norm === "toan pgd" || norm === "tat ca" || norm === "*";
+}
+
+function hasAssignedOfficerPermissionServer(session) {
+  if (!session) return false;
+  if (isRootAdminSession(session)) return true;
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "chua_phan_quyen" || !pos) return false;
+  if (pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt" || pos === "thu_quy") return true;
+  var rawArea = String(session.assignedArea || "").trim();
+  if (!rawArea) return false;
+  var normArea = normVnServer(rawArea);
+  if (!normArea || normArea === "chua_phan_quyen" || normArea === "none") return false;
+  return true;
+}
+
+function canEditReport4336Server(session) {
+  if (!hasAssignedOfficerPermissionServer(session)) return false;
+  if (isRootAdminSession(session)) return true;
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "thu_quy") return false;
+  return true;
+}
+
+function parseTaskAttachmentsMeta(rawJson) {
+  if (rawJson === undefined || rawJson === null || rawJson === "") return null;
+  try {
+    var arr = (typeof rawJson === "string") ? JSON.parse(rawJson) : rawJson;
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < 10; i++) {
+      var f = arr[i];
+      if (!f || typeof f !== "object") continue;
+      var fid = String(f.fileId || "").trim().substring(0, 140);
+      var fname = String(f.name || "").trim().substring(0, 200);
+      if (!fname) continue;
+      out.push({
+        fileId: fid,
+        name: fname,
+        size: Number(f.size) || 0,
+        mimeType: String(f.mimeType || "application/octet-stream").trim().substring(0, 120),
+        uploadedAt: String(f.uploadedAt || "").trim().substring(0, 40)
+      });
+    }
+    return out;
+  } catch (eAtt) {
+    return null;
+  }
+}
+
+function resolveTaskUploadMimeType(fileName, rawMime) {
+  var low = String(fileName || "").trim().toLowerCase();
+  if (/\.pdf$/.test(low)) return "application/pdf";
+  if (/\.docx$/.test(low)) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (/\.doc$/.test(low)) return "application/msword";
+  if (/\.xlsx$/.test(low)) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  if (/\.xls$/.test(low)) return "application/vnd.ms-excel";
+  if (/\.csv$/.test(low)) return "text/csv";
+  if (/\.png$/.test(low)) return "image/png";
+  if (/\.(jpg|jpeg)$/.test(low)) return "image/jpeg";
+  return String(rawMime || "application/octet-stream").trim();
+}
+
+function isAreaAllowedForSessionServer(session, reqXa, reqDgd) {
+  if (!hasAssignedOfficerPermissionServer(session)) return false;
+  if (isRootAdminSession(session)) return true;
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt") return true;
+  var myArea = String(session.assignedArea || "").trim();
+  if (isFullPgdAssignedAreaServer(myArea)) return true;
+  var xaClean = stripAreaPfxServer(reqXa || "");
+  var dgdClean = stripAreaPfxServer(reqDgd || "");
+  if (!xaClean && !dgdClean) return true;
+  var tokens = myArea.split(/[,;|]/).map(stripAreaPfxServer).filter(function(x) { return !!x; });
+  if (tokens.length === 0) return false;
+  var hay = (xaClean + " " + dgdClean).trim();
+  return tokens.some(function(t) {
+    return (hay && hay.indexOf(t) >= 0) || (xaClean && t.indexOf(xaClean) >= 0) || (dgdClean && t.indexOf(dgdClean) >= 0);
+  });
 }
 
 function getAccountsList() {
@@ -13190,7 +13905,10 @@ function doGet(e) {
 
     if (p.api === "tasks_list") {
       var allStaff = getAccountsList()
-        .filter(function(a) { return a.active !== false && (a.unitCode === taskUnit || a.unitCode === "*"); })
+        .filter(function(a) {
+          var uLow = String(a.username || "").trim().toLowerCase();
+          return a.active !== false && uLow !== "admin" && String(a.unitCode || HTNV_DEFAULT_UNIT_CODE) === taskUnit;
+        })
         .map(function(a) {
           return {
             username: a.username,
@@ -13200,6 +13918,12 @@ function doGet(e) {
             unitCode: a.unitCode || taskUnit
           };
         });
+      var unitItems = readUnitTasks(taskUnit).filter(function(it) {
+        if (!it) return false;
+        var itUc = sanitizeUnitCode(it.unitCode || "");
+        if (!itUc) return taskUnit === HTNV_DEFAULT_UNIT_CODE;
+        return itUc === taskUnit;
+      });
       var myNotifs = readUnitTaskNotifs(taskUnit)
         .filter(function(n) { return String(n.toUser || "").toLowerCase() === myTaskUser; })
         .slice(0, 40);
@@ -13210,13 +13934,17 @@ function doGet(e) {
         myFullname: sTask.fullname,
         myPosition: myPos,
         myAssignedArea: String(sTask.assignedArea || "").trim(),
+        hasPermission: hasAssignedOfficerPermissionServer(sTask),
         staff: allStaff,
-        items: readUnitTasks(taskUnit),
+        items: unitItems,
         notifs: myNotifs
       }, cb);
     }
 
     if (p.api === "task_save") {
+      if (!hasAssignedOfficerPermissionServer(sTask)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var tKind = String(p.kind || "giao_viec").trim();
       var tTitle = String(p.title || "").trim();
       if (!tTitle) {
@@ -13237,6 +13965,19 @@ function doGet(e) {
       var tDueDate = String(p.dueDate || "").trim();
       var tAssignee = String(p.assignee || "").trim().toLowerCase();
       var tAssigneeName = String(p.assigneeName || "").trim();
+      if (tAssignee) {
+        var accCheckT = getAccountsList();
+        for (var acti = 0; acti < accCheckT.length; acti++) {
+          if (String(accCheckT[acti].username || "").trim().toLowerCase() === tAssignee) {
+            var targetUcT = String(accCheckT[acti].unitCode || HTNV_DEFAULT_UNIT_CODE);
+            if (targetUcT !== "*" && targetUcT !== taskUnit) {
+              return outputJsonOrJsonp({ status: "error", message: "Chỉ được giao việc / giao nhận chứng từ cho cán bộ cùng PGD " + taskUnit + "." }, cb);
+            }
+            break;
+          }
+        }
+      }
+      var parsedAtts = parseTaskAttachmentsMeta(p.attachmentsJson);
       var recObj = {
         id: tid || ("TV_" + Date.now().toString(36) + "_" + Math.floor(100 + Math.random() * 900)),
         kind: tKind,
@@ -13251,6 +13992,7 @@ function doGet(e) {
         docQty: String(p.docQty || "").trim(),
         period: String(p.period || "").trim(),
         attachUrl: String(p.attachUrl || "").trim(),
+        attachments: parsedAtts || [],
         createdBy: myTaskUser,
         createdByName: sTask.fullname || sTask.username,
         createdByPos: myPos,
@@ -13276,6 +14018,7 @@ function doGet(e) {
         progressHistory: [],
         completionReport: "",
         completionAttachUrl: "",
+        completionAttachments: [],
         completedSubmittedAt: "",
         completedSubmittedBy: "",
         progress: Number(p.progress) || 0,
@@ -13286,10 +14029,11 @@ function doGet(e) {
         approvedAt: "",
         approvalRating: "",
         approvalNote: "",
-        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : ("Khởi tạo & giao việc (từ " + tStartDate + " đến " + (tDueDate || "—") + ", nhắc mốc " + remPct + "%)")) }]
+        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: (tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : ("Khởi tạo & giao việc (từ " + tStartDate + " đến " + (tDueDate || "—") + ", nhắc mốc " + remPct + "%)"))) + ((parsedAtts && parsedAtts.length > 0) ? (" [Đính kèm " + parsedAtts.length + " file]") : "") }]
       };
       if (idxT >= 0) {
         var old = listT[idxT];
+        recObj.attachments = (parsedAtts !== null) ? parsedAtts : (Array.isArray(old.attachments) ? old.attachments : []);
         recObj.createdBy = old.createdBy;
         recObj.createdByName = old.createdByName;
         recObj.createdByPos = old.createdByPos;
@@ -13311,6 +14055,7 @@ function doGet(e) {
         recObj.progressHistory = Array.isArray(old.progressHistory) ? old.progressHistory : [];
         recObj.completionReport = old.completionReport || "";
         recObj.completionAttachUrl = old.completionAttachUrl || "";
+        recObj.completionAttachments = Array.isArray(old.completionAttachments) ? old.completionAttachments : [];
         recObj.completedSubmittedAt = old.completedSubmittedAt || "";
         recObj.completedSubmittedBy = old.completedSubmittedBy || "";
         recObj.confirmedBy = old.confirmedBy || "";
@@ -13330,7 +14075,7 @@ function doGet(e) {
             tAssignee,
             recObj,
             "new_task",
-            "Bạn vừa được giao việc mới (từ " + tStartDate + " đến " + (tDueDate || "—") + "). Vui lòng xác nhận đã nhận việc!",
+            "Bạn vừa được giao việc mới (từ " + tStartDate + " đến " + (tDueDate || "—") + ")" + (recObj.attachments.length > 0 ? (" — có " + recObj.attachments.length + " file đính kèm") : "") + ". Vui lòng xác nhận đã nhận việc!",
             "accept",
             true
           );
@@ -13342,6 +14087,9 @@ function doGet(e) {
     }
 
     if (p.api === "task_action") {
+      if (!hasAssignedOfficerPermissionServer(sTask)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var aId = String(p.id || "").trim();
       var aAct = String(p.act || "").trim();
       var aNote = String(p.note || "").trim();
@@ -13362,6 +14110,16 @@ function doGet(e) {
         var delUser = String(p.delegateTo || "").trim().toLowerCase();
         var delName = String(p.delegateName || delUser).trim();
         if (!delUser) return outputJsonOrJsonp({ status: "error", message: "Vui lòng chọn cán bộ quản lý nhận việc." }, cb);
+        var accCheckD = getAccountsList();
+        for (var acdi = 0; acdi < accCheckD.length; acdi++) {
+          if (String(accCheckD[acdi].username || "").trim().toLowerCase() === delUser) {
+            var targetUcD = String(accCheckD[acdi].unitCode || HTNV_DEFAULT_UNIT_CODE);
+            if (targetUcD !== "*" && targetUcD !== taskUnit) {
+              return outputJsonOrJsonp({ status: "error", message: "Chỉ được giao tiếp công việc cho cán bộ cùng PGD " + taskUnit + "." }, cb);
+            }
+            break;
+          }
+        }
         itemA.subAssignee = delUser;
         itemA.subAssigneeName = delName;
         itemA.delegatedBy = myTaskUser;
@@ -13459,6 +14217,8 @@ function doGet(e) {
         }
         itemA.completionReport = aNote || "Đã hoàn thành công việc theo yêu cầu.";
         if (p.attachUrl) itemA.completionAttachUrl = String(p.attachUrl).trim();
+        var parsedCompAtts = parseTaskAttachmentsMeta(p.completionAttachmentsJson);
+        if (parsedCompAtts !== null) itemA.completionAttachments = parsedCompAtts;
         itemA.completedSubmittedAt = nowTaskStr;
         itemA.completedSubmittedBy = actorName;
         itemA.progressHistory.unshift({ at: nowTaskStr, by: actorName, progress: 100, note: "Báo cáo hoàn thành: " + itemA.completionReport });
@@ -13480,12 +14240,19 @@ function doGet(e) {
           }
         });
       } else if (aAct === "handover_confirm") {
+        var itemAssigneeLow = String(itemA.assignee || "").trim().toLowerCase();
+        if (!isRootAdminSession(sTask) && myTaskUser !== itemAssigneeLow && myPos !== "truong_kt" && myPos !== "ke_toan" && myPos !== "lanh_dao") {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+        }
         itemA.status = "da_nhan";
         itemA.progress = 100;
         itemA.confirmedBy = actorName;
         itemA.confirmedAt = nowTaskStr;
         itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Đã xác nhận nhận đủ chứng từ" + (aNote ? (" — " + aNote) : "") });
       } else if (aAct === "approve") {
+        if (!isRootAdminSession(sTask) && myPos !== "lanh_dao" && myPos !== "truong_td" && myPos !== "truong_kt" && myTaskUser !== String(itemA.createdBy || "").trim().toLowerCase() && myTaskUser !== currentLeader) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+        }
         itemA.status = "hoan_thanh";
         itemA.progress = 100;
         itemA.pendingProgressReport = false;
@@ -13507,6 +14274,9 @@ function doGet(e) {
           );
         }
       } else if (aAct === "reject") {
+        if (!isRootAdminSession(sTask) && myPos !== "lanh_dao" && myPos !== "truong_td" && myPos !== "truong_kt" && myTaskUser !== String(itemA.createdBy || "").trim().toLowerCase() && myTaskUser !== currentLeader) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+        }
         itemA.status = "dang_lam";
         itemA.pendingProgressReport = true;
         if (itemA.progress >= 100) itemA.progress = 80;
@@ -13531,6 +14301,9 @@ function doGet(e) {
     }
 
     if (p.api === "task_delete") {
+      if (!hasAssignedOfficerPermissionServer(sTask)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var dId = String(p.id || "").trim();
       var listD = readUnitTasks(taskUnit);
       var targetD = null;
@@ -13607,10 +14380,15 @@ function doGet(e) {
     }
 
     if (p.api === "report4336_save") {
+      if (!canEditReport4336Server(sR)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var gcode = String(p.gcode || "").trim();
       if (!gcode) return outputJsonOrJsonp({ status: "error", message: "Thiếu mã Tổ TK&VV." }, cb);
       var myPosR = normalizePosition(sR.position, sR.username, sR.role);
       var saveMode = String(p.mode || "acct").trim();
+      var reqXa = String(p.xa || "").trim();
+      var reqDgd = String(p.dgd || "").trim();
       var mapR = readReport4336Map();
       var prev = mapR[gcode] || {};
       var prevDocs = prev.docs || {};
@@ -13619,35 +14397,14 @@ function doGet(e) {
       if (saveMode === "acct" || saveMode === "no10b" || saveMode === "note") {
         var allowAdminOverride = (saveMode === "no10b" || saveMode === "note") && isRootAdminSession(sR);
         if (!allowAdminOverride && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
-          var denyMsg = saveMode === "note"
-            ? "🔒 Chỉ cán bộ chấm (Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã) mới được ghi chú nhận thêm."
-            : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận.";
-          return outputJsonOrJsonp({ status: "error", message: denyMsg }, cb);
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Chỉ Trưởng BP Kế toán hoặc CB Kế toán được phân quyền mới tích nhận hồ sơ)." }, cb);
         }
-        if (!allowAdminOverride && myPosR === "ke_toan") {
-          var myAreaR = String(sR.assignedArea || "").trim();
-          var normAreaCheck = function(str) {
-            return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
-          };
-          var stripAreaPfx = function(str) {
-            return normAreaCheck(str).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
-          };
-          var normMyArea = normAreaCheck(myAreaR);
-          var isFullPgdArea = !normMyArea || normMyArea.indexOf("toan quyen") >= 0 || normMyArea === "toan pgd" || normMyArea === "tat ca" || normMyArea === "*";
-          var reqXa = String(p.xa || "").trim();
-          var reqDgd = String(p.dgd || "").trim();
-          if (!isFullPgdArea && (reqXa || reqDgd)) {
-            var areaTokens = myAreaR.split(/[,;|]/).map(stripAreaPfx).filter(function(x) { return !!x; });
-            var xaClean = stripAreaPfx(reqXa);
-            var dgdClean = stripAreaPfx(reqDgd);
-            var groupHay = (xaClean + " " + dgdClean).trim();
-            var allowedArea = areaTokens.some(function(t) {
-              return (groupHay && groupHay.indexOf(t) >= 0) || (xaClean && t.indexOf(xaClean) >= 0) || (dgdClean && t.indexOf(dgdClean) >= 0);
-            });
-            if (!allowedArea) {
-              return outputJsonOrJsonp({ status: "error", message: "🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (" + myAreaR + ")." }, cb);
-            }
-          }
+        if (!allowAdminOverride && myPosR === "ke_toan" && !isAreaAllowedForSessionServer(sR, reqXa, reqDgd)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Ngoài xã/điểm GD được phân quyền)." }, cb);
+        }
+      } else if (!isRootAdminSession(sR) && (myPosR === "ke_toan" || myPosR === "tin_dung")) {
+        if (!isAreaAllowedForSessionServer(sR, reqXa, reqDgd)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Ngoài xã/điểm GD được phân quyền)." }, cb);
         }
       }
 
@@ -13763,11 +14520,18 @@ function doGet(e) {
     var chkAll = verifySessionDetailed(p.tk);
     if (!chkAll.ok) return buildAuthFailResponse(chkAll, cb);
     var sAll = chkAll.session;
+    var canViewAllUnits4336 = isRootAdminSession(sAll) || sAll.unitCode === "*";
     var branchList = getBranchUnitsList();
     var idxUnits = getUnitsIndexObj();
     var unitMap = {};
     branchList.forEach(function(b) { unitMap[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
     Object.keys(idxUnits).forEach(function(k) { if (!unitMap[k]) unitMap[k] = (idxUnits[k] && idxUnits[k].unitName) || ("PGD " + k); });
+    if (!canViewAllUnits4336) {
+      var myOnlyUc4336 = resolveAuthorizedUnit(sAll, "");
+      var onlyName4336 = unitMap[myOnlyUc4336] || ("PGD " + myOnlyUc4336);
+      unitMap = {};
+      unitMap[myOnlyUc4336] = onlyName4336;
+    }
     var summaries = [];
     Object.keys(unitMap).sort().forEach(function(uc) {
       var recMap = readDriveJsonHelper("htnv_report4336_" + uc + ".json", {});
@@ -13816,12 +14580,19 @@ function doGet(e) {
     var chkTtuq = verifySessionDetailed(p.tk);
     if (!chkTtuq.ok) return buildAuthFailResponse(chkTtuq, cb);
     var sTtuq = chkTtuq.session;
+    var canViewAllTtuq = isRootAdminSession(sTtuq) || sTtuq.unitCode === "*";
     var idxTtuq = getUnitsIndexObj();
     var propsTtuq = PropertiesService.getScriptProperties();
     var branchTtuq = getBranchUnitsList();
     var uMapTtuq = {};
     branchTtuq.forEach(function(b) { uMapTtuq[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
     Object.keys(idxTtuq).forEach(function(k) { if (!uMapTtuq[k]) uMapTtuq[k] = (idxTtuq[k] && idxTtuq[k].unitName) || ("PGD " + k); });
+    if (!canViewAllTtuq) {
+      var myOnlyUcTtuq = resolveAuthorizedUnit(sTtuq, "");
+      var onlyNameTtuq = uMapTtuq[myOnlyUcTtuq] || ("PGD " + myOnlyUcTtuq);
+      uMapTtuq = {};
+      uMapTtuq[myOnlyUcTtuq] = onlyNameTtuq;
+    }
     var ttuqList = [];
     Object.keys(uMapTtuq).sort().forEach(function(uc) {
       var info = idxTtuq[uc] || {};
@@ -13965,7 +14736,15 @@ function doGet(e) {
     var nowMsS = Date.now();
     var actObj = getUserActivityObj();
     var avatarsC = getAvatarsMap();
-    var allAccsC = getAccountsList().filter(function(a) { return a.active !== false; });
+    var allAccsC = getAccountsList().filter(function(a) {
+      if (!a || a.active === false) return false;
+      var uLower = String(a.username || "").trim().toLowerCase();
+      var rLower = String(a.role || "").trim().toLowerCase();
+      var ucStr = String(a.unitCode || "").trim();
+      // Ẩn tài khoản Quản trị viên khỏi mục Zalo HTNV (Tin nhắn)
+      if (uLower === "admin" || rLower === "admin" || ucStr === "*") return false;
+      return true;
+    });
     var contacts = allAccsC.map(function(a) {
       var uKey = String(a.username || "").trim().toLowerCase();
       var actRec = actObj[uKey] || null;
@@ -13974,6 +14753,7 @@ function doGet(e) {
       return {
         username: uKey,
         fullname: a.fullname || a.username,
+        role: a.role || "user",
         position: normalizePosition(a.position, a.username, a.role),
         unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
         avatar: avatarsC[uKey] || "",
@@ -14064,11 +14844,100 @@ function doPost(e) {
       }
 
       if (payload.action === "saveReport4336Mergers") {
+        if (!canEditReport4336Server(sPost)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, "");
+        }
         var mUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
         if (!mUnit || mUnit === "*") mUnit = HTNV_DEFAULT_UNIT_CODE;
         var mArr = Array.isArray(payload.mergers) ? payload.mergers : [];
         writeDriveJsonHelper("htnv_report4336_mergers_" + mUnit + ".json", mArr);
         return outputJsonOrJsonp({ status: "ok", unitCode: mUnit, count: mArr.length, message: "✅ Đã lưu DS Tổ Sáp nhập (" + mArr.length + " dòng) cho PGD " + mUnit }, "");
+      }
+
+      if (payload.action === "uploadTaskFile") {
+        if (!hasAssignedOfficerPermissionServer(sPost)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, "");
+        }
+        var origName = String(payload.fileName || "").trim();
+        if (!origName || !/\.(doc|docx|xls|xlsx|csv|jpg|jpeg|png|pdf)$/i.test(origName)) {
+          return outputJsonOrJsonp({ status: "error", message: "Chỉ hỗ trợ upload file Word (.doc/.docx), Excel (.xls/.xlsx/.csv), Ảnh (.jpg/.png) hoặc PDF (.pdf)!" }, "");
+        }
+        var rawB64 = String(payload.base64Data || "").trim();
+        var commaIdx = rawB64.indexOf(",");
+        if (rawB64.indexOf("data:") === 0 && commaIdx > 0) {
+          rawB64 = rawB64.slice(commaIdx + 1);
+        }
+        if (!rawB64) {
+          return outputJsonOrJsonp({ status: "error", message: "Dữ liệu file trống, vui lòng chọn lại file." }, "");
+        }
+        if (rawB64.length > 25000000) {
+          return outputJsonOrJsonp({ status: "error", message: "Dung lượng file vượt quá giới hạn 18MB." }, "");
+        }
+        var tfUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!tfUnit || tfUnit === "*") tfUnit = HTNV_DEFAULT_UNIT_CODE;
+        var tfMime = resolveTaskUploadMimeType(origName, payload.mimeType);
+        var tfBytes = Utilities.base64Decode(rawB64);
+        var safeOrig = origName.replace(/[^a-zA-Z0-9._\u00C0-\u1EF9 -]/g, "_").substring(0, 140);
+        var storeName = "htnv_tf_" + tfUnit + "_" + Date.now() + "_" + safeOrig;
+        var tfFolder = getOrCreatePrivateFolder();
+        var tfBlob = Utilities.newBlob(tfBytes, tfMime, storeName);
+        var tfCreated = tfFolder.createFile(tfBlob);
+        var tfAt = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+        tfCreated.setDescription(JSON.stringify({
+          unitCode: tfUnit,
+          origName: origName,
+          mimeType: tfMime,
+          size: tfBytes.length,
+          by: postU,
+          at: tfAt
+        }));
+        return outputJsonOrJsonp({
+          status: "ok",
+          file: {
+            fileId: tfCreated.getId(),
+            name: origName,
+            size: tfBytes.length,
+            mimeType: tfMime,
+            unitCode: tfUnit,
+            uploadedAt: tfAt
+          }
+        }, "");
+      }
+
+      if (payload.action === "downloadTaskFile") {
+        var reqFid = String(payload.fileId || "").trim();
+        if (!reqFid) {
+          return outputJsonOrJsonp({ status: "error", message: "Thiếu mã file đính kèm." }, "");
+        }
+        var dlUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!dlUnit || dlUnit === "*") dlUnit = HTNV_DEFAULT_UNIT_CODE;
+        var dfObj = DriveApp.getFileById(reqFid);
+        var dfName = String(dfObj.getName() || "");
+        if (dfName.indexOf("htnv_tf_") !== 0) {
+          return outputJsonOrJsonp({ status: "error", message: "Không được phép truy cập tệp này." }, "");
+        }
+        var descMeta = {};
+        try { descMeta = JSON.parse(String(dfObj.getDescription() || "{}")) || {}; } catch (eDm) { descMeta = {}; }
+        var fileUnit = String(descMeta.unitCode || "");
+        if (!fileUnit) {
+          var mPre = dfName.match(/^htnv_tf_([a-zA-Z0-9_-]+)_/);
+          if (mPre) fileUnit = mPre[1];
+        }
+        if (!isRootAdminSession(sPost) && String(sPost.unitCode || "") !== "*" && fileUnit && fileUnit !== dlUnit) {
+          return outputJsonOrJsonp({ status: "error", message: "Tệp đính kèm thuộc PGD khác, bạn không có quyền tải!" }, "");
+        }
+        var dlBlob = dfObj.getBlob();
+        var dlBytes = dlBlob.getBytes();
+        var outOrigName = String(descMeta.origName || dfName.replace(/^htnv_tf_[^_]+_\d+_/, ""));
+        var outMime = resolveTaskUploadMimeType(outOrigName, descMeta.mimeType || dlBlob.getContentType());
+        return outputJsonOrJsonp({
+          status: "ok",
+          fileId: reqFid,
+          fileName: outOrigName,
+          mimeType: outMime,
+          size: dlBytes.length,
+          base64Data: Utilities.base64Encode(dlBytes)
+        }, "");
       }
 
       if (payload.action === "chatSendMedia") {
@@ -14549,18 +15418,6 @@ function doPost(e) {
         landscape: false
       },
       {
-        id: "mau_03tgtt",
-        group: "account",
-        icon: "👥",
-        badge: "03 & 03A/TGTT",
-        title: "Mở Tài khoản Chung (Mẫu 03/TGTT & 03A)",
-        desc: "Hồ sơ mở tài khoản thanh toán chung (cộng đồng rừng / đồng sở hữu 3 người) chuẩn NHCSXH.",
-        defaultUrl: "",
-        bundledFile: "tools/mau_03tgtt.html",
-        builtinType: "03tgtt",
-        landscape: false
-      },
-      {
         id: "mau_08tgtt",
         group: "account",
         icon: "📝",
@@ -14581,18 +15438,6 @@ function doPost(e) {
         defaultUrl: "",
         bundledFile: "tools/mau_01tgtv.html",
         builtinType: "01tgtv",
-        landscape: false
-      },
-      {
-        id: "mau_10tgtt",
-        group: "account",
-        icon: "🔒",
-        badge: "Mẫu 10/TGTT",
-        title: "Đóng Tài khoản Thanh toán (Mẫu 10/TGTT)",
-        desc: "Giấy đề nghị đóng tài khoản thanh toán hỗ trợ cả 2 chế độ: 1 Cá nhân & 3 Người cộng đồng rừng.",
-        defaultUrl: "",
-        bundledFile: "tools/mau_10tgtt.html",
-        builtinType: "10tgtt",
         landscape: false
       }
     ];
@@ -14677,7 +15522,7 @@ function doPost(e) {
 
     const HTNV_GITHUB_PAGES_BASE = "https://anhtoanvbsp-cyber.github.io/HTNV-ONLINE/";
 
-    const HTNV_TOOLS_CACHE_VER = "20261209f";
+    const HTNV_TOOLS_CACHE_VER = "20261209i";
 
     function getBundledToolUrl(tool) {
       if (!tool || !tool.bundledFile) return "";
@@ -16108,13 +16953,13 @@ function doPost(e) {
       return wrapA4Page(p1, false) + wrapA4Page(p2, false);
     }
 
-    // ==================== 2. MẪU 01/TGTV (CHUẨN 4 TRANG A4 DỌC — GIỮ NGUYÊN LOGO VBSP GỐC) ====================
+    // ==================== 2. MẪU 01/TGTV (CHUẨN 3 TRANG A4 DỌC — GIỮ NGUYÊN LOGO VBSP GỐC) ====================
     function renderStandard01Tgtv(s) {
-      const greenBar = (txt) => `<div style="background:#38761d;color:#fff;font-weight:bold;text-align:center;padding:3px 6px;font-size:11pt;margin:6px 0 4px;border:1px solid #274e13;">${txt}</div>`;
+      const greenBar = (txt, extraCss) => `<div style="background:#38761d;color:#fff;font-weight:bold;text-align:center;padding:3px 6px;font-size:11pt;margin:6px 0 4px;border:1px solid #274e13;${extraCss || ""}">${txt}</div>`;
       const footerBar = (pg) => `
         <div style="position:absolute;left:14mm;right:14mm;bottom:8mm;border-top:1px solid #999;padding-top:3px;display:flex;justify-content:space-between;font-size:9pt;">
           <span style="font-weight:bold;color:#1b5e20;">Ngân hàng Chính sách xã hội</span>
-          <span>Trang ${pg} / 4</span>
+          <span>Trang ${pg} / 3</span>
           <span><strong>Website:</strong> <span style="color:#0b5394;text-decoration:underline;">www.vbsp.org.vn</span> <strong>Hotline:</strong> <span style="color:#0b5394;">1900 638583</span></span>
         </div>`;
       const nl = splitDateTriplet(s.ngayLap);
@@ -16245,23 +17090,23 @@ function doPost(e) {
           <div>6. Rút tiền mặt hoặc chuyển khoản từ tài khoản Tổ viên sau khi đã trả hết nợ NHCSXH.</div>
           <div style="margin-top:4px;">${cbHtml(false, "Đăng ký SMS chủ động (nhận thông báo biến động số dư qua SMS có tính phí)")} &nbsp;&nbsp; ${cbHtml(false, "Có")} &nbsp;&nbsp; ${cbHtml(false, "Không")}</div>
         </div>
-        ${greenBar("C- CAM KẾT CỦA KHÁCH HÀNG")}
         <div style="position:absolute;left:14mm;right:14mm;bottom:16mm;font-size:8.5pt;border-top:1px solid #000;padding-top:3px;line-height:1.25;">
           <sup>1</sup> <em>Trong thời gian NHCSXH nơi khách hàng mở tài khoản tổ chức phiên giao dịch tại điểm giao dịch nơi khách hàng đăng ký địa chỉ thường trú/tạm trú để giao dịch với NHCSXH, khách hàng được thực hiện các giao dịch trên tài khoản tại điểm giao dịch của NHCSXH, đồng thời khách hàng không được thực hiện các giao dịch rút tiền mặt, chuyển khoản từ tài khoản Tổ viên của mình tại trụ sở NHCSXH.</em>
         </div>
         ${footerBar(2)}`;
 
       const p3 = `
-        <div style="border:1px solid #000;padding:8px 10px;text-align:justify;font-size:11pt;line-height:1.4;">
-          <div>1. Với mọi trách nhiệm thuộc về mình, Tôi cam đoan mọi thông tin đưa ra tại Giấy đề nghị này đều đầy đủ và trung thực. Tôi hiểu và đồng ý rằng NHCSXH có thể yêu cầu thêm thông tin để xác thực các thông tin mà tôi xác nhận ở trên, thay mặt tôi cung cấp thông tin cho các cơ quan nhà nước có thẩm quyền theo quy định của pháp luật. Đề nghị NHCSXH cung cấp tài khoản Tổ viên mà Tôi đã đăng ký ở trên.</div>
-          <div>2. Tôi xác nhận và đồng ý rằng:</div>
-          <div>(a) Đã được NHCSXH cung cấp đầy đủ thông tin về Thoả thuận/Hợp đồng/Giấy đề nghị theo mẫu. Đã đọc, hiểu rõ, tự nguyện đồng ý và cam kết thực hiện “Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân” và “Điều khoản, điều kiện chung về bảo vệ và xử lý dữ liệu cá nhân tại NHCSXH”, sau đây được gọi là ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG và nội dung tại mục B Giấy đề nghị này;</div>
-          <div>(b) NHCSXH được xác thực thông tin trên giấy tờ tùy thân định danh của tôi theo quy định của pháp luật từ bất kỳ giải pháp nào mà NHCSXH có được để phục vụ mục đích tuân thủ quy định pháp luật về nhận biết khách hàng; cung cấp cho bên thứ ba (bao gồm nhưng không giới hạn các đối tác...) hợp tác với NHCSXH để phát triển và cung cấp các sản phẩm, dịch vụ ngân hàng của tôi để phục vụ các nghiệp vụ ngân hàng;</div>
-          <div>(c) NHCSXH được cung cấp thông tin tài khoản Tổ viên của Tôi cho Ban quản lý Tổ Tiết kiệm và vay vốn để theo dõi, đôn đốc việc thực hiện nghĩa vụ của Tôi với Ngân hàng;</div>
-          <div>(d) Chịu trách nhiệm cập nhật, kiểm tra số dư tài khoản Tổ viên theo thông báo do Ngân hàng phát hành, gửi đến tôi thông qua Ban quản lý Tổ Tiết kiệm và vay vốn và/hoặc thông qua các ứng dụng do NHCSXH cung cấp, kịp thời thông báo đến NHCSXH khi có sai sót, chênh lệch cần kiểm tra, đối chiếu;</div>
-          <div>(đ) Đồng ý rằng khi đại diện hợp pháp của NHCSXH ký vào "Phần dành cho Ngân hàng" tại văn bản này thì văn bản này và các ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG dưới đây được coi là Hợp đồng và có giá trị ràng buộc các bên.</div>
+        ${greenBar("C- CAM KẾT CỦA KHÁCH HÀNG", "margin:0;padding:2.5px 6px;font-size:10.6pt;border-bottom:0;")}
+        <div style="border:1px solid #000;padding:5px 8px;text-align:justify;font-size:9.85pt;line-height:1.24;">
+          <div style="margin-bottom:2px;">1. Với mọi trách nhiệm thuộc về mình, Tôi cam đoan mọi thông tin đưa ra tại Giấy đề nghị này đều đầy đủ và trung thực. Tôi hiểu và đồng ý rằng NHCSXH có thể yêu cầu thêm thông tin để xác thực các thông tin mà tôi xác nhận ở trên, thay mặt tôi cung cấp thông tin cho các cơ quan nhà nước có thẩm quyền theo quy định của pháp luật. Đề nghị NHCSXH cung cấp tài khoản Tổ viên mà Tôi đã đăng ký ở trên.</div>
+          <div style="margin-bottom:2px;">2. Tôi xác nhận và đồng ý rằng:</div>
+          <div style="margin-bottom:2px;">(a) Đã được NHCSXH cung cấp đầy đủ thông tin về Thoả thuận/Hợp đồng/Giấy đề nghị theo mẫu. Đã đọc, hiểu rõ, tự nguyện đồng ý và cam kết thực hiện “Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân” và “Điều khoản, điều kiện chung về bảo vệ và xử lý dữ liệu cá nhân tại NHCSXH”, sau đây được gọi là ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG và nội dung tại mục B Giấy đề nghị này;</div>
+          <div style="margin-bottom:2px;">(b) NHCSXH được xác thực thông tin trên giấy tờ tùy thân định danh của tôi theo quy định của pháp luật từ bất kỳ giải pháp nào mà NHCSXH có được để phục vụ mục đích tuân thủ quy định pháp luật về nhận biết khách hàng; cung cấp cho bên thứ ba (bao gồm nhưng không giới hạn các đối tác...) hợp tác với NHCSXH để phát triển và cung cấp các sản phẩm, dịch vụ của NHCSXH; hoặc sử dụng thông tin với mục đích nghiên cứu đánh giá để hiểu về nhu cầu sử dụng sản phẩm dịch vụ ngân hàng của tôi để phục vụ các nghiệp vụ ngân hàng;</div>
+          <div style="margin-bottom:2px;">(c) NHCSXH được cung cấp thông tin tài khoản Tổ viên của Tôi cho Ban quản lý Tổ Tiết kiệm và vay vốn để theo dõi, đôn đốc việc thực hiện nghĩa vụ của Tôi với Ngân hàng;</div>
+          <div style="margin-bottom:2px;">(d) Chịu trách nhiệm cập nhật, kiểm tra số dư tài khoản Tổ viên theo thông báo do Ngân hàng phát hành, gửi đến tôi thông qua Ban quản lý Tổ Tiết kiệm và vay vốn và/hoặc thông qua các ứng dụng do NHCSXH cung cấp, kịp thời thông báo đến NHCSXH khi có sai sót, chênh lệch cần kiểm tra, đối chiếu;</div>
+          <div style="margin-bottom:2px;">(đ) Đồng ý rằng khi đại diện hợp pháp của NHCSXH ký vào "Phần dành cho Ngân hàng" tại văn bản này thì văn bản này và các ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG dưới đây được coi là Hợp đồng và có giá trị ràng buộc các bên.</div>
 
-          <table style="width:100%;border-collapse:collapse;margin:6px 0;">
+          <table style="width:100%;border-collapse:collapse;margin:3px 0;font-size:9.7pt;">
             <tr><td></td><td style="width:70px;text-align:center;">Đồng ý</td></tr>
             <tr>
               <td style="font-style:italic;">- Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân tại NHCSXH.</td>
@@ -16273,46 +17118,42 @@ function doPost(e) {
             </tr>
           </table>
 
-          <div>Tôi chịu trách nhiệm cập nhật và tự nguyện chấp thuận không kèm theo bất kỳ điều kiện nào đối với các ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG nêu trên được sửa đổi và đăng tải trên website chính thức của NHCSXH trong từng thời kỳ, hiện là <strong>www.vbsp.org.vn</strong> hoặc thông báo đến Tôi thông qua các kênh cung cấp dịch vụ của NHCSXH.</div>
-          <div>3. Tôi cam kết chịu trách nhiệm quản lý, sử dụng tài khoản theo quy định của pháp luật và của NHCSXH. Đồng ý chi trả các khoản phí liên quan đến việc quản lý và sử dụng tài khoản theo quy định của NHCSXH theo từng thời kỳ, mức phí công khai trên website chính thức của NHCSXH.</div>
-          <div>4. Trường hợp số điện thoại liên hệ của Tôi không phải số điện thoại di động chính chủ, NHCSXH được miễn trách nhiệm trong việc gửi thông tin cho Tôi qua số điện thoại liên hệ đã khai báo ở trên.</div>
-          <div>Giấy đề nghị này được lập thành 02 bản gốc, có giá trị pháp lý ngang nhau, khách hàng và NHCSXH mỗi bên giữ một bản.</div>
+          <div style="margin-bottom:2px;">Tôi chịu trách nhiệm cập nhật và tự nguyện chấp thuận không kèm theo bất kỳ điều kiện nào đối với các ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG nêu trên được sửa đổi và đăng tải trên website chính thức của NHCSXH trong từng thời kỳ, hiện là <strong>www.vbsp.org.vn</strong> hoặc thông báo đến Tôi thông qua các kênh cung cấp dịch vụ của NHCSXH.</div>
+          <div style="margin-bottom:2px;">3. Tôi cam kết chịu trách nhiệm quản lý, sử dụng tài khoản theo quy định của pháp luật và của NHCSXH. Đồng ý chi trả các khoản phí liên quan đến việc quản lý và sử dụng tài khoản theo quy định của NHCSXH theo từng thời kỳ, mức phí công khai trên website chính thức của NHCSXH.</div>
+          <div style="margin-bottom:2px;">4. Trường hợp số điện thoại liên hệ của Tôi không phải số điện thoại di động chính chủ, NHCSXH được miễn trách nhiệm trong việc gửi thông tin cho Tôi qua số điện thoại liên hệ đã khai báo ở trên.</div>
+          <div style="margin-bottom:2px;">Giấy đề nghị này được lập thành 02 bản gốc, có giá trị pháp lý ngang nhau, khách hàng và NHCSXH mỗi bên giữ một bản.</div>
           <div style="font-style:italic;">Quý khách vui lòng kiểm tra thông tin tại Hợp đồng này trước khi ký xác nhận.</div>
-          <div style="text-align:center;margin-top:8px;">
+          <div style="text-align:center;margin-top:4px;line-height:1.2;">
             <div style="font-style:italic;">${rf(s.xa, "Na Son")}, Ngày ${rf(nl.d, "......")} tháng ${rf(nl.m, "......")} năm ${rf(nl.y, "......")}</div>
             <div style="font-weight:bold;">Khách hàng</div>
-            <div style="font-style:italic;">(Ký và ghi rõ họ tên)</div>
-            <div style="height:64px;"></div>
+            <div style="font-style:italic;font-size:9.3pt;">(Ký và ghi rõ họ tên)</div>
+            <div style="height:48px;"></div>
           </div>
         </div>
-        <div style="border:1px solid #000;border-top:0;padding:4px;text-align:center;font-weight:bold;margin-top:0;">D - PHẦN DÀNH CHO NGÂN HÀNG</div>
-        ${footerBar(3)}`;
-
-      const p4 = `
-        <table style="width:100%;border-collapse:collapse;text-align:center;">
+        ${greenBar("D - PHẦN DÀNH CHO NGÂN HÀNG", "margin:0;padding:2.5px 6px;font-size:10.6pt;border-top:0;border-bottom:0;")}
+        <table style="width:100%;border-collapse:collapse;text-align:center;font-size:10pt;">
           <tr>
-            <td style="border:1px solid #000;padding:6px;width:25%;font-style:italic;">Tiếp nhận<br/>Ngày ${rf(nl.d, "......")} tháng ${rf(nl.m, "......")} năm ${rf(nl.y, "......")}</td>
-            <td colspan="3" style="border:1px solid #000;padding:6px;font-style:italic;">${rf(s.xa, "...................")}, Ngày ${rf(nl.d, "......")} tháng ${rf(nl.m, "......")} năm ${rf(nl.y, "......")}</td>
+            <td style="border:1px solid #000;padding:3px 4px;width:25%;font-style:italic;">Tiếp nhận ${rf(s.ngayLap, "...../...../.....")}</td>
+            <td colspan="3" style="border:1px solid #000;padding:3px 4px;font-style:italic;">${rf(s.xa, "...................")}, Ngày ${rf(nl.d, "......")} tháng ${rf(nl.m, "......")} năm ${rf(nl.y, "......")}</td>
           </tr>
           <tr>
-            <td style="border:1px solid #000;padding:6px;width:25%;vertical-align:top;height:125px;"><strong>Cán bộ tiếp nhận</strong><br/><em>(Ký, ghi rõ họ tên)</em></td>
-            <td style="border:1px solid #000;padding:6px;width:25%;vertical-align:top;height:125px;"><strong>Giao dịch viên</strong><br/><em>(Ký, ghi rõ họ tên)</em></td>
-            <td style="border:1px solid #000;padding:6px;width:25%;vertical-align:top;height:125px;"><strong>Kiểm soát viên</strong><br/><em>(Ký, ghi rõ họ tên)</em></td>
-            <td style="border:1px solid #000;padding:6px;width:25%;vertical-align:top;height:125px;"><strong>Giám đốc</strong><br/><em>(Ký, đóng dấu)</em></td>
+            <td style="border:1px solid #000;padding:4px;width:25%;vertical-align:top;height:86px;"><strong>Cán bộ tiếp nhận</strong><br/><em style="font-size:9.3pt;">(Ký, ghi rõ họ tên)</em></td>
+            <td style="border:1px solid #000;padding:4px;width:25%;vertical-align:top;height:86px;"><strong>Giao dịch viên</strong><br/><em style="font-size:9.3pt;">(Ký, ghi rõ họ tên)</em></td>
+            <td style="border:1px solid #000;padding:4px;width:25%;vertical-align:top;height:86px;"><strong>Kiểm soát viên</strong><br/><em style="font-size:9.3pt;">(Ký, ghi rõ họ tên)</em></td>
+            <td style="border:1px solid #000;padding:4px;width:25%;vertical-align:top;height:86px;"><strong>Giám đốc</strong><br/><em style="font-size:9.3pt;">(Ký, đóng dấu)</em></td>
           </tr>
           <tr>
-            <td colspan="4" style="border:1px solid #000;padding:8px 10px;text-align:left;line-height:1.7;">
+            <td colspan="4" style="border:1px solid #000;padding:5px 8px;text-align:left;line-height:1.45;font-size:10.2pt;">
               <div><strong>Số CIF:</strong> ${rf(s.maKh, "........................................")} &nbsp;&nbsp; <strong>Số Tài khoản Tổ viên:</strong> ${rf(s.soTk, "................................................")}</div>
               <div>Hiệu lực từ ngày: Ngày ${rf(nl.d, "......")} tháng ${rf(nl.m, "......")} năm ${rf(nl.y, "......")}</div>
             </td>
           </tr>
         </table>
-        ${footerBar(4)}`;
+        ${footerBar(3)}`;
 
       return wrapA4Page(p1, false, "font-size:10.5pt;line-height:1.35;") +
              wrapA4Page(p2, false, "font-size:10.5pt;line-height:1.35;") +
-             wrapA4Page(p3, false, "font-size:10.5pt;line-height:1.35;") +
-             wrapA4Page(p4, false, "font-size:11pt;");
+             wrapA4Page(p3, false, "font-size:10pt;line-height:1.25;");
     }
 
     // ==================== 3. MẪU SỐ 03/TD (CHUẨN 1 TRANG A4 NGANG) ====================

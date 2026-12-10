@@ -5,7 +5,7 @@
   <script src="./htnv-online-bridge.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mẫu 01/TGTV - Giấy Đăng Ký Mở Tài Khoản Tổ Viên (Chuẩn 4 Trang A4 - NHCSXH)</title>
+  <title>Mẫu 01/TGTV - Giấy Đăng Ký Mở Tài Khoản Tổ Viên (Chuẩn 3 Trang A4 - NHCSXH)</title>
   <script src="./tailwind.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -16,7 +16,7 @@
       color: #0f172a;
     }
 
-    /* Khung 4 trang A4 dọc chuẩn NHCSXH (Mẫu 01/TGTV) */
+    /* Khung 3 trang A4 dọc chuẩn NHCSXH (Mẫu 01/TGTV) */
     .contract-paper {
       width: 100%;
       max-width: 210mm;
@@ -47,6 +47,10 @@
       margin-top: 0;
       margin-bottom: 3pt;
       text-align: justify;
+    }
+
+    #sheet_p3 p {
+      margin-bottom: 1.8pt;
     }
 
     .vbsp-banner {
@@ -306,7 +310,7 @@
               Đăng Ký Mở Tài Khoản Tổ Viên (Mẫu 01/TGTV)
             </h1>
             <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
-              Chuẩn 4 Trang A4 · Ánh xạ HTNV &amp; Cho sửa tự do
+              Chuẩn 3 Trang A4 · Ánh xạ HTNV &amp; Cho sửa tự do
             </span>
           </div>
           <p class="text-[11px] text-slate-500">
@@ -327,13 +331,13 @@
           📄 Tải Word (.doc)
         </button>
         <button type="button" onclick="printDocument()" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm cursor-pointer transition">
-          🖨️ In 4 Trang A4 / PDF
+          🖨️ In 3 Trang A4 / PDF
         </button>
       </div>
     </div>
   </header>
 
-  <!-- BỐ CỤC CHÍNH 2 CỘT: NHẬP LIỆU KHOA HỌC TRÁI | XEM TRƯỚC 4 TRANG A4 PHẢI -->
+  <!-- BỐ CỤC CHÍNH 2 CỘT: NHẬP LIỆU KHOA HỌC TRÁI | XEM TRƯỚC 3 TRANG A4 PHẢI -->
   <main class="max-w-[1620px] mx-auto px-3 sm:px-4 py-3 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
 
     <!-- CỘT TRÁI: BẢNG TRA CỨU HTNV & CHỈNH SỬA 3 BƯỚC -->
@@ -665,7 +669,7 @@
         </div>
 
         <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2.5 space-y-2">
-          <div class="text-xs font-extrabold text-emerald-950">📅 Ngày lập &amp; Địa danh ký (Đồng bộ 4 trang)</div>
+          <div class="text-xs font-extrabold text-emerald-950">📅 Ngày lập &amp; Địa danh ký (Đồng bộ 3 trang)</div>
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-[10.5px] font-bold text-slate-700 mb-0.5">Ngày lập</label>
@@ -690,27 +694,27 @@
           <button type="button" onclick="switchStep(2)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">← Bước 2</button>
           <div class="flex gap-1.5">
             <button type="button" onclick="exportToWordDoc()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">📄 Xuất Word</button>
-            <button type="button" onclick="printDocument()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">🖨️ In 4 Trang A4</button>
+            <button type="button" onclick="printDocument()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">🖨️ In 3 Trang A4</button>
           </div>
         </div>
       </div>
     </aside>
 
-    <!-- CỘT PHẢI: 4 TRANG A4 CHUẨN GỐC MẪU 01/TGTV -->
+    <!-- CỘT PHẢI: 3 TRANG A4 CHUẨN GỐC MẪU 01/TGTV -->
     <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-2.5 lg:max-h-[calc(100vh-76px)] lg:overflow-y-auto print-container">
 
       <div class="bg-white rounded-xl px-3.5 py-2 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 no-print sticky top-0 z-20">
         <div class="flex items-center gap-2 text-xs text-slate-700">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-          <span><strong>Xem trước 4 trang A4 chuẩn Mẫu 01/TGTV</strong> — Nhấp trực tiếp vào ô <strong class="text-rose-700">☐/☑</strong> hoặc bất kỳ trường chữ nào để chỉnh sửa ngay!</span>
+          <span><strong>Xem trước 3 trang A4 chuẩn Mẫu 01/TGTV</strong> — Nhấp trực tiếp vào ô <strong class="text-rose-700">☐/☑</strong> hoặc bất kỳ trường chữ nào để chỉnh sửa ngay!</span>
         </div>
       </div>
 
       <div id="docWrapper01" class="contract-paper red-mode">
 
-        <!-- ==================== TRANG 1 / 4 ==================== -->
+        <!-- ==================== TRANG 1 / 3 ==================== -->
         <div class="exact-page-sheet" id="sheet_p1">
-          <span class="page-badge-label">Trang 1 / 4 — Mẫu 01/TGTV</span>
+          <span class="page-badge-label">Trang 1 / 3 — Mẫu 01/TGTV</span>
           <div>
             <!-- Header Logo VBSP + Tiêu đề + Khung Mẫu 01/TGTV -->
             <table style="width:100%; border:none; border-collapse:collapse; margin-bottom:3pt;">
@@ -900,15 +904,15 @@
           <div class="page-footer-wrap">
             <div class="vbsp-bottom-bar">
               <span><strong>Ngân hàng Chính sách xã hội</strong></span>
-              <span>Trang 1 / 4</span>
+              <span>Trang 1 / 3</span>
               <span><strong>Website:</strong> <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span> &nbsp;<strong>Hotline:</strong> <span style="color:#0b5394;">1900 638583</span></span>
             </div>
           </div>
         </div>
 
-        <!-- ==================== TRANG 2 / 4 ==================== -->
+        <!-- ==================== TRANG 2 / 3 ==================== -->
         <div class="exact-page-sheet" id="sheet_p2">
-          <span class="page-badge-label">Trang 2 / 4 — Mẫu 01/TGTV</span>
+          <span class="page-badge-label">Trang 2 / 3 — Mẫu 01/TGTV</span>
           <div>
             <div class="form-box-outline">
               <!-- Thu nhập bình quân -->
@@ -998,18 +1002,18 @@
             </div>
             <div class="vbsp-bottom-bar">
               <span><strong>Ngân hàng Chính sách xã hội</strong></span>
-              <span>Trang 2 / 4</span>
+              <span>Trang 2 / 3</span>
               <span><strong>Website:</strong> <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span> &nbsp;<strong>Hotline:</strong> <span style="color:#0b5394;">1900 638583</span></span>
             </div>
           </div>
         </div>
 
-        <!-- ==================== TRANG 3 / 4 ==================== -->
+        <!-- ==================== TRANG 3 / 3 (GỘP MỤC C & MỤC D NHƯ MẪU NGUYÊN BẢN CŨ) ==================== -->
         <div class="exact-page-sheet" id="sheet_p3">
-          <span class="page-badge-label">Trang 3 / 4 — Mẫu 01/TGTV</span>
+          <span class="page-badge-label">Trang 3 / 3 — Mẫu 01/TGTV</span>
           <div>
-            <div class="vbsp-banner" contenteditable="true">C- CAM KẾT CỦA KHÁCH HÀNG</div>
-            <div class="form-box-outline" style="border-top:none; font-size:11pt; line-height:1.38;">
+            <div class="vbsp-banner" style="font-size:10.8pt; padding:2.5px 8px;" contenteditable="true">C- CAM KẾT CỦA KHÁCH HÀNG</div>
+            <div class="form-box-outline" style="border-top:none; font-size:9.85pt; line-height:1.24; padding:4px 7px;">
               <p contenteditable="true">1. Với mọi trách nhiệm thuộc về mình, Tôi cam đoan mọi thông tin đưa ra tại Giấy đề nghị này đều đầy đủ và trung thực. Tôi hiểu và đồng ý rằng NHCSXH có thể yêu cầu thêm thông tin để xác thực các thông tin mà tôi xác nhận ở trên, thay mặt tôi cung cấp thông tin cho các cơ quan nhà nước có thẩm quyền theo quy định của pháp luật. Đề nghị NHCSXH cung cấp tài khoản Tổ viên mà Tôi đã đăng ký ở trên.</p>
               <p contenteditable="true">2. Tôi xác nhận và đồng ý rằng:</p>
               <p contenteditable="true">(a) Đã được NHCSXH cung cấp đầy đủ thông tin về Thoả thuận/Hợp đồng/Giấy đề nghị theo mẫu. Đã đọc, hiểu rõ, tự nguyện đồng ý và cam kết thực hiện <em>“Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân”</em> và <em>“Điều khoản, điều kiện chung về bảo vệ và xử lý dữ liệu cá nhân tại NHCSXH”</em>, sau đây được gọi là ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG và nội dung tại mục B Giấy đề nghị này;</p>
@@ -1019,18 +1023,18 @@
               <p contenteditable="true">(đ) Đồng ý rằng khi đại diện hợp pháp của NHCSXH ký vào "Phần dành cho Ngân hàng" tại văn bản này thì văn bản này và các ĐIỀU KHOẢN, ĐIỀU KIỆN CHUNG dưới đây được coi là Hợp đồng và có giá trị ràng buộc các bên.</p>
 
               <!-- Bảng Đồng ý Điều khoản -->
-              <table style="width:98%; margin:5pt auto; border:none; border-collapse:collapse; font-style:italic;">
+              <table style="width:98%; margin:2pt auto; border:none; border-collapse:collapse; font-style:italic; font-size:9.7pt;">
                 <tr>
-                  <td style="width:86%; border:none;"></td>
-                  <td style="width:14%; border:none; text-align:center;">Đồng ý</td>
+                  <td style="width:86%; border:none; padding:0;"></td>
+                  <td style="width:14%; border:none; text-align:center; padding:0;">Đồng ý</td>
                 </tr>
                 <tr>
-                  <td style="border:none; padding:2pt 0;" contenteditable="true">- Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân tại NHCSXH.</td>
-                  <td style="border:none; text-align:center;"><span class="chk-box" onclick="toggleBool('chkTerm1')" id="doc_chkTerm1" style="font-style:normal;">☑</span></td>
+                  <td style="border:none; padding:1pt 0;" contenteditable="true">- Điều khoản, điều kiện giao dịch chung về mở và sử dụng tài khoản dành cho khách hàng cá nhân tại NHCSXH.</td>
+                  <td style="border:none; text-align:center; padding:0;"><span class="chk-box" onclick="toggleBool('chkTerm1')" id="doc_chkTerm1" style="font-style:normal; font-size:11pt;">☑</span></td>
                 </tr>
                 <tr>
-                  <td style="border:none; padding:2pt 0;" contenteditable="true">- Điều khoản, điều kiện chung về bảo vệ và xử lý dữ liệu cá nhân tại NHCSXH.</td>
-                  <td style="border:none; text-align:center;"><span class="chk-box" onclick="toggleBool('chkTerm2')" id="doc_chkTerm2" style="font-style:normal;">☑</span></td>
+                  <td style="border:none; padding:1pt 0;" contenteditable="true">- Điều khoản, điều kiện chung về bảo vệ và xử lý dữ liệu cá nhân tại NHCSXH.</td>
+                  <td style="border:none; text-align:center; padding:0;"><span class="chk-box" onclick="toggleBool('chkTerm2')" id="doc_chkTerm2" style="font-style:normal; font-size:11pt;">☑</span></td>
                 </tr>
               </table>
 
@@ -1040,62 +1044,49 @@
               <p contenteditable="true">Giấy đề nghị này được lập thành 02 bản gốc, có giá trị pháp lý ngang nhau, khách hàng và NHCSXH mỗi bên giữ một bản.</p>
               <p style="font-style:italic;" contenteditable="true">Quý khách vui lòng kiểm tra thông tin tại Hợp đồng này trước khi ký xác nhận.</p>
 
-              <div style="text-align:center; margin-top:10pt; margin-bottom:4pt;">
+              <div style="text-align:center; margin-top:3pt; margin-bottom:2pt; line-height:1.2;">
                 <div style="font-style:italic;">
                   <span class="dyn-field" contenteditable="true" onblur="syncInline('diaDanhKyKH', this.textContent)" id="doc_diaDanhKyKH">Na Son</span>,
                   <span class="dyn-field" contenteditable="true" id="doc_ngayKyKH">Ngày.....tháng.....năm.....</span>
                 </div>
-                <div style="font-weight:bold; margin-top:2pt;">Khách hàng</div>
-                <div style="font-style:italic; font-size:10pt;">(Ký và ghi rõ họ tên)</div>
-                <div style="height:80px;"></div>
+                <div style="font-weight:bold; margin-top:1pt;">Khách hàng</div>
+                <div style="font-style:italic; font-size:9.3pt;">(Ký và ghi rõ họ tên)</div>
+                <div style="height:50px;"></div>
               </div>
             </div>
-          </div>
 
-          <div class="page-footer-wrap">
-            <div class="vbsp-bottom-bar">
-              <span><strong>Ngân hàng Chính sách xã hội</strong></span>
-              <span>Trang 3 / 4</span>
-              <span><strong>Website:</strong> <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span> &nbsp;<strong>Hotline:</strong> <span style="color:#0b5394;">1900 638583</span></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- ==================== TRANG 4 / 4 ==================== -->
-        <div class="exact-page-sheet" id="sheet_p4">
-          <span class="page-badge-label">Trang 4 / 4 — Mẫu 01/TGTV</span>
-          <div>
-            <div class="vbsp-banner" contenteditable="true">D - PHẦN DÀNH CHO NGÂN HÀNG</div>
-            <table class="contract-table" style="margin-top:0;">
+            <!-- Mục D gộp ngay dưới Mục C trên cùng Trang 3 -->
+            <div class="vbsp-banner" style="border-top:none; font-size:10.8pt; padding:2.5px 8px;" contenteditable="true">D - PHẦN DÀNH CHO NGÂN HÀNG</div>
+            <table class="contract-table" style="margin-top:0; font-size:10.1pt;">
               <tr>
-                <td style="width:26%; text-align:center; font-style:italic; padding:6px 4px;">
+                <td style="width:26%; border-top:none; text-align:center; font-style:italic; padding:3px 4px;">
                   Tiếp nhận <span class="dyn-field" contenteditable="true" id="doc_ngayTiepNhan">...../...../.....</span>
                 </td>
-                <td colspan="3" style="width:74%; text-align:center; font-style:italic; padding:6px 4px;">
+                <td colspan="3" style="width:74%; border-top:none; text-align:center; font-style:italic; padding:3px 4px;">
                   <span class="dyn-field" contenteditable="true" onblur="syncInline('diaDanhKyNH', this.textContent)" id="doc_diaDanhKyNH">Na Son</span>,
                   <span class="dyn-field" contenteditable="true" id="doc_ngayKyNH">Ngày.....tháng.....năm.....</span>
                 </td>
               </tr>
               <tr>
-                <td style="width:26%; text-align:center; height:150px;" contenteditable="true">
+                <td style="width:26%; text-align:center; height:88px; padding:4px;" contenteditable="true">
                   <strong>Cán bộ tiếp nhận</strong><br/>
-                  <em style="font-size:10pt;">(Ký, ghi rõ họ tên)</em>
+                  <em style="font-size:9.3pt;">(Ký, ghi rõ họ tên)</em>
                 </td>
-                <td style="width:24%; text-align:center; height:150px;" contenteditable="true">
+                <td style="width:24%; text-align:center; height:88px; padding:4px;" contenteditable="true">
                   <strong>Giao dịch viên</strong><br/>
-                  <em style="font-size:10pt;">(Ký, ghi rõ họ tên)</em>
+                  <em style="font-size:9.3pt;">(Ký, ghi rõ họ tên)</em>
                 </td>
-                <td style="width:24%; text-align:center; height:150px;" contenteditable="true">
+                <td style="width:24%; text-align:center; height:88px; padding:4px;" contenteditable="true">
                   <strong>Kiểm soát viên</strong><br/>
-                  <em style="font-size:10pt;">(Ký, ghi rõ họ tên)</em>
+                  <em style="font-size:9.3pt;">(Ký, ghi rõ họ tên)</em>
                 </td>
-                <td style="width:26%; text-align:center; height:150px;" contenteditable="true">
+                <td style="width:26%; text-align:center; height:88px; padding:4px;" contenteditable="true">
                   <strong>Giám đốc</strong><br/>
-                  <em style="font-size:10pt;">(Ký, đóng dấu)</em>
+                  <em style="font-size:9.3pt;">(Ký, đóng dấu)</em>
                 </td>
               </tr>
               <tr>
-                <td colspan="4" style="padding:10px 10px; line-height:1.85; font-size:11.2pt;">
+                <td colspan="4" style="padding:5px 8px; line-height:1.45; font-size:10.3pt;">
                   <div>
                     <strong>Số CIF:</strong>
                     <span class="dyn-field" contenteditable="true" onblur="syncInline('soCif', this.textContent)" id="doc_soCifBottom"></span>
@@ -1115,7 +1106,7 @@
           <div class="page-footer-wrap">
             <div class="vbsp-bottom-bar">
               <span><strong>Ngân hàng Chính sách xã hội</strong></span>
-              <span>Trang 4 / 4</span>
+              <span>Trang 3 / 3</span>
               <span><strong>Website:</strong> <span style="color:#1d4ed8;text-decoration:underline;">www.vbsp.org.vn</span> &nbsp;<strong>Hotline:</strong> <span style="color:#0b5394;">1900 638583</span></span>
             </div>
           </div>
@@ -1850,7 +1841,7 @@
       let pagesHtml = "";
       pages.forEach((p, idx) => {
         const br = idx < pages.length - 1 ? '<br clear="all" style="page-break-before:always;mso-break-type:section-break;" />' : "";
-        pagesHtml += `<div class="word-page">${p.innerHTML}</div>${br}`;
+        pagesHtml += `<div class="word-page word-page-${idx + 1}">${p.innerHTML}</div>${br}`;
       });
 
       const tagHeadOpen = "<" + "head>";
@@ -1860,9 +1851,10 @@
         tagHeadOpen +
         '<meta charset="utf-8" /><title>Mau_01_TGTV</title>' +
         '<style>' +
-        '@page Section1 { size: 21.0cm 29.7cm; mso-page-orientation: portrait; margin: 1.0cm 1.2cm 0.9cm 1.4cm; }' +
+        '@page Section1 { size: 21.0cm 29.7cm; mso-page-orientation: portrait; margin: 0.95cm 1.2cm 0.85cm 1.4cm; }' +
         'div.Section1 { page: Section1; font-family: "Times New Roman", serif; font-size: 11.2pt; line-height: 1.32; color: #000000; }' +
         'p { margin-top: 0pt; margin-bottom: 3pt; text-align: justify; }' +
+        '.word-page-3 p { margin-bottom: 1.8pt; }' +
         '.vbsp-banner { background-color: #538135; color: #ffffff; font-weight: bold; text-align: center; padding: 3.5pt 8pt; border: 1pt solid #000000; }' +
         '.form-box-outline { border: 1pt solid #000000; padding: 5pt 8pt; }' +
         '.name-rect-box { border: 1pt solid #000000; padding: 2pt 8pt; font-weight: bold; }' +
@@ -1888,7 +1880,7 @@
         try { document.body.removeChild(a); } catch (e) {}
         try { URL.revokeObjectURL(url); } catch (e) {}
       }, 2000);
-      showToast("📄 Đã tải file Word (.doc) Mẫu 01/TGTV chuẩn 4 trang A4!");
+      showToast("📄 Đã tải file Word (.doc) Mẫu 01/TGTV chuẩn 3 trang A4!");
     }
 
     // Lắng nghe phản hồi từ HTNV Online Bridge

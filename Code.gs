@@ -153,11 +153,112 @@ function hashPasswordSimple(username, password) {
 
 function normalizePosition(pos, username, role) {
   var p = String(pos || "").trim().toLowerCase();
-  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung" || p === "thu_quy") return p;
+  if (p === "lanh_dao" || p === "truong_td" || p === "truong_kt" || p === "ke_toan" || p === "tin_dung" || p === "thu_quy" || p === "chua_phan_quyen") return p;
   if (p === "truong_bp") return "truong_td";
   if (p === "can_bo") return "tin_dung";
   if (String(username || "").trim().toLowerCase() === "admin" || role === "admin") return "lanh_dao";
   return "tin_dung";
+}
+
+var HTNV_NO_PERMISSION_MSG = "Tài khoản của bạn chưa được phân quyền nên chưa sử dụng được tính năng này!";
+
+function normVnServer(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripAreaPfxServer(str) {
+  return normVnServer(str).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
+}
+
+function isFullPgdAssignedAreaServer(rawArea) {
+  var norm = normVnServer(rawArea);
+  if (!norm || norm === "chua_phan_quyen" || norm === "none") return false;
+  return norm.indexOf("toan quyen") >= 0 || norm === "toan pgd" || norm === "tat ca" || norm === "*";
+}
+
+function hasAssignedOfficerPermissionServer(session) {
+  if (!session) return false;
+  if (isRootAdminSession(session)) return true;
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "chua_phan_quyen" || !pos) return false;
+  if (pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt" || pos === "thu_quy") return true;
+  var rawArea = String(session.assignedArea || "").trim();
+  if (!rawArea) return false;
+  var normArea = normVnServer(rawArea);
+  if (!normArea || normArea === "chua_phan_quyen" || normArea === "none") return false;
+  return true;
+}
+
+function canEditReport4336Server(session) {
+  if (!hasAssignedOfficerPermissionServer(session)) return false;
+  if (isRootAdminSession(session)) return true;
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "thu_quy") return false;
+  return true;
+}
+
+function parseTaskAttachmentsMeta(rawJson) {
+  if (rawJson === undefined || rawJson === null || rawJson === "") return null;
+  try {
+    var arr = (typeof rawJson === "string") ? JSON.parse(rawJson) : rawJson;
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < 10; i++) {
+      var f = arr[i];
+      if (!f || typeof f !== "object") continue;
+      var fid = String(f.fileId || "").trim().substring(0, 140);
+      var fname = String(f.name || "").trim().substring(0, 200);
+      if (!fname) continue;
+      out.push({
+        fileId: fid,
+        name: fname,
+        size: Number(f.size) || 0,
+        mimeType: String(f.mimeType || "application/octet-stream").trim().substring(0, 120),
+        uploadedAt: String(f.uploadedAt || "").trim().substring(0, 40)
+      });
+    }
+    return out;
+  } catch (eAtt) {
+    return null;
+  }
+}
+
+function resolveTaskUploadMimeType(fileName, rawMime) {
+  var low = String(fileName || "").trim().toLowerCase();
+  if (/\.pdf$/.test(low)) return "application/pdf";
+  if (/\.docx$/.test(low)) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (/\.doc$/.test(low)) return "application/msword";
+  if (/\.xlsx$/.test(low)) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  if (/\.xls$/.test(low)) return "application/vnd.ms-excel";
+  if (/\.csv$/.test(low)) return "text/csv";
+  if (/\.png$/.test(low)) return "image/png";
+  if (/\.(jpg|jpeg)$/.test(low)) return "image/jpeg";
+  return String(rawMime || "application/octet-stream").trim();
+}
+
+function isAreaAllowedForSessionServer(session, reqXa, reqDgd) {
+  if (!hasAssignedOfficerPermissionServer(session)) return false;
+  if (isRootAdminSession(session)) return true;
+  var pos = normalizePosition(session.position, session.username, session.role);
+  if (pos === "lanh_dao" || pos === "truong_td" || pos === "truong_kt") return true;
+  var myArea = String(session.assignedArea || "").trim();
+  if (isFullPgdAssignedAreaServer(myArea)) return true;
+  var xaClean = stripAreaPfxServer(reqXa || "");
+  var dgdClean = stripAreaPfxServer(reqDgd || "");
+  if (!xaClean && !dgdClean) return true;
+  var tokens = myArea.split(/[,;|]/).map(stripAreaPfxServer).filter(function(x) { return !!x; });
+  if (tokens.length === 0) return false;
+  var hay = (xaClean + " " + dgdClean).trim();
+  return tokens.some(function(t) {
+    return (hay && hay.indexOf(t) >= 0) || (xaClean && t.indexOf(xaClean) >= 0) || (dgdClean && t.indexOf(dgdClean) >= 0);
+  });
 }
 
 function getAccountsList() {
@@ -1455,7 +1556,10 @@ function doGet(e) {
 
     if (p.api === "tasks_list") {
       var allStaff = getAccountsList()
-        .filter(function(a) { return a.active !== false && (a.unitCode === taskUnit || a.unitCode === "*"); })
+        .filter(function(a) {
+          var uLow = String(a.username || "").trim().toLowerCase();
+          return a.active !== false && uLow !== "admin" && String(a.unitCode || HTNV_DEFAULT_UNIT_CODE) === taskUnit;
+        })
         .map(function(a) {
           return {
             username: a.username,
@@ -1465,6 +1569,12 @@ function doGet(e) {
             unitCode: a.unitCode || taskUnit
           };
         });
+      var unitItems = readUnitTasks(taskUnit).filter(function(it) {
+        if (!it) return false;
+        var itUc = sanitizeUnitCode(it.unitCode || "");
+        if (!itUc) return taskUnit === HTNV_DEFAULT_UNIT_CODE;
+        return itUc === taskUnit;
+      });
       var myNotifs = readUnitTaskNotifs(taskUnit)
         .filter(function(n) { return String(n.toUser || "").toLowerCase() === myTaskUser; })
         .slice(0, 40);
@@ -1475,13 +1585,17 @@ function doGet(e) {
         myFullname: sTask.fullname,
         myPosition: myPos,
         myAssignedArea: String(sTask.assignedArea || "").trim(),
+        hasPermission: hasAssignedOfficerPermissionServer(sTask),
         staff: allStaff,
-        items: readUnitTasks(taskUnit),
+        items: unitItems,
         notifs: myNotifs
       }, cb);
     }
 
     if (p.api === "task_save") {
+      if (!hasAssignedOfficerPermissionServer(sTask)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var tKind = String(p.kind || "giao_viec").trim();
       var tTitle = String(p.title || "").trim();
       if (!tTitle) {
@@ -1502,6 +1616,19 @@ function doGet(e) {
       var tDueDate = String(p.dueDate || "").trim();
       var tAssignee = String(p.assignee || "").trim().toLowerCase();
       var tAssigneeName = String(p.assigneeName || "").trim();
+      if (tAssignee) {
+        var accCheckT = getAccountsList();
+        for (var acti = 0; acti < accCheckT.length; acti++) {
+          if (String(accCheckT[acti].username || "").trim().toLowerCase() === tAssignee) {
+            var targetUcT = String(accCheckT[acti].unitCode || HTNV_DEFAULT_UNIT_CODE);
+            if (targetUcT !== "*" && targetUcT !== taskUnit) {
+              return outputJsonOrJsonp({ status: "error", message: "Chỉ được giao việc / giao nhận chứng từ cho cán bộ cùng PGD " + taskUnit + "." }, cb);
+            }
+            break;
+          }
+        }
+      }
+      var parsedAtts = parseTaskAttachmentsMeta(p.attachmentsJson);
       var recObj = {
         id: tid || ("TV_" + Date.now().toString(36) + "_" + Math.floor(100 + Math.random() * 900)),
         kind: tKind,
@@ -1516,6 +1643,7 @@ function doGet(e) {
         docQty: String(p.docQty || "").trim(),
         period: String(p.period || "").trim(),
         attachUrl: String(p.attachUrl || "").trim(),
+        attachments: parsedAtts || [],
         createdBy: myTaskUser,
         createdByName: sTask.fullname || sTask.username,
         createdByPos: myPos,
@@ -1541,6 +1669,7 @@ function doGet(e) {
         progressHistory: [],
         completionReport: "",
         completionAttachUrl: "",
+        completionAttachments: [],
         completedSubmittedAt: "",
         completedSubmittedBy: "",
         progress: Number(p.progress) || 0,
@@ -1551,10 +1680,11 @@ function doGet(e) {
         approvedAt: "",
         approvalRating: "",
         approvalNote: "",
-        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : ("Khởi tạo & giao việc (từ " + tStartDate + " đến " + (tDueDate || "—") + ", nhắc mốc " + remPct + "%)")) }]
+        logs: [{ at: nowTaskStr, by: sTask.fullname || sTask.username, text: (tKind === "chung_tu" ? "Lập phiếu giao nhận chứng từ" : (tKind === "bao_cao" ? "Gửi báo cáo mới" : ("Khởi tạo & giao việc (từ " + tStartDate + " đến " + (tDueDate || "—") + ", nhắc mốc " + remPct + "%)"))) + ((parsedAtts && parsedAtts.length > 0) ? (" [Đính kèm " + parsedAtts.length + " file]") : "") }]
       };
       if (idxT >= 0) {
         var old = listT[idxT];
+        recObj.attachments = (parsedAtts !== null) ? parsedAtts : (Array.isArray(old.attachments) ? old.attachments : []);
         recObj.createdBy = old.createdBy;
         recObj.createdByName = old.createdByName;
         recObj.createdByPos = old.createdByPos;
@@ -1576,6 +1706,7 @@ function doGet(e) {
         recObj.progressHistory = Array.isArray(old.progressHistory) ? old.progressHistory : [];
         recObj.completionReport = old.completionReport || "";
         recObj.completionAttachUrl = old.completionAttachUrl || "";
+        recObj.completionAttachments = Array.isArray(old.completionAttachments) ? old.completionAttachments : [];
         recObj.completedSubmittedAt = old.completedSubmittedAt || "";
         recObj.completedSubmittedBy = old.completedSubmittedBy || "";
         recObj.confirmedBy = old.confirmedBy || "";
@@ -1595,7 +1726,7 @@ function doGet(e) {
             tAssignee,
             recObj,
             "new_task",
-            "Bạn vừa được giao việc mới (từ " + tStartDate + " đến " + (tDueDate || "—") + "). Vui lòng xác nhận đã nhận việc!",
+            "Bạn vừa được giao việc mới (từ " + tStartDate + " đến " + (tDueDate || "—") + ")" + (recObj.attachments.length > 0 ? (" — có " + recObj.attachments.length + " file đính kèm") : "") + ". Vui lòng xác nhận đã nhận việc!",
             "accept",
             true
           );
@@ -1607,6 +1738,9 @@ function doGet(e) {
     }
 
     if (p.api === "task_action") {
+      if (!hasAssignedOfficerPermissionServer(sTask)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var aId = String(p.id || "").trim();
       var aAct = String(p.act || "").trim();
       var aNote = String(p.note || "").trim();
@@ -1627,6 +1761,16 @@ function doGet(e) {
         var delUser = String(p.delegateTo || "").trim().toLowerCase();
         var delName = String(p.delegateName || delUser).trim();
         if (!delUser) return outputJsonOrJsonp({ status: "error", message: "Vui lòng chọn cán bộ quản lý nhận việc." }, cb);
+        var accCheckD = getAccountsList();
+        for (var acdi = 0; acdi < accCheckD.length; acdi++) {
+          if (String(accCheckD[acdi].username || "").trim().toLowerCase() === delUser) {
+            var targetUcD = String(accCheckD[acdi].unitCode || HTNV_DEFAULT_UNIT_CODE);
+            if (targetUcD !== "*" && targetUcD !== taskUnit) {
+              return outputJsonOrJsonp({ status: "error", message: "Chỉ được giao tiếp công việc cho cán bộ cùng PGD " + taskUnit + "." }, cb);
+            }
+            break;
+          }
+        }
         itemA.subAssignee = delUser;
         itemA.subAssigneeName = delName;
         itemA.delegatedBy = myTaskUser;
@@ -1724,6 +1868,8 @@ function doGet(e) {
         }
         itemA.completionReport = aNote || "Đã hoàn thành công việc theo yêu cầu.";
         if (p.attachUrl) itemA.completionAttachUrl = String(p.attachUrl).trim();
+        var parsedCompAtts = parseTaskAttachmentsMeta(p.completionAttachmentsJson);
+        if (parsedCompAtts !== null) itemA.completionAttachments = parsedCompAtts;
         itemA.completedSubmittedAt = nowTaskStr;
         itemA.completedSubmittedBy = actorName;
         itemA.progressHistory.unshift({ at: nowTaskStr, by: actorName, progress: 100, note: "Báo cáo hoàn thành: " + itemA.completionReport });
@@ -1745,12 +1891,19 @@ function doGet(e) {
           }
         });
       } else if (aAct === "handover_confirm") {
+        var itemAssigneeLow = String(itemA.assignee || "").trim().toLowerCase();
+        if (!isRootAdminSession(sTask) && myTaskUser !== itemAssigneeLow && myPos !== "truong_kt" && myPos !== "ke_toan" && myPos !== "lanh_dao") {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+        }
         itemA.status = "da_nhan";
         itemA.progress = 100;
         itemA.confirmedBy = actorName;
         itemA.confirmedAt = nowTaskStr;
         itemA.logs.unshift({ at: nowTaskStr, by: actorName, text: "Đã xác nhận nhận đủ chứng từ" + (aNote ? (" — " + aNote) : "") });
       } else if (aAct === "approve") {
+        if (!isRootAdminSession(sTask) && myPos !== "lanh_dao" && myPos !== "truong_td" && myPos !== "truong_kt" && myTaskUser !== String(itemA.createdBy || "").trim().toLowerCase() && myTaskUser !== currentLeader) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+        }
         itemA.status = "hoan_thanh";
         itemA.progress = 100;
         itemA.pendingProgressReport = false;
@@ -1772,6 +1925,9 @@ function doGet(e) {
           );
         }
       } else if (aAct === "reject") {
+        if (!isRootAdminSession(sTask) && myPos !== "lanh_dao" && myPos !== "truong_td" && myPos !== "truong_kt" && myTaskUser !== String(itemA.createdBy || "").trim().toLowerCase() && myTaskUser !== currentLeader) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+        }
         itemA.status = "dang_lam";
         itemA.pendingProgressReport = true;
         if (itemA.progress >= 100) itemA.progress = 80;
@@ -1796,6 +1952,9 @@ function doGet(e) {
     }
 
     if (p.api === "task_delete") {
+      if (!hasAssignedOfficerPermissionServer(sTask)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var dId = String(p.id || "").trim();
       var listD = readUnitTasks(taskUnit);
       var targetD = null;
@@ -1872,10 +2031,15 @@ function doGet(e) {
     }
 
     if (p.api === "report4336_save") {
+      if (!canEditReport4336Server(sR)) {
+        return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, cb);
+      }
       var gcode = String(p.gcode || "").trim();
       if (!gcode) return outputJsonOrJsonp({ status: "error", message: "Thiếu mã Tổ TK&VV." }, cb);
       var myPosR = normalizePosition(sR.position, sR.username, sR.role);
       var saveMode = String(p.mode || "acct").trim();
+      var reqXa = String(p.xa || "").trim();
+      var reqDgd = String(p.dgd || "").trim();
       var mapR = readReport4336Map();
       var prev = mapR[gcode] || {};
       var prevDocs = prev.docs || {};
@@ -1884,35 +2048,14 @@ function doGet(e) {
       if (saveMode === "acct" || saveMode === "no10b" || saveMode === "note") {
         var allowAdminOverride = (saveMode === "no10b" || saveMode === "note") && isRootAdminSession(sR);
         if (!allowAdminOverride && myPosR !== "truong_kt" && myPosR !== "ke_toan") {
-          var denyMsg = saveMode === "note"
-            ? "🔒 Chỉ cán bộ chấm (Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã) mới được ghi chú nhận thêm."
-            : "🔒 Chỉ Trưởng BP Kế toán hoặc CB Kế toán phụ trách xã mới được tích xác nhận hồ sơ đã nhận.";
-          return outputJsonOrJsonp({ status: "error", message: denyMsg }, cb);
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Chỉ Trưởng BP Kế toán hoặc CB Kế toán được phân quyền mới tích nhận hồ sơ)." }, cb);
         }
-        if (!allowAdminOverride && myPosR === "ke_toan") {
-          var myAreaR = String(sR.assignedArea || "").trim();
-          var normAreaCheck = function(str) {
-            return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/\s+/g, " ").trim();
-          };
-          var stripAreaPfx = function(str) {
-            return normAreaCheck(str).replace(/^(xa|phuong|thi tran|tt\.?)\s+/i, "").trim();
-          };
-          var normMyArea = normAreaCheck(myAreaR);
-          var isFullPgdArea = !normMyArea || normMyArea.indexOf("toan quyen") >= 0 || normMyArea === "toan pgd" || normMyArea === "tat ca" || normMyArea === "*";
-          var reqXa = String(p.xa || "").trim();
-          var reqDgd = String(p.dgd || "").trim();
-          if (!isFullPgdArea && (reqXa || reqDgd)) {
-            var areaTokens = myAreaR.split(/[,;|]/).map(stripAreaPfx).filter(function(x) { return !!x; });
-            var xaClean = stripAreaPfx(reqXa);
-            var dgdClean = stripAreaPfx(reqDgd);
-            var groupHay = (xaClean + " " + dgdClean).trim();
-            var allowedArea = areaTokens.some(function(t) {
-              return (groupHay && groupHay.indexOf(t) >= 0) || (xaClean && t.indexOf(xaClean) >= 0) || (dgdClean && t.indexOf(dgdClean) >= 0);
-            });
-            if (!allowedArea) {
-              return outputJsonOrJsonp({ status: "error", message: "🔒 Bạn chỉ được tích giao nhận hồ sơ VB 4336 cho các xã/điểm GD được phân công theo dõi (" + myAreaR + ")." }, cb);
-            }
-          }
+        if (!allowAdminOverride && myPosR === "ke_toan" && !isAreaAllowedForSessionServer(sR, reqXa, reqDgd)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Ngoài xã/điểm GD được phân quyền)." }, cb);
+        }
+      } else if (!isRootAdminSession(sR) && (myPosR === "ke_toan" || myPosR === "tin_dung")) {
+        if (!isAreaAllowedForSessionServer(sR, reqXa, reqDgd)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG + " (Ngoài xã/điểm GD được phân quyền)." }, cb);
         }
       }
 
@@ -2028,11 +2171,18 @@ function doGet(e) {
     var chkAll = verifySessionDetailed(p.tk);
     if (!chkAll.ok) return buildAuthFailResponse(chkAll, cb);
     var sAll = chkAll.session;
+    var canViewAllUnits4336 = isRootAdminSession(sAll) || sAll.unitCode === "*";
     var branchList = getBranchUnitsList();
     var idxUnits = getUnitsIndexObj();
     var unitMap = {};
     branchList.forEach(function(b) { unitMap[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
     Object.keys(idxUnits).forEach(function(k) { if (!unitMap[k]) unitMap[k] = (idxUnits[k] && idxUnits[k].unitName) || ("PGD " + k); });
+    if (!canViewAllUnits4336) {
+      var myOnlyUc4336 = resolveAuthorizedUnit(sAll, "");
+      var onlyName4336 = unitMap[myOnlyUc4336] || ("PGD " + myOnlyUc4336);
+      unitMap = {};
+      unitMap[myOnlyUc4336] = onlyName4336;
+    }
     var summaries = [];
     Object.keys(unitMap).sort().forEach(function(uc) {
       var recMap = readDriveJsonHelper("htnv_report4336_" + uc + ".json", {});
@@ -2081,12 +2231,19 @@ function doGet(e) {
     var chkTtuq = verifySessionDetailed(p.tk);
     if (!chkTtuq.ok) return buildAuthFailResponse(chkTtuq, cb);
     var sTtuq = chkTtuq.session;
+    var canViewAllTtuq = isRootAdminSession(sTtuq) || sTtuq.unitCode === "*";
     var idxTtuq = getUnitsIndexObj();
     var propsTtuq = PropertiesService.getScriptProperties();
     var branchTtuq = getBranchUnitsList();
     var uMapTtuq = {};
     branchTtuq.forEach(function(b) { uMapTtuq[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
     Object.keys(idxTtuq).forEach(function(k) { if (!uMapTtuq[k]) uMapTtuq[k] = (idxTtuq[k] && idxTtuq[k].unitName) || ("PGD " + k); });
+    if (!canViewAllTtuq) {
+      var myOnlyUcTtuq = resolveAuthorizedUnit(sTtuq, "");
+      var onlyNameTtuq = uMapTtuq[myOnlyUcTtuq] || ("PGD " + myOnlyUcTtuq);
+      uMapTtuq = {};
+      uMapTtuq[myOnlyUcTtuq] = onlyNameTtuq;
+    }
     var ttuqList = [];
     Object.keys(uMapTtuq).sort().forEach(function(uc) {
       var info = idxTtuq[uc] || {};
@@ -2338,11 +2495,100 @@ function doPost(e) {
       }
 
       if (payload.action === "saveReport4336Mergers") {
+        if (!canEditReport4336Server(sPost)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, "");
+        }
         var mUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
         if (!mUnit || mUnit === "*") mUnit = HTNV_DEFAULT_UNIT_CODE;
         var mArr = Array.isArray(payload.mergers) ? payload.mergers : [];
         writeDriveJsonHelper("htnv_report4336_mergers_" + mUnit + ".json", mArr);
         return outputJsonOrJsonp({ status: "ok", unitCode: mUnit, count: mArr.length, message: "✅ Đã lưu DS Tổ Sáp nhập (" + mArr.length + " dòng) cho PGD " + mUnit }, "");
+      }
+
+      if (payload.action === "uploadTaskFile") {
+        if (!hasAssignedOfficerPermissionServer(sPost)) {
+          return outputJsonOrJsonp({ status: "error", message: HTNV_NO_PERMISSION_MSG }, "");
+        }
+        var origName = String(payload.fileName || "").trim();
+        if (!origName || !/\.(doc|docx|xls|xlsx|csv|jpg|jpeg|png|pdf)$/i.test(origName)) {
+          return outputJsonOrJsonp({ status: "error", message: "Chỉ hỗ trợ upload file Word (.doc/.docx), Excel (.xls/.xlsx/.csv), Ảnh (.jpg/.png) hoặc PDF (.pdf)!" }, "");
+        }
+        var rawB64 = String(payload.base64Data || "").trim();
+        var commaIdx = rawB64.indexOf(",");
+        if (rawB64.indexOf("data:") === 0 && commaIdx > 0) {
+          rawB64 = rawB64.slice(commaIdx + 1);
+        }
+        if (!rawB64) {
+          return outputJsonOrJsonp({ status: "error", message: "Dữ liệu file trống, vui lòng chọn lại file." }, "");
+        }
+        if (rawB64.length > 25000000) {
+          return outputJsonOrJsonp({ status: "error", message: "Dung lượng file vượt quá giới hạn 18MB." }, "");
+        }
+        var tfUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!tfUnit || tfUnit === "*") tfUnit = HTNV_DEFAULT_UNIT_CODE;
+        var tfMime = resolveTaskUploadMimeType(origName, payload.mimeType);
+        var tfBytes = Utilities.base64Decode(rawB64);
+        var safeOrig = origName.replace(/[^a-zA-Z0-9._\u00C0-\u1EF9 -]/g, "_").substring(0, 140);
+        var storeName = "htnv_tf_" + tfUnit + "_" + Date.now() + "_" + safeOrig;
+        var tfFolder = getOrCreatePrivateFolder();
+        var tfBlob = Utilities.newBlob(tfBytes, tfMime, storeName);
+        var tfCreated = tfFolder.createFile(tfBlob);
+        var tfAt = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "dd/MM/yyyy HH:mm");
+        tfCreated.setDescription(JSON.stringify({
+          unitCode: tfUnit,
+          origName: origName,
+          mimeType: tfMime,
+          size: tfBytes.length,
+          by: postU,
+          at: tfAt
+        }));
+        return outputJsonOrJsonp({
+          status: "ok",
+          file: {
+            fileId: tfCreated.getId(),
+            name: origName,
+            size: tfBytes.length,
+            mimeType: tfMime,
+            unitCode: tfUnit,
+            uploadedAt: tfAt
+          }
+        }, "");
+      }
+
+      if (payload.action === "downloadTaskFile") {
+        var reqFid = String(payload.fileId || "").trim();
+        if (!reqFid) {
+          return outputJsonOrJsonp({ status: "error", message: "Thiếu mã file đính kèm." }, "");
+        }
+        var dlUnit = resolveAuthorizedUnit(sPost, payload.unit || "");
+        if (!dlUnit || dlUnit === "*") dlUnit = HTNV_DEFAULT_UNIT_CODE;
+        var dfObj = DriveApp.getFileById(reqFid);
+        var dfName = String(dfObj.getName() || "");
+        if (dfName.indexOf("htnv_tf_") !== 0) {
+          return outputJsonOrJsonp({ status: "error", message: "Không được phép truy cập tệp này." }, "");
+        }
+        var descMeta = {};
+        try { descMeta = JSON.parse(String(dfObj.getDescription() || "{}")) || {}; } catch (eDm) { descMeta = {}; }
+        var fileUnit = String(descMeta.unitCode || "");
+        if (!fileUnit) {
+          var mPre = dfName.match(/^htnv_tf_([a-zA-Z0-9_-]+)_/);
+          if (mPre) fileUnit = mPre[1];
+        }
+        if (!isRootAdminSession(sPost) && String(sPost.unitCode || "") !== "*" && fileUnit && fileUnit !== dlUnit) {
+          return outputJsonOrJsonp({ status: "error", message: "Tệp đính kèm thuộc PGD khác, bạn không có quyền tải!" }, "");
+        }
+        var dlBlob = dfObj.getBlob();
+        var dlBytes = dlBlob.getBytes();
+        var outOrigName = String(descMeta.origName || dfName.replace(/^htnv_tf_[^_]+_\d+_/, ""));
+        var outMime = resolveTaskUploadMimeType(outOrigName, descMeta.mimeType || dlBlob.getContentType());
+        return outputJsonOrJsonp({
+          status: "ok",
+          fileId: reqFid,
+          fileName: outOrigName,
+          mimeType: outMime,
+          size: dlBytes.length,
+          base64Data: Utilities.base64Encode(dlBytes)
+        }, "");
       }
 
       if (payload.action === "chatSendMedia") {

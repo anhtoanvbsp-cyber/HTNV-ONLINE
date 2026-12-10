@@ -152,6 +152,67 @@
   }
   .check-pill input { width: auto; margin: 0; }
 
+  .veviec-preset-box {
+    border: 1.5px solid #ef4444;
+    background: #fff5f5;
+    border-radius: 7px;
+    padding: 7px 8px;
+    margin-bottom: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .veviec-preset-title {
+    font-size: 11.2px;
+    font-weight: 700;
+    color: #b91c1c;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .veviec-preset-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .veviec-preset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4.5px 8.5px;
+    border: 1px solid #fca5a5;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #991b1b;
+    font-family: inherit;
+    font-size: 11.8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    text-align: left;
+  }
+  .veviec-preset-btn:hover {
+    background: #fee2e2;
+    border-color: #ef4444;
+  }
+  .veviec-preset-btn.active {
+    background: #dc2626;
+    border-color: #b91c1c;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.28);
+  }
+  .veviec-preset-btn.secondary {
+    border-color: #cbd5e1;
+    color: #475569;
+  }
+  .veviec-preset-btn.secondary.active {
+    background: #0f766e;
+    border-color: #115e59;
+    color: #ffffff;
+  }
+
   .sub-list-item {
     border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px;
     background: #f8fafc; display: flex; flex-direction: column; gap: 6px;
@@ -468,7 +529,27 @@
         </div>
         <div class="field only-10B only-10C hidden" id="wrapVeViec">
           <label>Về việc (tiêu đề cuộc họp)</label>
-          <input type="text" id="inpVeViec" value="Kết nạp tổ viên và kiện toàn Ban quản lý Tổ TK&VV" oninput="renderAll()">
+          <div class="veviec-preset-box only-10C hidden" id="veViec10CPresetsWrap">
+            <div class="veviec-preset-title">
+              <span>📌 Chọn nhanh mục Về việc (Mẫu 10C/TD):</span>
+              <span style="font-weight:500;font-size:10.5px;color:#64748b;">(hoặc gõ sửa ô dưới)</span>
+            </div>
+            <div class="veviec-preset-grid">
+              <button type="button" class="veviec-preset-btn" data-veviec="Kết nạp tổ viên" onclick="select10CVeViecPreset('Kết nạp tổ viên')">
+                <span class="vv-dot">○</span> 1. Kết nạp tổ viên
+              </button>
+              <button type="button" class="veviec-preset-btn" data-veviec="Cho ra khỏi tổ" onclick="select10CVeViecPreset('Cho ra khỏi tổ')">
+                <span class="vv-dot">○</span> 2. Cho ra khỏi tổ
+              </button>
+              <button type="button" class="veviec-preset-btn" data-veviec="Bình xét kết nạp tổ viên và cho ra khỏi tổ" onclick="select10CVeViecPreset('Bình xét kết nạp tổ viên và cho ra khỏi tổ')">
+                <span class="vv-dot">○</span> 3. Bình xét kết nạp tổ viên và cho ra khỏi tổ
+              </button>
+              <button type="button" class="veviec-preset-btn secondary" data-veviec="Họp định kỳ Tổ Tiết kiệm và vay vốn" onclick="select10CVeViecPreset('Họp định kỳ Tổ Tiết kiệm và vay vốn')">
+                <span class="vv-dot">○</span> Họp định kỳ Tổ TK&amp;VV
+              </button>
+            </div>
+          </div>
+          <input type="text" id="inpVeViec" value="Kết nạp tổ viên và kiện toàn Ban quản lý Tổ TK&VV" oninput="onVeViecInputChanged()">
         </div>
         <div class="only-10C hidden" id="wrap10CMode">
           <div class="field">
@@ -785,10 +866,12 @@ function switchTemplate(tpl) {
   document.querySelectorAll('.col-add').forEach(el => el.classList.toggle('hidden', tpl === '10A'));
   document.querySelectorAll('.col-rem').forEach(el => el.classList.toggle('hidden', tpl !== '10C'));
 
-  if (tpl === '10B' && !document.getElementById('inpVeViec').dataset.userEdited) {
-    document.getElementById('inpVeViec').value = 'Kết nạp tổ viên và bầu thay đổi thành viên Ban quản lý Tổ TK&VV';
-  } else if (tpl === '10C' && !document.getElementById('inpVeViec').dataset.userEdited) {
-    document.getElementById('inpVeViec').value = 'Họp định kỳ Tổ Tiết kiệm và vay vốn';
+  const inpVv = document.getElementById('inpVeViec');
+  if (tpl === '10B') {
+    inpVv.value = inpVv.dataset.saved10B || 'Kết nạp tổ viên và bầu thay đổi thành viên Ban quản lý Tổ TK&VV';
+  } else if (tpl === '10C') {
+    inpVv.value = inpVv.dataset.saved10C || 'Họp định kỳ Tổ Tiết kiệm và vay vốn';
+    sync10CVeViecPresetActive();
   }
   if (tpl === '10A') {
     document.getElementById('memberCardTitle').textContent = '4. Nhặt thành viên đưa vào DS tổ viên (10A)';
@@ -801,9 +884,36 @@ function switchTemplate(tpl) {
   renderAll();
 }
 
-document.getElementById('inpVeViec').addEventListener('input', e => {
-  e.target.dataset.userEdited = '1';
-});
+function sync10CVeViecPresetActive() {
+  const curVal = (document.getElementById('inpVeViec').value || '').trim().toLowerCase();
+  document.querySelectorAll('#veViec10CPresetsWrap .veviec-preset-btn').forEach(btn => {
+    const preset = (btn.dataset.veviec || '').trim().toLowerCase();
+    const isAct = !!preset && curVal === preset;
+    btn.classList.toggle('active', isAct);
+    const dot = btn.querySelector('.vv-dot');
+    if (dot) dot.textContent = isAct ? '◉' : '○';
+  });
+}
+
+function select10CVeViecPreset(val) {
+  const inp = document.getElementById('inpVeViec');
+  inp.value = val;
+  inp.dataset.userEdited = '1';
+  inp.dataset.saved10C = val;
+  sync10CVeViecPresetActive();
+  renderAll();
+}
+
+function onVeViecInputChanged() {
+  const inp = document.getElementById('inpVeViec');
+  inp.dataset.userEdited = '1';
+  if (currentTemplate === '10B') inp.dataset.saved10B = inp.value;
+  if (currentTemplate === '10C') {
+    inp.dataset.saved10C = inp.value;
+    sync10CVeViecPresetActive();
+  }
+  renderAll();
+}
 
 function toggleColorMode() {
   isRedMode = !isRedMode;
