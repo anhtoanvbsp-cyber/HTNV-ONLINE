@@ -383,7 +383,7 @@
       <!-- DESKTOP NAV TABS -->
       <nav class="relative z-10 hidden md:block bg-emerald-950/20 border-t border-white/15 backdrop-blur-xs">
         <div class="max-w-7xl mx-auto px-3 py-1.5 flex items-center gap-2">
-          <button onclick="switchTab('lookup')" data-tab="lookup" class="desktop-tab tab-pill-active px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🔍 Tra cứu KH &amp; Món vay</button>
+          <button id="navDesktopLookup" onclick="switchTab('lookup')" data-tab="lookup" class="desktop-tab tab-pill-active px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🔍 Tra cứu KH &amp; Món vay</button>
           <button onclick="switchTab('summary')" data-tab="summary" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📊 Tổng hợp Dư nợ</button>
           <button onclick="switchTab('overdue')" data-tab="overdue" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">⚠️ Quá hạn &amp; Đến hạn</button>
           <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab relative px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Báo cáo, Giao việc <span id="navTasksBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">0</span></button>
@@ -616,7 +616,14 @@
               <div id="admAreaCheckboxesWrap" class="max-h-40 overflow-y-auto space-y-1.5 bg-white rounded-lg border border-emerald-200/80 p-2 text-[11px]"></div>
               <input id="admAssignedArea" type="text" oninput="syncAdmAreaTextToCheckboxes()" placeholder="Hoặc gõ nhanh tên Xã / Điểm GD (cách nhau dấu phẩy)..." class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-200 text-xs bg-white" />
             </div>
-            <button type="submit" class="sm:col-span-4 px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản &amp; Phân quyền địa bàn</button>
+            <div class="sm:col-span-4 rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <label for="admCanLookup" class="inline-flex items-center gap-2 cursor-pointer select-none text-xs">
+                <input id="admCanLookup" type="checkbox" class="w-4 h-4 accent-sky-600 rounded cursor-pointer" />
+                <span class="font-extrabold text-sky-950">🔍 Cấp quyền truy vấn mục "Tra cứu KH &amp; Món vay" cho mã cán bộ này</span>
+              </label>
+              <span class="text-[10.5px] font-semibold text-slate-600">Mặc định: <strong>TẮT</strong> (chỉ Quản trị viên &amp; mã CB được tích cấp quyền mới xem được mục Tra cứu thông tin KH)</span>
+            </div>
+            <button type="submit" class="sm:col-span-4 px-3 py-2 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer">💾 Lưu tài khoản &amp; Phân quyền cán bộ</button>
           </form>
           <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -631,6 +638,30 @@
           </div>
           <div id="adminLockNotifyBanner" class="hidden rounded-xl border border-rose-200 bg-rose-50/70 p-3 space-y-2 text-xs"></div>
           <div id="adminUsersList" class="divide-y divide-slate-100 border border-emerald-200 rounded-xl overflow-hidden"></div>
+        </div>
+
+        <!-- PHÂN QUYỀN TRUY VẤN THÔNG TIN KHÁCH HÀNG THEO MÃ CÁN BỘ (CHỈ QUẢN TRỊ VIÊN) -->
+        <div id="adminLookupAccessCard" class="hidden bg-white/95 rounded-2xl border border-sky-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-sky-950">🔍 Phân quyền Truy vấn Thông tin Khách hàng theo Mã Cán bộ</h2>
+              <p class="text-[11px] text-slate-600 mt-0.5">Mặc định chỉ <strong>Quản trị viên</strong> mới xem được mục <strong>Tra cứu KH &amp; Món vay</strong>. Quản trị viên chọn mã cán bộ bên dưới (hoặc bấm nút <strong>🔍 Cấp tra cứu / 🚫 Khóa tra cứu</strong> trên từng dòng tài khoản) để phân quyền tra cứu theo mã cán bộ.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="admLookupStatsBadge" class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 text-[11px] font-extrabold">Chỉ Quản trị</span>
+              <button type="button" onclick="revokeAllOfficersLookupAccess()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold cursor-pointer" title="Thu hồi quyền tra cứu KH của tất cả mã cán bộ (chỉ giữ lại Quản trị viên)">🔒 Thu hồi tất cả CB (Chỉ Admin)</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="admLookupFilterUnit" onchange="renderAdminLookupAccess()" class="px-2.5 py-2 rounded-xl border border-sky-200 text-xs font-semibold bg-white">
+              <option value="">-- Lọc tất cả PGD --</option>
+            </select>
+            <select id="admLookupUserSelect" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-sky-200 text-xs font-semibold bg-sky-50/40">
+              <option value="">-- Chọn mã cán bộ cần cấp quyền Tra cứu KH --</option>
+            </select>
+            <button type="button" onclick="grantLookupAccessSelected()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer">🔍 Cấp quyền Tra cứu KH</button>
+          </div>
+          <div id="adminLookupUsersList" class="divide-y divide-slate-100 border border-sky-200 rounded-xl overflow-hidden"></div>
         </div>
 
         <!-- PHÂN QUYỀN QUẢN TRỊ XEM TOÀN TỈNH (CHỈ QUẢN TRỊ TỔNG) -->
@@ -820,8 +851,8 @@
               </div>
             </div>
 
-            <!-- Thanh chọn nhanh KH từ dữ liệu HTNV Online đã tải -->
-            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+            <!-- Thanh chọn nhanh KH từ dữ liệu HTNV Online đã tải (Chỉ hiện với tài khoản được cấp quyền Tra cứu KH) -->
+            <div id="toolsCustLookupBox" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label for="toolsCustSearch" class="text-xs font-extrabold text-emerald-900">🔗 Ánh xạ nhanh Khách hàng từ HTNV Online:</label>
                 <div id="toolsSelectedCustBadge" class="hidden flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-xs">
@@ -1156,10 +1187,10 @@
             <div class="bg-white/95 rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10.5px] font-extrabold mb-1">📝 MỤC BÁO CÁO · BIỂU SỐ 3</div>
-                  <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">3. Sao kê Món vay chưa có Người uỷ quyền (TTUQ)</h3>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10.5px] font-extrabold mb-1">📝 MỤC BÁO CÁO · BIỂU SỐ 3 (CHUẨN BCQUERY CHI NHÁNH)</div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">3. Báo cáo &amp; Sao kê Khách hàng chưa đăng ký Người uỷ quyền (TTUQ) trên iDC</h3>
                   <p class="text-[11px] text-slate-600 mt-0.5">
-                    Báo cáo <strong>Tổng hợp toàn Chi nhánh</strong> (so sánh mốc 10/11/2026 · 30/11/2026 · số liệu hiện tại) và <strong>Sao kê chi tiết từng Phòng Giao dịch</strong> theo Xã → Điểm GD → Tổ TK&amp;VV <em>(chỉ tính món vay qua Tổ TK&amp;VV — tự động loại trừ các món vay trực tiếp)</em>.
+                    Khớp chuẩn truy vấn <strong>BCQUERY Chi nhánh (QUERY0112021144)</strong>: rà soát <strong>KH đang hoạt động có dư nợ vay ủy thác qua Tổ TK&amp;VV</strong> <em>(tự động loại trừ KH độc thân 'S', vay trực tiếp và chương trình GQVL 03, NƠXH 12)</em>.
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -1173,16 +1204,16 @@
               <!-- 4 Thẻ KPI PGD hiện tại -->
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
-                  <div class="text-[10px] font-bold text-slate-600 uppercase">KH có dư nợ (PGD hiện tại)</div>
+                  <div class="text-[10px] font-bold text-slate-600 uppercase">KH thuộc diện rà soát TTUQ</div>
                   <div id="ttuqKpiTotalCust" class="text-lg font-extrabold text-slate-900">0</div>
                 </div>
                 <div class="rounded-xl bg-rose-50 border border-rose-300 p-2.5">
-                  <div class="text-[10px] font-bold text-rose-800 uppercase">⚠️ KH chưa có TTUQ</div>
+                  <div class="text-[10px] font-bold text-rose-800 uppercase">⚠️ KH chưa ĐK TTUQ trên iDC</div>
                   <div id="ttuqKpiMissingCust" class="text-lg font-extrabold text-rose-700">0</div>
                   <div id="ttuqKpiMissingBreakdown" class="text-[10px] text-rose-800/90 font-semibold mt-0.5 leading-snug"></div>
                 </div>
                 <div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5">
-                  <div class="text-[10px] font-bold text-amber-900 uppercase">📄 Số món vay chưa TTUQ</div>
+                  <div class="text-[10px] font-bold text-amber-900 uppercase">📄 Số khế ước chưa TTUQ</div>
                   <div id="ttuqKpiMissingLoans" class="text-lg font-extrabold text-amber-950">0</div>
                 </div>
                 <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5">
@@ -1196,14 +1227,14 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button id="btnTtuqViewBranch" type="button" onclick="switchReportTtuqView('branch')" data-ttuq-view="branch" class="hidden ttuq-view-btn px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">🌐 Tổng hợp Toàn Chi nhánh</button>
                   <button type="button" onclick="switchReportTtuqView('pgd_summary')" data-ttuq-view="pgd_summary" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Tổng hợp PGD (Xã / Tổ)</button>
-                  <button type="button" onclick="switchReportTtuqView('detail')" data-ttuq-view="detail" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📋 Sao kê Chi tiết món vay</button>
+                  <button type="button" onclick="switchReportTtuqView('detail')" data-ttuq-view="detail" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📋 Sao kê Chi tiết (KH / Khế ước)</button>
                 </div>
                 <div id="ttuqFilterBar" class="hidden flex flex-wrap items-center gap-1.5">
                   <select id="ttuqFilterMode" onchange="onTtuqModeChange()" class="px-2.5 py-1.5 rounded-xl border border-amber-300 text-xs font-extrabold text-amber-950 bg-amber-50">
-                    <option value="missing_all">⚠️ Chưa có Tên UQ (Chuẩn BC CN)</option>
-                    <option value="missing_married">💍 Ưu tiên: Chưa TTUQ · Đã kết hôn</option>
-                    <option value="missing_single">👤 Chưa TTUQ · Độc thân / chưa rõ</option>
-                    <option value="missing_cccd">🪪 Có tên UQ · Thiếu CCCD người UQ</option>
+                    <option value="missing_all">⚠️ Chưa ĐK TTUQ trên iDC (Chuẩn BCQUERY CN)</option>
+                    <option value="missing_married">💍 Đã kết hôn ('M') chưa ĐK TTUQ</option>
+                    <option value="missing_single">👥 Hôn nhân khác (Góa/Ly hôn/Trống) chưa TTUQ</option>
+                    <option value="missing_cccd">🪪 Đã ĐK TTUQ · Thiếu CCCD người UQ</option>
                   </select>
                   <select id="ttuqFilterXa" onchange="onTtuqXaChange()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
                     <option value="">-- Tất cả Xã --</option>
@@ -1369,7 +1400,7 @@
 
     <!-- MOBILE BOTTOM NAVIGATION BAR (Gọn đẹp 5 mục chính + Quản trị; Tiện ích chỉ hiển thị trên Laptop/Web) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-emerald-200 shadow-lg flex items-center justify-around py-1.5 px-1 app-safe-bottom">
-      <button onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer mobile-nav-active">
+      <button id="navMobileLookup" onclick="switchTab('lookup')" data-tab="lookup" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer mobile-nav-active">
         <span class="text-base leading-none">🔍</span><span class="whitespace-nowrap">Tra cứu</span>
       </button>
       <button onclick="switchTab('summary')" data-tab="summary" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
@@ -2371,7 +2402,21 @@
       const url = getApiUrl();
       if (!url || !url.startsWith("https://")) return;
       try {
-        await jsonpCall(url, { api: "session_check", tk: sessionState.token }, 10000);
+        const scRes = await jsonpCall(url, { api: "session_check", tk: sessionState.token }, 10000);
+        if (scRes && scRes.status === "ok" && sessionState && sessionState.user && scRes.canLookup !== undefined) {
+          const nextCanLookup = isRootAdminUser() ? true : (scRes.canLookup === true);
+          const prevCanLookup = canAccessCustomerLookup();
+          sessionState.user.canLookup = nextCanLookup;
+          if (scRes.position) sessionState.user.position = scRes.position;
+          if (scRes.assignedArea !== undefined) sessionState.user.assignedArea = scRes.assignedArea;
+          if (prevCanLookup !== nextCanLookup) {
+            try { localStorage.setItem(LS_SESSION_KEY, JSON.stringify(sessionState)); } catch (eLs) {}
+            applyCustomerLookupPermissionUi();
+            showToast(nextCanLookup
+              ? "🔍 Quản trị viên vừa cấp quyền Tra cứu thông tin khách hàng cho tài khoản của bạn!"
+              : "🔒 Quyền Tra cứu thông tin khách hàng của tài khoản đã được thu hồi.");
+          }
+        }
       } catch (e) {}
     }
 
@@ -2413,6 +2458,7 @@
       if (typeof stopChatAutoPoll === "function") stopChatAutoPoll();
       sessionState = null;
       activeUnitCode = "";
+      currentTab = "lookup";
       availableUnits = [];
       appData = { meta: null, loans: [], profiles: [], orgs: [], plan: null };
       localStorage.removeItem(LS_SESSION_KEY);
@@ -2435,8 +2481,55 @@
       }
     }
 
+    const NO_LOOKUP_PERMISSION_MSG = "Mục Truy vấn thông tin khách hàng hiện chỉ dành cho Quản trị viên hoặc mã cán bộ được Quản trị phân quyền tra cứu!";
+
     function isRootAdminUser() {
       return !!(sessionState && sessionState.user && String(sessionState.user.username || "").toLowerCase() === "admin" && sessionState.user.role === "admin");
+    }
+
+    function canAccessCustomerLookup() {
+      if (isRootAdminUser()) return true;
+      return !!(sessionState && sessionState.user && sessionState.user.canLookup === true);
+    }
+
+    function getDefaultAllowedTab() {
+      if (canAccessCustomerLookup()) return "lookup";
+      if (typeof isCashierUser === "function" && isCashierUser()) return "tasks";
+      return "summary";
+    }
+
+    function applyCustomerLookupPermissionUi() {
+      const allowLookup = canAccessCustomerLookup();
+      document.querySelectorAll('[data-tab="lookup"]').forEach(btn => {
+        btn.classList.toggle("hidden", !allowLookup);
+      });
+      const toolsLookupBox = document.getElementById("toolsCustLookupBox");
+      if (toolsLookupBox) toolsLookupBox.classList.toggle("hidden", !allowLookup);
+      const wsQuickInp = document.getElementById("wsQuickCustInput");
+      if (wsQuickInp && wsQuickInp.parentElement) {
+        wsQuickInp.parentElement.classList.toggle("hidden", !allowLookup);
+      }
+      if (!allowLookup) {
+        lookupMatchedItems = [];
+        if (typeof lookupMatchedOrgs !== "undefined") lookupMatchedOrgs = [];
+        const resList = document.getElementById("lookupResultsList");
+        if (resList) resList.innerHTML = "";
+        const loadMore = document.getElementById("lookupLoadMoreWrap");
+        if (loadMore) loadMore.classList.add("hidden");
+        const tabLookupEl = document.getElementById("tabLookup");
+        if (tabLookupEl) tabLookupEl.classList.add("hidden");
+        if (typeof clearToolsSelectedCustomer === "function") clearToolsSelectedCustomer();
+        if (typeof closeCustomerDetailModal === "function") closeCustomerDetailModal();
+        if (!currentTab || currentTab === "lookup") {
+          switchTab(getDefaultAllowedTab());
+        }
+      } else if (currentTab === "lookup") {
+        const tabLookupEl = document.getElementById("tabLookup");
+        if (tabLookupEl) tabLookupEl.classList.remove("hidden");
+        if (appData && ((Array.isArray(appData.loans) && appData.loans.length > 0) || (Array.isArray(appData.profiles) && appData.profiles.length > 0)) && lookupMatchedItems.length === 0) {
+          runLookupSearch();
+        }
+      }
     }
 
     function canSwitchAllUnits() {
@@ -2546,6 +2639,12 @@
         : ((sessionState && sessionState.user ? sessionState.user.fullname : "Đăng xuất") + uBadge + " · Thoát");
       document.getElementById("navDesktopAdmin").classList.toggle("hidden", !isAdmin);
       document.getElementById("navMobileAdmin").classList.toggle("hidden", !isAdmin);
+      applyCustomerLookupPermissionUi();
+      if (!isAdmin && currentTab === "admin") {
+        switchTab(getDefaultAllowedTab());
+      } else {
+        switchTab(getDefaultAllowedTab());
+      }
       renderMyAvatarButtons();
       renderUnitSwitcher();
       if (typeof updateTasksUnitScopeUi === "function") updateTasksUnitScopeUi();
@@ -2699,11 +2798,13 @@
           }
           if (metaRes && metaRes.user) {
             sessionState.user = metaRes.user;
+            if (isRootAdminUser()) sessionState.user.canLookup = true;
             if (typeof tasksState !== "undefined" && tasksState) {
               const livePos = metaRes.user.position === "can_bo" ? "tin_dung" : (metaRes.user.position === "truong_bp" ? "truong_td" : metaRes.user.position);
               if (livePos) tasksState.myPosition = livePos;
               tasksState.myAssignedArea = String(metaRes.user.assignedArea || "").trim();
             }
+            applyCustomerLookupPermissionUi();
           }
           const serverLockedUnit = (sessionState.user && sessionState.user.unitCode && sessionState.user.unitCode !== "*")
             ? sessionState.user.unitCode
@@ -2994,7 +3095,11 @@
         `${appData.loans.length.toLocaleString("vi-VN")} món vay • ${appData.profiles.length.toLocaleString("vi-VN")} hồ sơ${appData.orgs.length > 0 ? ` • ${appData.orgs.length.toLocaleString("vi-VN")} tổ chức` : ""} • Cập nhật ${m.syncedAt || ""}`;
 
       populateFilterDropdowns();
-      runLookupSearch();
+      if (canAccessCustomerLookup()) {
+        runLookupSearch();
+      } else {
+        applyCustomerLookupPermissionUi();
+      }
       renderSummaryTab();
       renderOverdueTab();
       renderPlanTab();
@@ -3243,6 +3348,10 @@
     }
 
     function openOrgQuickVietQr(idx) {
+      if (!canAccessCustomerLookup()) {
+        showNoPermissionAlert(NO_LOOKUP_PERMISSION_MSG);
+        return;
+      }
       const o = lookupMatchedOrgs[idx];
       if (!o) return;
       const dep = parseCustomerDepositAccounts(o[13], o[12], o[11], o[1]);
@@ -3250,6 +3359,10 @@
     }
 
     function openOrganizationDetail(idx) {
+      if (!canAccessCustomerLookup()) {
+        showNoPermissionAlert(NO_LOOKUP_PERMISSION_MSG);
+        return;
+      }
       const o = lookupMatchedOrgs[idx];
       if (!o) return;
       const maKh = o[0];
@@ -3328,6 +3441,15 @@
     }
 
     function runLookupSearch() {
+      if (!canAccessCustomerLookup()) {
+        lookupMatchedItems = [];
+        if (typeof lookupMatchedOrgs !== "undefined") lookupMatchedOrgs = [];
+        const container = document.getElementById("lookupResultsList");
+        if (container) container.innerHTML = "";
+        const loadMore = document.getElementById("lookupLoadMoreWrap");
+        if (loadMore) loadMore.classList.add("hidden");
+        return;
+      }
       if (currentLookupMode === "org") {
         runOrgLookupSearch();
         return;
@@ -4303,8 +4425,14 @@
         </div>`;
     }
 
-    function openCustomerDetail(type, idx) {
-      const item = lookupMatchedItems[idx];
+    function openCustomerDetail(type, idx, isRawLoanIdx) {
+      if (!canAccessCustomerLookup()) {
+        showNoPermissionAlert(NO_LOOKUP_PERMISSION_MSG);
+        return;
+      }
+      const item = isRawLoanIdx
+        ? (appData && Array.isArray(appData.loans) && appData.loans[idx] ? { type: "loan", row: appData.loans[idx] } : null)
+        : lookupMatchedItems[idx];
       if (!item) return;
       const r = item.row;
       const maKh = r[0];
@@ -4848,6 +4976,15 @@
       const sel = document.getElementById("admUnitCode");
       const cur = sel ? (sel.value === "__custom__" ? (document.getElementById("admUnitCodeCustom").value || "") : sel.value) : "";
       const roleVal = (document.getElementById("admRole") && document.getElementById("admRole").value) || "user";
+      const lkCb = document.getElementById("admCanLookup");
+      if (lkCb) {
+        if (roleVal === "admin") {
+          lkCb.checked = true;
+          lkCb.disabled = true;
+        } else {
+          lkCb.disabled = false;
+        }
+      }
       const nextVal = (roleVal !== "admin" && cur === "*") ? (activeUnitCode || "006310") : cur;
       populateAdminUnitDropdown(nextVal);
       const afterUc = (sel && sel.value) || nextVal || activeUnitCode || "006310";
@@ -4903,6 +5040,11 @@
               : (posCode === "thu_quy"
                 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 border border-orange-200 text-orange-900" title="Chỉ xem dữ liệu PGD & các báo cáo khác; được quyền vào làm mục Báo cáo & Giao việc">👁️ Xem &amp; Làm BC/Giao việc</span>`
                 : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 border border-amber-300 text-amber-950" title="Chưa tích chọn Xã/Điểm GD hoặc Toàn quyền PGD — cán bộ chỉ xem được dữ liệu PGD, chưa tích chọn được">⚠️ Chưa phân quyền (Chỉ xem)</span>`)));
+        const isRootAdmRow = String(u.username || "").toLowerCase() === "admin" || u.role === "admin";
+        const hasLookupPerm = isRootAdmRow || u.canLookup === true;
+        const lookupBadge = hasLookupPerm
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-sky-100 border border-sky-300 text-sky-900" title="Được phép xem & truy vấn mục Tra cứu KH & Món vay">🔍 Được tra cứu KH</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 border border-slate-300 text-slate-500" title="Đã khóa mục Tra cứu KH & Món vay đối với mã cán bộ này">🚫 Khóa tra cứu KH</span>`;
         const avHtml = getAvatarHtml(u.avatar || cachedAvatarsMap[String(u.username || "").toLowerCase()], u.fullname || u.username, "w-9 h-9", "bg-emerald-700");
         return `
         <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${isActive ? 'bg-white' : 'bg-rose-50/40'}">
@@ -4913,6 +5055,7 @@
                 <span class="font-mono font-extrabold text-slate-800">@${escapeHtml(u.username)}</span>
                 <span class="text-slate-600">— ${escapeHtml(u.fullname)}</span>
                 ${posBadge}
+                ${lookupBadge}
                 ${areaBadge}
                 ${ucBadge}
                 ${onlineBadge}
@@ -4922,9 +5065,10 @@
               ${actLine ? `<div class="text-[10.5px] text-teal-700">${actLine}</div>` : ""}
             </div>
           </div>
-          <div class="flex items-center gap-1.5 flex-shrink-0">
+          <div class="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+            ${!isRootAdmRow ? `<button onclick="setUserLookupAccess('${escapeHtml(u.username)}', ${hasLookupPerm ? "false" : "true"})" class="px-2 py-1 rounded border ${hasLookupPerm ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900' : 'bg-sky-600 hover:bg-sky-700 border-sky-700 text-white'} font-bold cursor-pointer" title="${hasLookupPerm ? 'Thu hồi quyền Tra cứu thông tin khách hàng' : 'Cấp quyền Tra cứu thông tin khách hàng cho mã cán bộ này'}">${hasLookupPerm ? '🚫 Khóa tra cứu' : '🔍 Cấp tra cứu'}</button>` : ""}
             <button onclick="triggerAvatarUpload('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 font-bold cursor-pointer" title="Đổi ảnh đại diện">🖼️ Ảnh</button>
-            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}', '${escapeHtml(posCode)}', '${escapeHtml(u.assignedArea || '')}')" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
+            <button onclick="fillEditUser('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', '${escapeHtml(u.email || '')}', '${escapeHtml(u.phone || '')}', '${escapeHtml(posCode)}', '${escapeHtml(u.assignedArea || '')}', ${hasLookupPerm ? "true" : "false"})" class="px-2 py-1 rounded bg-sky-50 text-sky-700 font-bold cursor-pointer">✏️ Sửa</button>
             ${u.username !== "admin" ? `<button onclick="toggleOfficerActive('${escapeHtml(u.username)}', '${escapeHtml(u.fullname)}', '${escapeHtml(u.role)}', '${escapeHtml(uc)}', ${isActive ? "false" : "true"})" class="px-2 py-1 rounded ${isActive ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'} font-bold cursor-pointer">${isActive ? '🔒 Khóa TK' : '🔓 Mở TK'}</button>` : ""}
             ${(!isActive && u.username !== "admin") ? `<button onclick="resendLockNotice('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 font-bold cursor-pointer" title="Gửi lại thông báo tạm khóa qua Email / SMS / Zalo">📨 Báo khóa</button>` : ""}
             ${u.username !== "admin" ? `<button onclick="deleteOfficerAccount('${escapeHtml(u.username)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold cursor-pointer">🗑️ Xoá</button>` : ""}
@@ -5118,6 +5262,7 @@
         cachedServerNowMs = Number(res.serverNowMs) || Date.now();
         setAdminLockContactUi(res.lockSupportContact || getAdminLockContact());
         renderAdminUsersList();
+        renderAdminLookupAccess();
         renderAdminProvinceAccess();
         renderAdminPendingOtps(res.pendingOtps || []);
         renderAdminLoginActivity();
@@ -5306,7 +5451,7 @@
       }
     }
 
-    function fillEditUser(u, fn, role, uc, email, phone, pos, area) {
+    function fillEditUser(u, fn, role, uc, email, phone, pos, area, canLookup) {
       document.getElementById("admUser").value = u;
       document.getElementById("admName").value = fn;
       document.getElementById("admRole").value = role;
@@ -5314,6 +5459,12 @@
       if (posEl) posEl.value = (pos === "can_bo" ? "tin_dung" : (pos === "truong_bp" ? "truong_td" : pos)) || (u === "admin" ? "lanh_dao" : "tin_dung");
       const areaEl = document.getElementById("admAssignedArea");
       if (areaEl) areaEl.value = area || "";
+      const lkEl = document.getElementById("admCanLookup");
+      if (lkEl) {
+        const isRootAdm = String(u || "").toLowerCase() === "admin" || role === "admin";
+        lkEl.checked = isRootAdm ? true : Boolean(canLookup);
+        lkEl.disabled = isRootAdm;
+      }
       populateAdminUnitDropdown(uc || "006310");
       loadAdmAreasForUnit(uc || "006310", area || "");
       const emEl = document.getElementById("admEmail");
@@ -5333,6 +5484,7 @@
       const r = document.getElementById("admRole").value;
       const pos = (document.getElementById("admPosition")?.value || "tin_dung").trim();
       const area = (document.getElementById("admAssignedArea")?.value || "").trim();
+      const lk = (r === "admin" || u.toLowerCase() === "admin" || document.getElementById("admCanLookup")?.checked) ? "1" : "0";
       const em = (document.getElementById("admEmail")?.value || "").trim();
       const ph = (document.getElementById("admPhone")?.value || "").trim();
       const ucSel = document.getElementById("admUnitCode");
@@ -5348,7 +5500,7 @@
         return;
       }
       try {
-        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, pos, area, uc, em, ph }, 12000);
+        const res = await jsonpCall(url, { api: "user_save", tk: sessionState.token, u, fn, pw, r, pos, area, lk, uc, em, ph }, 12000);
         if (!res || res.status !== "ok") throw new Error((res && res.message) || "Lỗi lưu tài khoản.");
         showToast("✅ " + res.message);
         document.getElementById("admUser").value = "";
@@ -5357,6 +5509,8 @@
         if (document.getElementById("admEmail")) document.getElementById("admEmail").value = "";
         if (document.getElementById("admPhone")) document.getElementById("admPhone").value = "";
         if (document.getElementById("admAssignedArea")) document.getElementById("admAssignedArea").value = "";
+        const lkReset = document.getElementById("admCanLookup");
+        if (lkReset) { lkReset.checked = false; lkReset.disabled = false; }
         clearAdmAreaCheckboxes();
         loadAdminUsers();
       } catch (err) {
@@ -5567,6 +5721,123 @@
       const inp = document.getElementById("admAssignedArea");
       if (inp) inp.value = "Toàn quyền PGD";
       renderAdmAreaCheckboxes("Toàn quyền PGD", currentAdmAreaUnitCode);
+    }
+
+    // ---- PHÂN QUYỀN TRUY VẤN THÔNG TIN KHÁCH HÀNG THEO MÃ CÁN BỘ ----
+    function renderAdminLookupAccess() {
+      const card = document.getElementById("adminLookupAccessCard");
+      const listEl = document.getElementById("adminLookupUsersList");
+      const selEl = document.getElementById("admLookupUserSelect");
+      const unitFilterEl = document.getElementById("admLookupFilterUnit");
+      const statsEl = document.getElementById("admLookupStatsBadge");
+      if (!card || !listEl || !selEl) return;
+      if (!isRootAdminUser()) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+
+      const allUsers = cachedAdminUsers || [];
+      if (unitFilterEl) {
+        const prevF = unitFilterEl.value;
+        const units = getMergedBranchUnits();
+        unitFilterEl.innerHTML = `<option value="">-- Lọc tất cả PGD --</option>` +
+          units.map(u => `<option value="${escapeHtml(u.unitCode)}">${escapeHtml(u.unitCode)} · ${escapeHtml(u.unitName)}</option>`).join("");
+        if (prevF && Array.from(unitFilterEl.options).some(o => o.value === prevF)) unitFilterEl.value = prevF;
+      }
+      const fUc = unitFilterEl ? unitFilterEl.value : "";
+
+      const isAdmAcc = (u) => String(u.username || "").toLowerCase() === "admin" || u.role === "admin";
+      const grantedUsers = allUsers.filter(u => {
+        const hasPerm = isAdmAcc(u) || u.canLookup === true;
+        if (!hasPerm) return false;
+        if (fUc && !isAdmAcc(u) && (u.unitCode || "006310") !== fUc) return false;
+        return true;
+      });
+      const nonGrantedOfficers = allUsers.filter(u => {
+        if (isAdmAcc(u) || u.canLookup === true) return false;
+        if (fUc && (u.unitCode || "006310") !== fUc) return false;
+        return true;
+      });
+      const totalGrantedNonAdmin = allUsers.filter(u => !isAdmAcc(u) && u.canLookup === true).length;
+
+      if (statsEl) {
+        statsEl.textContent = totalGrantedNonAdmin > 0
+          ? `Đang mở: Admin + ${totalGrantedNonAdmin} mã CB`
+          : `Đang mở: Chỉ Quản trị viên`;
+      }
+
+      selEl.innerHTML = `<option value="">-- Chọn mã cán bộ cần cấp quyền Tra cứu KH (${nonGrantedOfficers.length} CB đang khóa) --</option>` +
+        nonGrantedOfficers.map(u => `<option value="${escapeHtml(u.username)}">@${escapeHtml(u.username)} — ${escapeHtml(u.fullname)} (${escapeHtml(getUnitDisplayLabel(u.unitCode || "006310"))})</option>`).join("");
+
+      listEl.innerHTML = grantedUsers.map(u => {
+        const isAdm = isAdmAcc(u);
+        const ucLbl = u.unitCode === "*" ? "Toàn Chi nhánh (*)" : getUnitDisplayLabel(u.unitCode || "006310");
+        return `
+          <div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs bg-white">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-mono font-extrabold text-sky-900">@${escapeHtml(u.username)}</span>
+              <span class="font-bold text-slate-800">— ${escapeHtml(u.fullname)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-800">${escapeHtml(ucLbl)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${isAdm ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}">${isAdm ? "👑 Quản trị gốc (Mặc định)" : "🔍 Đã cấp quyền Tra cứu KH"}</span>
+            </div>
+            <div>
+              ${isAdm
+                ? `<span class="text-[11px] font-bold text-slate-400">Luôn có quyền</span>`
+                : `<button type="button" onclick="setUserLookupAccess('${escapeHtml(u.username)}', false)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-[11px] cursor-pointer">🚫 Thu hồi quyền tra cứu</button>`}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function grantLookupAccessSelected() {
+      const sel = document.getElementById("admLookupUserSelect");
+      const uname = sel ? sel.value.trim() : "";
+      if (!uname) {
+        showToast("⚠️ Vui lòng chọn một mã cán bộ để cấp quyền Tra cứu thông tin khách hàng.");
+        return;
+      }
+      await setUserLookupAccess(uname, true);
+    }
+
+    async function setUserLookupAccess(username, grant) {
+      const cleanU = String(username || "").trim();
+      if (!cleanU) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "user_set_lookup",
+          tk: sessionState.token,
+          u: cleanU,
+          grant: grant ? "1" : "0"
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không cập nhật được quyền tra cứu thông tin khách hàng.");
+        showToast(res.message);
+        loadAdminUsers();
+      } catch (err) {
+        showToast("❌ " + err.message);
+      }
+    }
+
+    async function revokeAllOfficersLookupAccess() {
+      const nonAdminGranted = (cachedAdminUsers || []).filter(u => String(u.username || "").toLowerCase() !== "admin" && u.role !== "admin" && u.canLookup === true).length;
+      if (nonAdminGranted === 0) {
+        showToast("ℹ️ Hiện tại chỉ có Quản trị viên được xem mục Tra cứu KH (chưa có mã cán bộ nào khác được cấp quyền).");
+        return;
+      }
+      if (!window.confirm(`Thu hồi quyền Tra cứu thông tin khách hàng của tất cả ${nonAdminGranted} mã cán bộ (chỉ giữ lại Quản trị viên)?`)) return;
+      try {
+        const res = await jsonpCall(getApiUrl(), {
+          api: "user_set_lookup",
+          tk: sessionState.token,
+          u: "__all_non_admin__",
+          grant: "0"
+        }, 12000);
+        if (!res || res.status !== "ok") throw new Error((res && res.message) || "Không thu hồi được quyền tra cứu.");
+        showToast(res.message);
+        loadAdminUsers();
+      } catch (err) {
+        showToast("❌ " + err.message);
+      }
     }
 
     // ---- PHÂN QUYỀN XEM TOÀN TỈNH (KHÔNG VÀO QUẢN TRỊ TK) ----
@@ -5947,7 +6218,11 @@
       }
       if (tab === "admin" && !isRootAdminUser()) {
         showNoPermissionAlert("Bạn không có phân quyền vào mục này");
-        tab = "lookup";
+        tab = getDefaultAllowedTab();
+      }
+      if (tab === "lookup" && !canAccessCustomerLookup()) {
+        showNoPermissionAlert(NO_LOOKUP_PERMISSION_MSG);
+        tab = getDefaultAllowedTab();
       }
       currentTab = tab;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
@@ -10613,27 +10888,44 @@
       openReportPrintOverlay(`BC Phụ VB 4336 · Danh sách Tổ trưởng Sáp nhập (${rows.length} tổ)`, html);
     }
 
-    // ==================== BIỂU 3: BÁO CÁO & SAO KÊ MÓN VAY CHƯA CÓ NGƯỜI UỶ QUYỀN (TTUQ) ====================
-    // Mã PGD khớp 100% bảng DMPOS trên Oracle IMSREPORT
+    // ==================== BIỂU 3: BÁO CÁO & SAO KÊ KHÁCH HÀNG CHƯA CÓ NGƯỜI UỶ QUYỀN (CHUẨN BCQUERY QUERY0112021144) ====================
+    // Mã PGD & số liệu ngày 09/12/2026 khớp 100% truy vấn QUERY0112021144 trên Oracle IMSREPORT
+    const TTUQ_BRANCH_DEFAULT_DATE = "09/12/2026";
     const TTUQ_BRANCH_BASELINES = [
-      { stt: 1, unitCode: "006301", name: "PGD Mường Lay", base1011: 1041, prev3011: 340, defaultCur: 3 },
-      { stt: 2, unitCode: "006302", name: "PGD Mường Chà", base1011: 5664, prev3011: 1853, defaultCur: 1522 },
-      { stt: 3, unitCode: "006304", name: "PGD Tuần Giáo", base1011: 5641, prev3011: 4060, defaultCur: 3220 },
-      { stt: 4, unitCode: "006305", name: "PGD Tủa Chùa", base1011: 5048, prev3011: 2501, defaultCur: 815 },
-      { stt: 5, unitCode: "006306", name: "PGD Mường Ảng", base1011: 4057, prev3011: 3027, defaultCur: 2608 },
-      { stt: 6, unitCode: "006309", name: "Hội sở CN Điện Biên", base1011: 2050, prev3011: 1168, defaultCur: 756 },
-      { stt: 7, unitCode: "006310", name: "PGD Điện Biên Đông", base1011: 3485, prev3011: 2030, defaultCur: 1085 },
-      { stt: 8, unitCode: "006311", name: "PGD Mường Thanh", base1011: 7139, prev3011: 3259, defaultCur: 1400 },
-      { stt: 9, unitCode: "006312", name: "PGD Nậm Pồ", base1011: 4643, prev3011: 2481, defaultCur: 748 },
-      { stt: 10, unitCode: "006313", name: "PGD Mường Nhé", base1011: 4630, prev3011: 1890, defaultCur: 1576 }
+      { stt: 1, unitCode: "006301", name: "PGD Mường Lay", base1011: 1041, prev3011: 340, defaultCur: 0, defaultLoans: 0, defaultDebt: 0 },
+      { stt: 2, unitCode: "006302", name: "PGD Mường Chà", base1011: 5664, prev3011: 1853, defaultCur: 972, defaultLoans: 1160, defaultDebt: 68500324769 },
+      { stt: 3, unitCode: "006304", name: "PGD Tuần Giáo", base1011: 5641, prev3011: 4060, defaultCur: 2358, defaultLoans: 3014, defaultDebt: 164789382136 },
+      { stt: 4, unitCode: "006305", name: "PGD Tủa Chùa", base1011: 5048, prev3011: 2501, defaultCur: 533, defaultLoans: 586, defaultDebt: 31955597753 },
+      { stt: 5, unitCode: "006306", name: "PGD Mường Ảng", base1011: 4057, prev3011: 3027, defaultCur: 2270, defaultLoans: 2772, defaultDebt: 164143956281 },
+      { stt: 6, unitCode: "006309", name: "Hội sở CN Điện Biên", base1011: 2050, prev3011: 1168, defaultCur: 506, defaultLoans: 585, defaultDebt: 29698032803 },
+      { stt: 7, unitCode: "006310", name: "PGD Điện Biên Đông", base1011: 3485, prev3011: 2030, defaultCur: 449, defaultLoans: 557, defaultDebt: 30663100000 },
+      { stt: 8, unitCode: "006311", name: "PGD Mường Thanh", base1011: 7139, prev3011: 3259, defaultCur: 883, defaultLoans: 1156, defaultDebt: 65086079933 },
+      { stt: 9, unitCode: "006312", name: "PGD Nậm Pồ", base1011: 4643, prev3011: 2481, defaultCur: 169, defaultLoans: 194, defaultDebt: 8795318479 },
+      { stt: 10, unitCode: "006313", name: "PGD Mường Nhé", base1011: 4630, prev3011: 1890, defaultCur: 1325, defaultLoans: 1490, defaultDebt: 77168962026 }
     ];
 
     let reportTtuqState = {
       viewMode: "branch", // branch | pgd_summary | detail
+      detailGroupBy: "customer", // customer (Chuẩn BCQUERY 1 dòng/KH) | loan (1 dòng/khế ước)
       cloudUnits: {},
       cloudLoaded: false,
-      detailLimit: 120
+      detailLimit: 150
     };
+
+    function parseTtuqDateKey(raw) {
+      const m = String(raw || "").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!m) return 0;
+      const d = Number(m[1]) || 0;
+      const mo = Number(m[2]) || 0;
+      const y = Number(m[3]) || 0;
+      return y * 10000 + mo * 100 + d;
+    }
+
+    function setTtuqDetailGroupBy(mode) {
+      reportTtuqState.detailGroupBy = mode === "loan" ? "loan" : "customer";
+      reportTtuqState.detailLimit = 150;
+      renderReportTtuq();
+    }
 
     function isTtuqDirectLoanRow(r) {
       if (!Array.isArray(r)) return true;
@@ -10649,18 +10941,14 @@
       return false;
     }
 
-    // Các chương trình cho vay cá nhân (không bắt buộc Giấy uỷ quyền thành viên hộ gia đình): GQVL(03), XKLĐ(04), NƠXH/CVNHA100(12), HSSV(02), NCHXAPT(26), GDMN(24)
+    // Chuẩn truy vấn BCQUERY Chi nhánh (QUERY0112021144): chỉ loại trừ chương trình GQVL (03) và NƠXH / CVNHA100 (12)
     function isTtuqIndividualProgramRow(r) {
       if (!Array.isArray(r)) return false;
       const progRaw = String(r[10] || "").trim().toUpperCase();
       const progNorm = normVn(progRaw);
       if (!progRaw) return false;
-      if (progRaw === "GQVL" || progRaw.includes("GQVL") || progNorm.includes("viec lam")) return true;
-      if (progRaw === "XKLD" || progRaw.includes("XKLD") || progNorm.includes("xuat khau lao dong")) return true;
-      if (progRaw === "CVNHA100" || progRaw.includes("CVNHA100") || progRaw.includes("NOXH") || progNorm.includes("nha o xa hoi")) return true;
-      if (progRaw === "HSSV" || progRaw.includes("HSSV") || progNorm.includes("hoc sinh") || progNorm.includes("sinh vien")) return true;
-      if (progRaw === "NCHXAPT" || progRaw.includes("NCHXAPT") || progNorm.includes("an phat tu")) return true;
-      if (progRaw === "CVCSGDMNTHNCL" || progRaw.includes("GDMN")) return true;
+      if (progRaw === "03" || progRaw === "GQVL" || progRaw.includes("GQVL") || progNorm.includes("viec lam")) return true;
+      if (progRaw === "12" || progRaw === "CVNHA100" || progRaw.includes("CVNHA100") || progRaw.includes("NOXH") || progNorm.includes("nha o xa hoi")) return true;
       return false;
     }
 
@@ -10673,6 +10961,7 @@
     function getTtuqActivePgdData() {
       const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
       const areaTokens = typeof getMyAssignedAreaList === "function" ? getMyAssignedAreaList() : [];
+      const hasOfficialTtuqFlag = loans.some(r => Array.isArray(r) && r.length > 45 && r[45] !== null && r[45] !== undefined && r[45] !== "");
       const activeCustAll = new Set();
       const missingCustAll = new Set();
       const missingMarriedCustAll = new Set();
@@ -10683,6 +10972,7 @@
       let missingDebt = 0;
       let excludedDirectLoans = 0;
       let excludedIndividualProgLoans = 0;
+      let excludedSingleCustLoans = 0;
       let hasHonNhanField = false;
       let hasNtkCccdField = false;
 
@@ -10690,16 +10980,41 @@
         const r = loans[i];
         const bal = Number(r[12]) || 0;
         if (bal <= 0) continue;
-        // Loại trừ các món vay trực tiếp (không qua Tổ TK&VV) & các chương trình vay cá nhân không cần TTUQ hộ gia đình
-        if (isTtuqDirectLoanRow(r)) {
-          excludedDirectLoans++;
-          continue;
+        const ntk = String(r[24] || "").trim();
+        const ntkCccd = r.length > 43 ? String(r[43] || "").trim() : "";
+        const honNhan = r.length > 44 ? String(r[44] || "").trim().toUpperCase() : "";
+        if (r.length > 43) hasNtkCccdField = true;
+        if (honNhan) hasHonNhanField = true;
+
+        let isMissingOfficial = false;
+        if (hasOfficialTtuqFlag) {
+          const ttuqFlag = Number(r[45]) || 0;
+          if (ttuqFlag === 0) {
+            if (honNhan === "S") excludedSingleCustLoans++;
+            else if (isTtuqDirectLoanRow(r)) excludedDirectLoans++;
+            else if (isTtuqIndividualProgramRow(r)) excludedIndividualProgLoans++;
+            continue;
+          }
+          isMissingOfficial = (ttuqFlag === 1);
+        } else {
+          // Chuẩn QUERY0112021144: loại trừ KH độc thân ('S'), vay trực tiếp ('1') và chương trình GQVL ('03'), NƠXH ('12')
+          if (honNhan === "S") {
+            excludedSingleCustLoans++;
+            continue;
+          }
+          if (isTtuqDirectLoanRow(r)) {
+            excludedDirectLoans++;
+            continue;
+          }
+          if (isTtuqIndividualProgramRow(r)) {
+            excludedIndividualProgLoans++;
+            continue;
+          }
+          isMissingOfficial = !isValidTtuqName(ntk);
         }
-        if (isTtuqIndividualProgramRow(r)) {
-          excludedIndividualProgLoans++;
-          continue;
-        }
-        const xa = String(r[4] || "Chưa rõ Xã").trim();
+
+        const xaOfficial = (r.length > 46 && String(r[46] || "").trim()) ? String(r[46]).trim() : "";
+        const xa = xaOfficial || String(r[4] || "Chưa rõ Xã").trim();
         const dgd = String(r[5] || xa || "Chưa rõ Điểm GD").trim();
         if (areaTokens.length > 0) {
           const hay = normVn(`${xa} ${dgd}`);
@@ -10707,11 +11022,10 @@
         }
         const makh = String(r[0] || "").trim();
         if (makh) activeCustAll.add(makh);
-        const ntk = String(r[24] || "").trim();
-        const ntkCccd = r.length > 43 ? String(r[43] || "").trim() : "";
-        const honNhan = r.length > 44 ? String(r[44] || "").trim().toUpperCase() : "";
-        if (r.length > 43) hasNtkCccdField = true;
-        if (honNhan) hasHonNhanField = true;
+        const matoRaw = String(r[6] || "").trim();
+        const tenttRaw = String(r[7] || "").trim();
+        const matoGop = (r.length > 47 && String(r[47] || "").trim()) ? String(r[47]).trim() : matoRaw;
+        const tenttGop = (r.length > 48 && String(r[48] || "").trim()) ? String(r[48]).trim() : tenttRaw;
         const rowObj = {
           idx: i,
           makh,
@@ -10720,21 +11034,27 @@
           sdt: String(r[3] || "").trim(),
           xa,
           dgd,
-          mato: String(r[6] || "").trim(),
-          tentt: String(r[7] || "").trim(),
+          mato: matoRaw,
+          tentt: tenttRaw,
+          matoGop,
+          tenttGop,
           hdt: String(r[8] || "").trim(),
           soku: String(r[9] || "").trim(),
           prog: String(r[10] || "").trim(),
           bal,
+          dnoThan: Number(r[13]) || 0,
           duNoQH: Number(r[14]) || 0,
+          dnoKhoanh: Number(r[15]) || 0,
           laiTon: Number(r[16]) || 0,
           ngayVay: String(r[18] || "").trim(),
           ngayDenHan: String(r[19] || "").trim(),
+          diaChi: String(r[20] || "").trim(),
+          ngaySinh: String(r[21] || "").trim(),
           ntk,
           ntkCccd,
           honNhan
         };
-        if (!isValidTtuqName(ntk)) {
+        if (isMissingOfficial) {
           if (makh) {
             missingCustAll.add(makh);
             if (honNhan === "M") missingMarriedCustAll.add(makh);
@@ -10742,12 +11062,13 @@
           }
           missingDebt += bal;
           missingLoans.push(rowObj);
-        } else if (r.length > 43 && ntkCccd.length < 6) {
+        } else if (r.length > 43 && isValidTtuqName(ntk) && ntkCccd.length < 6) {
           if (makh) missingCccdOnlyCustAll.add(makh);
           missingCccdOnlyLoans.push(rowObj);
         }
       }
       return {
+        hasOfficialTtuqFlag,
         totalActiveCust: activeCustAll.size,
         missingCustCount: missingCustAll.size,
         missingMarriedCount: missingMarriedCustAll.size,
@@ -10759,9 +11080,75 @@
         missingDebt,
         excludedDirectLoans,
         excludedIndividualProgLoans,
+        excludedSingleCustLoans,
         missingLoans,
         missingCccdOnlyLoans
       };
+    }
+
+    function groupTtuqLoansByCustomer(loans) {
+      const map = new Map();
+      for (let i = 0; i < loans.length; i++) {
+        const x = loans[i];
+        const key = x.makh || `ROW_${x.idx}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            makh: x.makh,
+            tenkh: x.tenkh,
+            ngaySinh: x.ngaySinh,
+            cccd: x.cccd,
+            diaChi: x.diaChi,
+            sdt: x.sdt,
+            honNhan: x.honNhan,
+            ntk: x.ntk,
+            ntkCccd: x.ntkCccd,
+            xa: x.xa,
+            dgd: x.dgd,
+            mato: x.matoGop || x.mato,
+            tentt: x.tenttGop || x.tentt,
+            hdt: x.hdt,
+            firstIdx: x.idx,
+            latestLoanKey: parseTtuqDateKey(x.ngayVay),
+            latestSoku: x.soku,
+            sokus: [],
+            progsSet: new Set(),
+            soKu: 0,
+            dnoThan: 0,
+            duNoQH: 0,
+            dnoKhoanh: 0,
+            bal: 0
+          });
+        }
+        const c = map.get(key);
+        const lvKey = parseTtuqDateKey(x.ngayVay);
+        if (lvKey > c.latestLoanKey || (lvKey === c.latestLoanKey && String(x.soku) > String(c.latestSoku))) {
+          c.latestLoanKey = lvKey;
+          c.latestSoku = x.soku;
+          c.firstIdx = x.idx;
+          if (!x.matoGop && x.mato) c.mato = x.mato;
+          if (!x.tenttGop && x.tentt) c.tentt = x.tentt;
+        }
+        c.soKu++;
+        if (x.soku) c.sokus.push(x.soku);
+        if (x.prog) c.progsSet.add(x.prog);
+        c.dnoThan += x.dnoThan || 0;
+        c.duNoQH += x.duNoQH || 0;
+        c.dnoKhoanh += x.dnoKhoanh || 0;
+        c.bal += x.bal || 0;
+      }
+      const out = Array.from(map.values());
+      out.forEach(c => {
+        c.sokus.sort();
+        c.dsKu = c.sokus.join("; ");
+        c.progs = Array.from(c.progsSet).join("; ");
+      });
+      out.sort((a, b) =>
+        a.xa.localeCompare(b.xa, "vi") ||
+        String(a.mato || "").localeCompare(String(b.mato || ""), "vi") ||
+        a.tenkh.localeCompare(b.tenkh, "vi") ||
+        String(a.makh || "").localeCompare(String(b.makh || ""), "vi")
+      );
+      return out;
     }
 
     function getTtuqBranchRows() {
@@ -10769,22 +11156,39 @@
       const pgdLive = getTtuqActivePgdData();
       const areaTokens = typeof getMyAssignedAreaList === "function" ? getMyAssignedAreaList() : [];
       const canUsePgdLive = areaTokens.length === 0 && appData && Array.isArray(appData.loans) && appData.loans.length > 0;
-      let latestDateStr = (appData && appData.meta && appData.meta.snapshotDate) ? appData.meta.snapshotDate : "04/12/2026";
+      const defaultDateKey = parseTtuqDateKey(TTUQ_BRANCH_DEFAULT_DATE);
+      const pgdSnapStr = (appData && appData.meta && appData.meta.snapshotDate) ? String(appData.meta.snapshotDate).trim() : "";
+      const pgdSnapKey = parseTtuqDateKey(pgdSnapStr);
+
+      let latestDateStr = TTUQ_BRANCH_DEFAULT_DATE;
+      let latestDateKey = defaultDateKey;
+      if (pgdSnapKey > latestDateKey) {
+        latestDateKey = pgdSnapKey;
+        latestDateStr = pgdSnapStr;
+      }
 
       const rows = TTUQ_BRANCH_BASELINES.map(b => {
         const cloud = reportTtuqState.cloudUnits[b.unitCode];
         let curMissing = b.defaultCur;
-        let curLoans = 0;
-        let curDebt = 0;
+        let curLoans = b.defaultLoans || 0;
+        let curDebt = b.defaultDebt || 0;
         let isLive = false;
         if (cloud && cloud.hasLiveTtuq) {
-          curMissing = Number(cloud.missingCust) || 0;
-          curLoans = Number(cloud.missingLoans) || 0;
-          curDebt = Number(cloud.missingDebt) || 0;
-          if (cloud.snapshotDate) latestDateStr = cloud.snapshotDate;
-          isLive = true;
+          const cDateStr = String(cloud.snapshotDate || "").trim();
+          const cDateKey = parseTtuqDateKey(cDateStr);
+          const isOfficialCloud = (Number(cloud.ttuqRuleVer) >= 2) || (cDateKey >= defaultDateKey);
+          if (isOfficialCloud) {
+            curMissing = Number(cloud.missingCust) || 0;
+            curLoans = Number(cloud.missingLoans) || 0;
+            curDebt = Number(cloud.missingDebt) || 0;
+            if (cDateKey > latestDateKey) {
+              latestDateKey = cDateKey;
+              latestDateStr = cDateStr;
+            }
+            isLive = true;
+          }
         }
-        if (canUsePgdLive && b.unitCode === curUnit) {
+        if (canUsePgdLive && b.unitCode === curUnit && (pgdLive.hasOfficialTtuqFlag || pgdSnapKey >= defaultDateKey)) {
           curMissing = pgdLive.missingCustCount;
           curLoans = pgdLive.missingLoanCount;
           curDebt = pgdLive.missingDebt;
@@ -10816,8 +11220,10 @@
         acc.base1011 += r.base1011;
         acc.prev3011 += r.prev3011;
         acc.curMissing += r.curMissing;
+        acc.curLoans += r.curLoans || 0;
+        acc.curDebt += r.curDebt || 0;
         return acc;
-      }, { base1011: 0, prev3011: 0, curMissing: 0 });
+      }, { base1011: 0, prev3011: 0, curMissing: 0, curLoans: 0, curDebt: 0 });
       totals.done3011 = Math.max(0, totals.base1011 - totals.prev3011);
       totals.pct3011 = totals.base1011 > 0 ? (totals.done3011 * 100 / totals.base1011) : 0;
       totals.doneCur = Math.max(0, totals.base1011 - totals.curMissing);
@@ -10833,7 +11239,7 @@
         nextView = "pgd_summary";
       }
       reportTtuqState.viewMode = nextView;
-      reportTtuqState.detailLimit = 120;
+      reportTtuqState.detailLimit = 150;
       document.querySelectorAll(".ttuq-view-btn").forEach(btn => {
         const active = btn.dataset.ttuqView === reportTtuqState.viewMode;
         btn.classList.toggle("bg-amber-600", active);
@@ -10878,8 +11284,9 @@
       const curDgd = dgdSel.value;
       const grpMap = new Map();
       missingLoans.filter(x => (!curXa || x.xa === curXa) && (!curDgd || x.dgd === curDgd)).forEach(x => {
-        const k = x.mato || x.tentt || "Vay trực tiếp";
-        if (!grpMap.has(k)) grpMap.set(k, x.tentt ? `${x.tentt} (${x.mato || "TT"})` : k);
+        const gCode = x.matoGop || x.mato || x.tentt || "TT";
+        const gName = x.tenttGop || x.tentt || "";
+        if (!grpMap.has(gCode)) grpMap.set(gCode, gName ? `${gName} (${gCode})` : gCode);
       });
       const grps = Array.from(grpMap.entries()).sort((a, b) => a[1].localeCompare(b[1], "vi"));
       grpSel.innerHTML = `<option value="">-- Tất cả Tổ (${grps.length}) --</option>` + grps.map(([k, lbl]) => `<option value="${escapeHtml(k)}">${escapeHtml(lbl)}</option>`).join("");
@@ -10890,7 +11297,7 @@
       if (progs.includes(prevProg)) progSel.value = prevProg;
     }
 
-    function onTtuqModeChange() { reportTtuqState.detailLimit = 120; populateReportTtuqFilters(); renderReportTtuq(); }
+    function onTtuqModeChange() { reportTtuqState.detailLimit = 150; populateReportTtuqFilters(); renderReportTtuq(); }
     function onTtuqXaChange() { populateReportTtuqFilters(); renderReportTtuq(); }
     function onTtuqDgdChange() { populateReportTtuqFilters(); renderReportTtuq(); }
 
@@ -10906,10 +11313,10 @@
       return missingLoans.filter(x => {
         if (fXa && x.xa !== fXa) return false;
         if (fDgd && x.dgd !== fDgd) return false;
-        if (fGrp && (x.mato || x.tentt || "Vay trực tiếp") !== fGrp) return false;
+        if (fGrp && (x.matoGop || x.mato || x.tentt || "TT") !== fGrp && (x.mato || "") !== fGrp) return false;
         if (fProg && x.prog !== fProg) return false;
         if (q) {
-          const hay = normVn(`${x.makh} ${x.tenkh} ${x.cccd} ${x.sdt} ${x.soku} ${x.mato} ${x.tentt} ${x.xa} ${x.dgd} ${x.prog}`);
+          const hay = normVn(`${x.makh} ${x.tenkh} ${x.cccd} ${x.sdt} ${x.soku} ${x.mato} ${x.matoGop || ""} ${x.tentt} ${x.tenttGop || ""} ${x.xa} ${x.dgd} ${x.prog}`);
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -10942,9 +11349,9 @@
       const brkParts = [];
       if (pgd.hasHonNhanField) {
         brkParts.push(`Đã KH: ${pgd.missingMarriedCount.toLocaleString("vi-VN")}`);
-        brkParts.push(`Độc thân/khác: ${pgd.missingSingleCount.toLocaleString("vi-VN")}`);
+        if (pgd.missingSingleCount > 0) brkParts.push(`Khác: ${pgd.missingSingleCount.toLocaleString("vi-VN")}`);
       }
-      if (pgd.hasNtkCccdField) {
+      if (pgd.hasNtkCccdField && pgd.missingCccdOnlyCount > 0) {
         brkParts.push(`Thiếu CCCD UQ: ${pgd.missingCccdOnlyCount.toLocaleString("vi-VN")}`);
       }
       setT("ttuqKpiMissingBreakdown", brkParts.join(" · "));
@@ -10967,7 +11374,7 @@
             <div class="px-3.5 py-2.5 bg-amber-700 text-white flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 class="text-xs sm:text-sm font-extrabold uppercase">BÁO CÁO KẾT QUẢ RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h4>
-                <div class="text-[10.5px] text-amber-100">ĐVT: Khách hàng, %, triệu đồng · Số liệu cập nhật đến ngày <strong>${escapeHtml(latestDateStr)}</strong> · Đã loại trừ vay trực tiếp &amp; vay cá nhân (GQVL, XKLĐ, NƠXH, HSSV, NCHXAPT)</div>
+                <div class="text-[10.5px] text-amber-100">ĐVT: Khách hàng, %, triệu đồng · Số liệu cập nhật đến ngày <strong>${escapeHtml(latestDateStr)}</strong> · Chuẩn truy vấn BCQUERY Chi nhánh (loại trừ KH độc thân 'S', vay trực tiếp &amp; CT GQVL 03, NƠXH 12)</div>
               </div>
               <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">Hoàn thành toàn CN: ${totals.pctCur.toFixed(1)}%</span>
             </div>
@@ -11036,34 +11443,47 @@
       }
 
       const filtered = getFilteredTtuqLoans();
+      const custRows = groupTtuqLoansByCustomer(filtered);
+      const totDebtFiltered = filtered.reduce((s, x) => s + x.bal, 0);
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
 
       if (reportTtuqState.viewMode === "pgd_summary") {
+        const byXa = new Map();
         const byPoint = new Map();
         const byGroup = new Map();
-        filtered.forEach(x => {
-          const pk = `${x.xa}|||${x.dgd}`;
-          if (!byPoint.has(pk)) byPoint.set(pk, { xa: x.xa, dgd: x.dgd, custs: new Set(), groups: new Set(), loans: 0, debt: 0 });
-          const pr = byPoint.get(pk);
-          if (x.makh) pr.custs.add(x.makh);
-          if (x.mato || x.tentt) pr.groups.add(x.mato || x.tentt);
-          pr.loans++;
-          pr.debt += x.bal;
 
-          const gk = `${x.xa}|||${x.dgd}|||${x.mato || x.tentt || "TT"}`;
-          if (!byGroup.has(gk)) byGroup.set(gk, { xa: x.xa, dgd: x.dgd, mato: x.mato || "TT", tentt: x.tentt || "Vay trực tiếp", hdt: x.hdt, custs: new Set(), loans: 0, debt: 0 });
+        custRows.forEach(c => {
+          if (!byXa.has(c.xa)) byXa.set(c.xa, { xa: c.xa, dgds: new Set(), groups: new Set(), custs: 0, loans: 0, debt: 0 });
+          const xr = byXa.get(c.xa);
+          xr.custs++;
+          xr.loans += c.soKu;
+          xr.debt += c.bal;
+          if (c.dgd) xr.dgds.add(c.dgd);
+          if (c.mato || c.tentt) xr.groups.add(c.mato || c.tentt);
+
+          const pk = `${c.xa}|||${c.dgd}`;
+          if (!byPoint.has(pk)) byPoint.set(pk, { xa: c.xa, dgd: c.dgd, custs: 0, groups: new Set(), loans: 0, debt: 0 });
+          const pr = byPoint.get(pk);
+          pr.custs++;
+          if (c.mato || c.tentt) pr.groups.add(c.mato || c.tentt);
+          pr.loans += c.soKu;
+          pr.debt += c.bal;
+
+          const gk = `${c.xa}|||${c.dgd}|||${c.mato || c.tentt || "TT"}`;
+          if (!byGroup.has(gk)) byGroup.set(gk, { xa: c.xa, dgd: c.dgd, mato: c.mato || "TT", tentt: c.tentt || "Tổ TK&VV", hdt: c.hdt, custs: 0, loans: 0, debt: 0 });
           const gr = byGroup.get(gk);
-          if (x.makh) gr.custs.add(x.makh);
-          gr.loans++;
-          gr.debt += x.bal;
+          gr.custs++;
+          gr.loans += c.soKu;
+          gr.debt += c.bal;
         });
 
-        const pRows = Array.from(byPoint.values()).sort((a, b) => b.custs.size - a.custs.size || a.xa.localeCompare(b.xa, "vi"));
-        const gRows = Array.from(byGroup.values()).sort((a, b) => b.custs.size - a.custs.size || a.xa.localeCompare(b.xa, "vi"));
+        const xRows = Array.from(byXa.values()).sort((a, b) => b.custs - a.custs || a.xa.localeCompare(b.xa, "vi"));
+        const pRows = Array.from(byPoint.values()).sort((a, b) => b.custs - a.custs || a.xa.localeCompare(b.xa, "vi"));
+        const gRows = Array.from(byGroup.values()).sort((a, b) => b.custs - a.custs || a.xa.localeCompare(b.xa, "vi"));
         const curBaseline = TTUQ_BRANCH_BASELINES.find(b => b.unitCode === (activeUnitCode || "006310"));
         let ownPgdCompareHtml = "";
         if (curBaseline) {
-          const snapDt = (appData && appData.meta && appData.meta.snapshotDate) ? appData.meta.snapshotDate : "Hiện tại";
+          const snapDt = (appData && appData.meta && appData.meta.snapshotDate) ? appData.meta.snapshotDate : TTUQ_BRANCH_DEFAULT_DATE;
           const curMiss = pgd.missingCustCount;
           const done3011 = Math.max(0, curBaseline.base1011 - curBaseline.prev3011);
           const pct3011 = curBaseline.base1011 > 0 ? (done3011 * 100 / curBaseline.base1011) : 0;
@@ -11106,9 +11526,51 @@
 
         box.innerHTML = `
           ${ownPgdCompareHtml}
+          <div class="bg-white/95 rounded-2xl border border-teal-200 shadow-sm overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-teal-800 text-white flex items-center justify-between text-xs">
+              <h4 class="font-extrabold">🏛️ Tổng hợp theo Xã / Phường (Chuẩn BCQUERY Chi nhánh) — ${escapeHtml(unitLbl)}</h4>
+              <span class="font-bold">${xRows.length} Xã · ${custRows.length.toLocaleString("vi-VN")} KH</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-teal-50 text-teal-950 font-extrabold">
+                    <th class="px-2 py-2 border border-teal-200 text-center w-9">STT</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">Xã / Phường</th>
+                    <th class="px-2 py-2 border border-teal-200 text-center">Số Điểm GD</th>
+                    <th class="px-2 py-2 border border-teal-200 text-center">Số Tổ</th>
+                    <th class="px-2 py-2 border border-teal-200 text-right text-rose-700">Số KH chưa TTUQ</th>
+                    <th class="px-2 py-2 border border-teal-200 text-right">Số khế ước</th>
+                    <th class="px-2 py-2 border border-teal-200 text-right">Tổng dư nợ chưa TTUQ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${xRows.length === 0
+                    ? `<tr><td colspan="7" class="p-4 text-center text-slate-400">Không có khách hàng nào thiếu Người uỷ quyền trong bộ lọc này.</td></tr>`
+                    : xRows.map((xr, i) => `
+                      <tr class="hover:bg-teal-50/40">
+                        <td class="px-2 py-1.5 border border-slate-200 text-center">${i + 1}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 font-bold text-slate-900">${escapeHtml(xr.xa)}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-center">${xr.dgds.size}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-center">${xr.groups.size}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-rose-700">${xr.custs.toLocaleString("vi-VN")}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">${xr.loans.toLocaleString("vi-VN")}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-semibold">${fmtMoney(xr.debt)}</td>
+                      </tr>`).join("") + `
+                      <tr class="bg-emerald-100/80 font-extrabold text-emerald-950">
+                        <td colspan="4" class="px-2.5 py-2 border border-slate-300 text-center">Tổng cộng</td>
+                        <td class="px-2 py-2 border border-slate-300 text-right text-rose-800">${custRows.length.toLocaleString("vi-VN")}</td>
+                        <td class="px-2 py-2 border border-slate-300 text-right">${filtered.length.toLocaleString("vi-VN")}</td>
+                        <td class="px-2 py-2 border border-slate-300 text-right">${fmtMoney(totDebtFiltered)}</td>
+                      </tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
             <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex items-center justify-between text-xs">
-              <h4 class="font-extrabold">📊 Tổng hợp KH / Món vay chưa có Người uỷ quyền theo Xã → Điểm GD — ${escapeHtml(unitLbl)}</h4>
+              <h4 class="font-extrabold">📊 Chi tiết theo Xã → Điểm Giao dịch — ${escapeHtml(unitLbl)}</h4>
               <span class="font-bold">${pRows.length} Điểm GD</span>
             </div>
             <div class="overflow-x-auto">
@@ -11120,7 +11582,7 @@
                     <th class="px-2 py-2 border border-emerald-200 text-left">Điểm Giao dịch</th>
                     <th class="px-2 py-2 border border-emerald-200 text-center">Số Tổ</th>
                     <th class="px-2 py-2 border border-emerald-200 text-right text-rose-700">Số KH chưa TTUQ</th>
-                    <th class="px-2 py-2 border border-emerald-200 text-right">Số món vay</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-right">Số khế ước</th>
                     <th class="px-2 py-2 border border-emerald-200 text-right">Dư nợ chưa TTUQ</th>
                   </tr>
                 </thead>
@@ -11133,7 +11595,7 @@
                         <td class="px-2 py-1.5 border border-slate-200 font-bold">${escapeHtml(p.xa)}</td>
                         <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(p.dgd)}</td>
                         <td class="px-2 py-1.5 border border-slate-200 text-center">${p.groups.size}</td>
-                        <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-rose-700">${p.custs.size.toLocaleString("vi-VN")}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-rose-700">${p.custs.toLocaleString("vi-VN")}</td>
                         <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">${p.loans.toLocaleString("vi-VN")}</td>
                         <td class="px-2 py-1.5 border border-slate-200 text-right font-semibold">${fmtMoney(p.debt)}</td>
                       </tr>`).join("")}
@@ -11156,7 +11618,7 @@
                     <th class="px-2 py-1.5 border border-amber-200 text-left">Tổ trưởng (Mã tổ)</th>
                     <th class="px-2 py-1.5 border border-amber-200 text-left">Hội đoàn thể</th>
                     <th class="px-2 py-1.5 border border-amber-200 text-right text-rose-700">KH chưa TTUQ</th>
-                    <th class="px-2 py-1.5 border border-amber-200 text-right">Số món vay</th>
+                    <th class="px-2 py-1.5 border border-amber-200 text-right">Số khế ước</th>
                     <th class="px-2 py-1.5 border border-amber-200 text-right">Dư nợ</th>
                   </tr>
                 </thead>
@@ -11167,7 +11629,7 @@
                       <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold">${escapeHtml(g.xa)}</div><div class="text-[10px] text-slate-500">${escapeHtml(g.dgd)}</div></td>
                       <td class="px-2 py-1.5 border border-slate-200 font-bold text-emerald-950">${escapeHtml(g.tentt)} <span class="font-mono font-normal text-slate-500">(${escapeHtml(g.mato)})</span></td>
                       <td class="px-2 py-1.5 border border-slate-200 text-slate-600">${escapeHtml(g.hdt)}</td>
-                      <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-rose-700">${g.custs.size.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-rose-700">${g.custs.toLocaleString("vi-VN")}</td>
                       <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">${g.loans.toLocaleString("vi-VN")}</td>
                       <td class="px-2 py-1.5 border border-slate-200 text-right">${fmtMoney(g.debt)}</td>
                     </tr>`).join("")}
@@ -11178,64 +11640,106 @@
         return;
       }
 
-      // Chế độ xem: Sao kê chi tiết từng món vay chưa có Người uỷ quyền
-      const uniqCusts = new Set(filtered.map(x => x.makh).filter(Boolean)).size;
-      const totDebt = filtered.reduce((s, x) => s + x.bal, 0);
-      const shown = filtered.slice(0, reportTtuqState.detailLimit);
+      // Chế độ xem: Sao kê chi tiết (Theo Hộ KH chuẩn BCQUERY hoặc Từng khế ước)
+      const isCustMode = reportTtuqState.detailGroupBy !== "loan";
+      const activeList = isCustMode ? custRows : filtered;
+      const shown = activeList.slice(0, reportTtuqState.detailLimit);
 
       box.innerHTML = `
         <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
           <div class="px-3.5 py-2.5 bg-emerald-800 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
             <div>
-              <h4 class="font-extrabold">📋 Sao kê chi tiết Món vay chưa có Người uỷ quyền — ${escapeHtml(unitLbl)}</h4>
-              <div class="text-[10.5px] text-emerald-100">Tìm thấy <strong>${uniqCusts.toLocaleString("vi-VN")} khách hàng</strong> · <strong>${filtered.length.toLocaleString("vi-VN")} món vay</strong> · Tổng dư nợ: <strong>${fmtMoney(totDebt)}</strong>${pgd.excludedDirectLoans > 0 ? ` · <em>Đã loại trừ ${pgd.excludedDirectLoans.toLocaleString("vi-VN")} món vay trực tiếp</em>` : ""}</div>
+              <h4 class="font-extrabold">📋 ${isCustMode ? "Sao kê Khách hàng đang còn dư nợ chưa ĐK TTUQ trên iDC (Chuẩn BCQUERY)" : "Sao kê chi tiết Khế ước chưa có Người uỷ quyền"} — ${escapeHtml(unitLbl)}</h4>
+              <div class="text-[10.5px] text-emerald-100">Tổng hợp: <strong>${custRows.length.toLocaleString("vi-VN")} khách hàng</strong> · <strong>${filtered.length.toLocaleString("vi-VN")} khế ước thỏa mãn</strong> · Tổng dư nợ: <strong>${fmtMoney(totDebtFiltered)}</strong></div>
             </div>
-            <span class="px-2.5 py-1 rounded-xl bg-white/15 font-bold">Đang hiện ${shown.length}/${filtered.length}</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setTtuqDetailGroupBy('customer')" class="px-2.5 py-1 rounded-lg text-[11px] cursor-pointer ${isCustMode ? 'bg-amber-400 text-amber-950 font-extrabold shadow-xs' : 'bg-white/15 text-white hover:bg-white/25 font-semibold'}">👤 Theo Hộ KH (${custRows.length.toLocaleString("vi-VN")})</button>
+              <button type="button" onclick="setTtuqDetailGroupBy('loan')" class="px-2.5 py-1 rounded-lg text-[11px] cursor-pointer ${!isCustMode ? 'bg-amber-400 text-amber-950 font-extrabold shadow-xs' : 'bg-white/15 text-white hover:bg-white/25 font-semibold'}">📄 Từng khế ước (${filtered.length.toLocaleString("vi-VN")})</button>
+              <span class="px-2 py-1 rounded-lg bg-white/15 font-bold">Hiện ${shown.length}/${activeList.length}</span>
+            </div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-[11px] border-collapse">
-              <thead>
-                <tr class="bg-emerald-50 text-emerald-950 font-extrabold">
-                  <th class="px-2 py-2 border border-emerald-200 text-center w-9">STT</th>
-                  <th class="px-2 py-2 border border-emerald-200 text-left">Khách hàng / CCCD / SĐT</th>
-                  <th class="px-2 py-2 border border-emerald-200 text-left">Xã / Điểm GD / Tổ TK&amp;VV</th>
-                  <th class="px-2 py-2 border border-emerald-200 text-left">Mã món vay / Chương trình</th>
-                  <th class="px-2 py-2 border border-emerald-200 text-right">Dư nợ</th>
-                  <th class="px-2 py-2 border border-emerald-200 text-center">Ngày vay / Đến hạn</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${shown.length === 0
-                  ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">Không có món vay nào chưa có Người uỷ quyền khớp bộ lọc hiện tại.</td></tr>`
-                  : shown.map((x, i) => `
-                    <tr onclick="openCustomerDetail('loan', ${x.idx})" class="hover:bg-amber-50/60 cursor-pointer">
-                      <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
-                      <td class="px-2 py-1.5 border border-slate-200">
-                        <div class="font-extrabold text-emerald-950">${escapeHtml(x.tenkh)} <span class="font-mono font-normal text-[10px] text-slate-500">(${escapeHtml(x.makh)})</span>${x.honNhan === "M" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-bold">Đã kết hôn</span>` : (x.honNhan === "S" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-semibold">Độc thân</span>` : "")}</div>
-                        <div class="text-[10px] text-slate-600">${x.cccd ? `CCCD: <span class="font-mono">${escapeHtml(x.cccd)}</span>` : ""}${x.sdt ? ` · 📞 ${escapeHtml(x.sdt)}` : ""}</div>
-                        ${x.ntk ? `<div class="text-[10px] text-amber-800 font-semibold mt-0.5">Người UQ: ${escapeHtml(x.ntk)}${x.ntkCccd ? ` (CCCD: ${escapeHtml(x.ntkCccd)})` : " · <span class='text-rose-700'>Chưa có CCCD UQ</span>"}</div>` : ""}
-                      </td>
-                      <td class="px-2 py-1.5 border border-slate-200">
-                        <div class="font-bold text-slate-800">${escapeHtml(x.xa)} · <span class="font-normal text-slate-600">${escapeHtml(x.dgd)}</span></div>
-                        <div class="text-[10px] text-sky-800 font-semibold">${x.tentt ? `Tổ: ${escapeHtml(x.tentt)} (${escapeHtml(x.mato)})` : "Vay trực tiếp"}</div>
-                      </td>
-                      <td class="px-2 py-1.5 border border-slate-200">
-                        <div class="font-mono font-bold text-slate-800">${escapeHtml(x.soku)}</div>
-                        <div class="text-[10px] text-emerald-800 font-semibold">${escapeHtml(x.prog)}</div>
-                      </td>
-                      <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold ${x.duNoQH > 0 ? 'text-rose-700' : 'text-emerald-900'}">${fmtMoney(x.bal)}</td>
-                      <td class="px-2 py-1.5 border border-slate-200 text-center text-[10.5px]">
-                        <div>${escapeHtml(x.ngayVay)}</div>
-                        <div class="text-slate-500">${escapeHtml(x.ngayDenHan)}</div>
-                      </td>
-                    </tr>`).join("")}
-              </tbody>
-            </table>
+            ${isCustMode ? `
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-emerald-50 text-emerald-950 font-extrabold">
+                    <th class="px-2 py-2 border border-emerald-200 text-center w-9">STT</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Xã / Điểm GD / Tổ TK&amp;VV</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Khách hàng / Ngày sinh / CCCD / SĐT</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-center">Số KU</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Danh sách khế ước / Chương trình</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-right">Tổng dư nợ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${shown.length === 0
+                    ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">Không có khách hàng nào chưa ĐK TTUQ khớp bộ lọc hiện tại.</td></tr>`
+                    : shown.map((c, i) => `
+                      <tr onclick="openCustomerDetail('loan', ${c.firstIdx}, true)" class="hover:bg-amber-50/60 cursor-pointer">
+                        <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
+                        <td class="px-2 py-1.5 border border-slate-200">
+                          <div class="font-bold text-slate-800">${escapeHtml(c.xa)} · <span class="font-normal text-slate-600">${escapeHtml(c.dgd)}</span></div>
+                          <div class="text-[10px] text-sky-800 font-semibold">${c.tentt ? `Tổ: ${escapeHtml(c.tentt)} (${escapeHtml(c.mato)})` : escapeHtml(c.mato)}</div>
+                        </td>
+                        <td class="px-2 py-1.5 border border-slate-200">
+                          <div class="font-extrabold text-emerald-950">${escapeHtml(c.tenkh)} <span class="font-mono font-normal text-[10px] text-slate-500">(${escapeHtml(c.makh)})</span>${c.honNhan === "M" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-bold">Đã KH</span>` : ""}</div>
+                          <div class="text-[10px] text-slate-600">${c.ngaySinh ? `NS: ${escapeHtml(c.ngaySinh)} · ` : ""}${c.cccd ? `CCCD: <span class="font-mono">${escapeHtml(c.cccd)}</span>` : ""}${c.sdt ? ` · 📞 ${escapeHtml(c.sdt)}` : ""}</div>
+                          ${c.ntk ? `<div class="text-[10px] text-amber-800 font-semibold mt-0.5">Người UQ: ${escapeHtml(c.ntk)}${c.ntkCccd ? ` (CCCD: ${escapeHtml(c.ntkCccd)})` : " · <span class='text-rose-700'>Chưa có CCCD UQ</span>"}</div>` : ""}
+                        </td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-center font-extrabold text-amber-900">${c.soKu}</td>
+                        <td class="px-2 py-1.5 border border-slate-200">
+                          <div class="font-mono font-bold text-slate-800 text-[10.5px]">${escapeHtml(c.dsKu)}</div>
+                          <div class="text-[10px] text-emerald-800 font-semibold">${escapeHtml(c.progs)}</div>
+                        </td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold ${c.duNoQH > 0 ? 'text-rose-700' : 'text-emerald-900'}">${fmtMoney(c.bal)}</td>
+                      </tr>`).join("")}
+                </tbody>
+              </table>
+            ` : `
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-emerald-50 text-emerald-950 font-extrabold">
+                    <th class="px-2 py-2 border border-emerald-200 text-center w-9">STT</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Khách hàng / CCCD / SĐT</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Xã / Điểm GD / Tổ TK&amp;VV</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-left">Mã khế ước / Chương trình</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-right">Dư nợ</th>
+                    <th class="px-2 py-2 border border-emerald-200 text-center">Ngày vay / Đến hạn</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${shown.length === 0
+                    ? `<tr><td colspan="6" class="p-6 text-center text-slate-400">Không có khế ước nào chưa ĐK TTUQ khớp bộ lọc hiện tại.</td></tr>`
+                    : shown.map((x, i) => `
+                      <tr onclick="openCustomerDetail('loan', ${x.idx}, true)" class="hover:bg-amber-50/60 cursor-pointer">
+                        <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
+                        <td class="px-2 py-1.5 border border-slate-200">
+                          <div class="font-extrabold text-emerald-950">${escapeHtml(x.tenkh)} <span class="font-mono font-normal text-[10px] text-slate-500">(${escapeHtml(x.makh)})</span>${x.honNhan === "M" ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-bold">Đã kết hôn</span>` : ""}</div>
+                          <div class="text-[10px] text-slate-600">${x.cccd ? `CCCD: <span class="font-mono">${escapeHtml(x.cccd)}</span>` : ""}${x.sdt ? ` · 📞 ${escapeHtml(x.sdt)}` : ""}</div>
+                          ${x.ntk ? `<div class="text-[10px] text-amber-800 font-semibold mt-0.5">Người UQ: ${escapeHtml(x.ntk)}${x.ntkCccd ? ` (CCCD: ${escapeHtml(x.ntkCccd)})` : " · <span class='text-rose-700'>Chưa có CCCD UQ</span>"}</div>` : ""}
+                        </td>
+                        <td class="px-2 py-1.5 border border-slate-200">
+                          <div class="font-bold text-slate-800">${escapeHtml(x.xa)} · <span class="font-normal text-slate-600">${escapeHtml(x.dgd)}</span></div>
+                          <div class="text-[10px] text-sky-800 font-semibold">${x.tentt ? `Tổ: ${escapeHtml(x.tentt)} (${escapeHtml(x.mato)})` : escapeHtml(x.mato)}</div>
+                        </td>
+                        <td class="px-2 py-1.5 border border-slate-200">
+                          <div class="font-mono font-bold text-slate-800">${escapeHtml(x.soku)}</div>
+                          <div class="text-[10px] text-emerald-800 font-semibold">${escapeHtml(x.prog)}</div>
+                        </td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold ${x.duNoQH > 0 ? 'text-rose-700' : 'text-emerald-900'}">${fmtMoney(x.bal)}</td>
+                        <td class="px-2 py-1.5 border border-slate-200 text-center text-[10.5px]">
+                          <div>${escapeHtml(x.ngayVay)}</div>
+                          <div class="text-slate-500">${escapeHtml(x.ngayDenHan)}</div>
+                        </td>
+                      </tr>`).join("")}
+                </tbody>
+              </table>
+            `}
           </div>
-          ${filtered.length > shown.length ? `
+          ${activeList.length > shown.length ? `
             <div class="p-3 text-center border-t border-slate-200 bg-slate-50">
-              <button type="button" onclick="reportTtuqState.detailLimit += 200; renderReportTtuq();" class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
-                ⬇️ Xem thêm (${filtered.length - shown.length} món vay còn lại)
+              <button type="button" onclick="reportTtuqState.detailLimit += 250; renderReportTtuq();" class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer">
+                ⬇️ Xem thêm (${activeList.length - shown.length} dòng còn lại)
               </button>
             </div>` : ""}
         </div>`;
@@ -11320,52 +11824,83 @@
 
     function printReportTtuqDetail() {
       const list = getFilteredTtuqLoans();
+      const custRows = groupTtuqLoansByCustomer(list);
+      const isCustMode = reportTtuqState.detailGroupBy !== "loan";
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
-      const snapDate = (appData && appData.meta && appData.meta.snapshotDate) || new Date().toLocaleDateString("vi-VN");
-      const uniqCusts = new Set(list.map(x => x.makh).filter(Boolean)).size;
+      const snapDate = (appData && appData.meta && appData.meta.snapshotDate) || TTUQ_BRANCH_DEFAULT_DATE;
       const totDebt = list.reduce((s, x) => s + x.bal, 0);
-      const printList = list.slice(0, 600);
+      const srcRows = isCustMode ? custRows : list;
+      const printList = srcRows.slice(0, 600);
       const html = `
         <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
           <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
-        <h2 style="text-align:center;margin:12px 0 4px;font-size:13pt;font-weight:bold">SAO KÊ CHI TIẾT MÓN VAY CHƯA CÓ THÔNG TIN NGƯỜI UỶ QUYỀN</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:8px">Ngày số liệu: ${escapeHtml(snapDate)} · Tổng: ${uniqCusts.toLocaleString("vi-VN")} KH · ${list.length.toLocaleString("vi-VN")} món vay qua Tổ TK&amp;VV (đã loại trừ vay trực tiếp) · Dư nợ: ${fmtMoney(totDebt)}${list.length > printList.length ? ` (đang in ${printList.length} dòng đầu — dùng nút Xuất Excel để lấy đủ 100%)` : ""}</div>
+        <h2 style="text-align:center;margin:12px 0 4px;font-size:13pt;font-weight:bold">${isCustMode ? "SAO KÊ KHÁCH HÀNG ĐANG CÒN DƯ NỢ CHƯA ĐĂNG KÝ THÔNG TIN UỶ QUYỀN TRÊN iDC" : "SAO KÊ CHI TIẾT KHẾ ƯỚC CHƯA CÓ THÔNG TIN NGƯỜI UỶ QUYỀN"}</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">Ngày số liệu: ${escapeHtml(snapDate)} · Tổng: ${custRows.length.toLocaleString("vi-VN")} KH · ${list.length.toLocaleString("vi-VN")} khế ước thỏa mãn · Tổng dư nợ: ${fmtMoney(totDebt)}${srcRows.length > printList.length ? ` (đang in ${printList.length} dòng đầu — dùng nút Xuất Excel để lấy đủ 100%)` : ""}</div>
         <div style="overflow-x:auto">
-          <table style="width:100%;border-collapse:collapse;font-size:9.8pt">
-            <thead><tr style="background:#eef2f6">
-              <th style="border:1px solid #333;padding:4px">STT</th>
-              <th style="border:1px solid #333;padding:4px">Xã / Điểm GD</th>
-              <th style="border:1px solid #333;padding:4px">Tổ trưởng (Mã tổ)</th>
-              <th style="border:1px solid #333;padding:4px">Mã KH / Họ tên KH</th>
-              <th style="border:1px solid #333;padding:4px">CCCD / SĐT</th>
-              <th style="border:1px solid #333;padding:4px">Mã món vay / CT</th>
-              <th style="border:1px solid #333;padding:4px">Dư nợ</th>
-              <th style="border:1px solid #333;padding:4px">Ngày vay / Đến hạn</th>
-            </tr></thead>
-            <tbody>
-              ${printList.length === 0
-                ? `<tr><td colspan="8" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic">Không có dữ liệu</td></tr>`
-                : printList.map((x, i) => `<tr>
-                    <td style="border:1px solid #333;padding:3px;text-align:center">${i + 1}</td>
-                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.xa)}<br><span style="font-size:8.5pt;color:#555">${escapeHtml(x.dgd)}</span></td>
-                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.tentt || "Trực tiếp")} (${escapeHtml(x.mato || "TT")})</td>
-                    <td style="border:1px solid #333;padding:3px"><b>${escapeHtml(x.tenkh)}</b><br><span style="font-size:8.5pt">${escapeHtml(x.makh)}</span></td>
-                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.cccd)}<br>${escapeHtml(x.sdt)}</td>
-                    <td style="border:1px solid #333;padding:3px">${escapeHtml(x.soku)}<br><span style="font-size:8.5pt">${escapeHtml(x.prog)}</span></td>
-                    <td style="border:1px solid #333;padding:3px;text-align:right"><b>${fmtMoney(x.bal)}</b></td>
-                    <td style="border:1px solid #333;padding:3px;text-align:center">${escapeHtml(x.ngayVay)}<br>${escapeHtml(x.ngayDenHan)}</td>
-                  </tr>`).join("")}
-            </tbody>
-          </table>
+          ${isCustMode ? `
+            <table style="width:100%;border-collapse:collapse;font-size:9.6pt">
+              <thead><tr style="background:#eef2f6">
+                <th style="border:1px solid #333;padding:4px">STT</th>
+                <th style="border:1px solid #333;padding:4px">Xã / Điểm GD</th>
+                <th style="border:1px solid #333;padding:4px">Tổ trưởng (Mã tổ)</th>
+                <th style="border:1px solid #333;padding:4px">Mã KH / Họ tên KH</th>
+                <th style="border:1px solid #333;padding:4px">Ngày sinh / CCCD / SĐT</th>
+                <th style="border:1px solid #333;padding:4px">Số KU</th>
+                <th style="border:1px solid #333;padding:4px">Danh sách khế ước</th>
+                <th style="border:1px solid #333;padding:4px">Tổng dư nợ</th>
+              </tr></thead>
+              <tbody>
+                ${printList.length === 0
+                  ? `<tr><td colspan="8" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic">Không có dữ liệu</td></tr>`
+                  : printList.map((c, i) => `<tr>
+                      <td style="border:1px solid #333;padding:3px;text-align:center">${i + 1}</td>
+                      <td style="border:1px solid #333;padding:3px">${escapeHtml(c.xa)}<br><span style="font-size:8.5pt;color:#555">${escapeHtml(c.dgd)}</span></td>
+                      <td style="border:1px solid #333;padding:3px">${escapeHtml(c.tentt || "")} (${escapeHtml(c.mato || "")})</td>
+                      <td style="border:1px solid #333;padding:3px"><b>${escapeHtml(c.tenkh)}</b><br><span style="font-size:8.5pt">${escapeHtml(c.makh)}</span></td>
+                      <td style="border:1px solid #333;padding:3px">${c.ngaySinh ? escapeHtml(c.ngaySinh) + "<br>" : ""}${escapeHtml(c.cccd)}${c.sdt ? "<br>" + escapeHtml(c.sdt) : ""}</td>
+                      <td style="border:1px solid #333;padding:3px;text-align:center"><b>${c.soKu}</b></td>
+                      <td style="border:1px solid #333;padding:3px;font-size:8.5pt">${escapeHtml(c.dsKu)}</td>
+                      <td style="border:1px solid #333;padding:3px;text-align:right"><b>${fmtMoney(c.bal)}</b></td>
+                    </tr>`).join("")}
+              </tbody>
+            </table>
+          ` : `
+            <table style="width:100%;border-collapse:collapse;font-size:9.8pt">
+              <thead><tr style="background:#eef2f6">
+                <th style="border:1px solid #333;padding:4px">STT</th>
+                <th style="border:1px solid #333;padding:4px">Xã / Điểm GD</th>
+                <th style="border:1px solid #333;padding:4px">Tổ trưởng (Mã tổ)</th>
+                <th style="border:1px solid #333;padding:4px">Mã KH / Họ tên KH</th>
+                <th style="border:1px solid #333;padding:4px">CCCD / SĐT</th>
+                <th style="border:1px solid #333;padding:4px">Mã khế ước / CT</th>
+                <th style="border:1px solid #333;padding:4px">Dư nợ</th>
+                <th style="border:1px solid #333;padding:4px">Ngày vay / Đến hạn</th>
+              </tr></thead>
+              <tbody>
+                ${printList.length === 0
+                  ? `<tr><td colspan="8" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic">Không có dữ liệu</td></tr>`
+                  : printList.map((x, i) => `<tr>
+                      <td style="border:1px solid #333;padding:3px;text-align:center">${i + 1}</td>
+                      <td style="border:1px solid #333;padding:3px">${escapeHtml(x.xa)}<br><span style="font-size:8.5pt;color:#555">${escapeHtml(x.dgd)}</span></td>
+                      <td style="border:1px solid #333;padding:3px">${escapeHtml(x.tentt || "")} (${escapeHtml(x.mato || "")})</td>
+                      <td style="border:1px solid #333;padding:3px"><b>${escapeHtml(x.tenkh)}</b><br><span style="font-size:8.5pt">${escapeHtml(x.makh)}</span></td>
+                      <td style="border:1px solid #333;padding:3px">${escapeHtml(x.cccd)}<br>${escapeHtml(x.sdt)}</td>
+                      <td style="border:1px solid #333;padding:3px">${escapeHtml(x.soku)}<br><span style="font-size:8.5pt">${escapeHtml(x.prog)}</span></td>
+                      <td style="border:1px solid #333;padding:3px;text-align:right"><b>${fmtMoney(x.bal)}</b></td>
+                      <td style="border:1px solid #333;padding:3px;text-align:center">${escapeHtml(x.ngayVay)}<br>${escapeHtml(x.ngayDenHan)}</td>
+                    </tr>`).join("")}
+              </tbody>
+            </table>
+          `}
         </div>
         <table style="width:100%;margin-top:20px;text-align:center"><tr>
           <td style="width:33%"><b>NGƯỜI LẬP BIỂU</b><br><i>(Ký, ghi rõ họ tên)</i></td>
           <td style="width:33%"><b>TRƯỞNG PHÒNG KHNV</b><br><i>(Ký, ghi rõ họ tên)</i></td>
           <td style="width:33%"><b>GIÁM ĐỐC PGD</b><br><i>(Ký tên, đóng dấu)</i></td>
         </tr></table>`;
-      openReportPrintOverlay(`Sao kê chi tiết món vay chưa có Người uỷ quyền — ${unitLbl}`, html);
+      openReportPrintOverlay(`Sao kê chưa có Người uỷ quyền — ${unitLbl}`, html);
     }
 
     function exportReportTtuqCsv() {
@@ -11386,11 +11921,21 @@
           csv += [r.stt, r.unitCode, r.name, r.base1011, r.prev3011, r.done3011, r.pct3011.toFixed(1) + "%", r.curMissing, r.doneCur, r.pctCur.toFixed(1) + "%"].map(esc).join(",") + "\r\n";
         });
         csv += ["", "", "Tổng cộng", totals.base1011, totals.prev3011, totals.done3011, totals.pct3011.toFixed(1) + "%", totals.curMissing, totals.doneCur, totals.pctCur.toFixed(1) + "%"].map(esc).join(",") + "\r\n";
+      } else if (reportTtuqState.detailGroupBy !== "loan") {
+        const list = getFilteredTtuqLoans();
+        const custRows = groupTtuqLoansByCustomer(list);
+        const uCode = activeUnitCode || "006310";
+        const snapDt = ((appData && appData.meta && appData.meta.snapshotDate) || TTUQ_BRANCH_DEFAULT_DATE).replace(/\//g, "");
+        filename = `BCQUERY_KH_chua_DK_TTUQ_${uCode}_${snapDt}.csv`;
+        csv += ["STT", "Mã PGD", "Tên xã", "Điểm GD", "Mã tổ", "Tên tổ trưởng", "Mã KH", "Tên khách hàng", "Ngày sinh", "CMT/CCCD", "Địa chỉ", "Số điện thoại", "Số khế ước thỏa mãn", "Danh sách khế ước", "Chương trình", "Dư nợ trong hạn", "Dư nợ quá hạn", "Dư nợ khoanh", "Tổng dư nợ"].map(esc).join(",") + "\r\n";
+        custRows.forEach((c, i) => {
+          csv += [i + 1, uCode, c.xa, c.dgd, c.mato, c.tentt, c.makh, c.tenkh, c.ngaySinh, c.cccd, c.diaChi, c.sdt, c.soKu, c.dsKu, c.progs, c.dnoThan, c.duNoQH, c.dnoKhoanh, c.bal].map(esc).join(",") + "\r\n";
+        });
       } else {
         const list = getFilteredTtuqLoans();
         const uCode = activeUnitCode || "006310";
-        filename = `Sao_ke_chi_tiet_chua_TTUQ_${uCode}.csv`;
-        csv += ["STT", "Xã", "Điểm GD", "Mã tổ", "Tổ trưởng", "Hội đoàn thể", "Mã KH", "Tên khách hàng", "Hôn nhân", "CCCD", "SĐT", "Người UQ hiện có", "CCCD người UQ", "Mã món vay", "Chương trình", "Dư nợ", "Ngày vay", "Ngày đến hạn"].map(esc).join(",") + "\r\n";
+        filename = `Sao_ke_chi_tiet_khe_uoc_chua_TTUQ_${uCode}.csv`;
+        csv += ["STT", "Xã", "Điểm GD", "Mã tổ", "Tổ trưởng", "Hội đoàn thể", "Mã KH", "Tên khách hàng", "Hôn nhân", "CCCD", "SĐT", "Người UQ hiện có", "CCCD người UQ", "Mã khế ước", "Chương trình", "Dư nợ", "Ngày vay", "Ngày đến hạn"].map(esc).join(",") + "\r\n";
         list.forEach((x, i) => {
           const hnLbl = x.honNhan === "M" ? "Đã kết hôn" : (x.honNhan === "S" ? "Độc thân" : (x.honNhan || ""));
           csv += [i + 1, x.xa, x.dgd, x.mato, x.tentt, x.hdt, x.makh, x.tenkh, hnLbl, x.cccd, x.sdt, x.ntk || "", x.ntkCccd || "", x.soku, x.prog, x.bal, x.ngayVay, x.ngayDenHan].map(esc).join(",") + "\r\n";
@@ -12509,6 +13054,13 @@ function normalizePosition(pos, username, role) {
   return "tin_dung";
 }
 
+function normalizeCanLookup(acc) {
+  if (!acc) return false;
+  var uname = String(acc.username || "").trim().toLowerCase();
+  if (uname === "admin" || acc.role === "admin") return true;
+  return acc.canLookup === true;
+}
+
 var HTNV_NO_PERMISSION_MSG = "Tài khoản của bạn chưa được phân quyền nên chưa sử dụng được tính năng này!";
 
 function normVnServer(str) {
@@ -12617,12 +13169,13 @@ function getAccountsList() {
     try {
       var parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Tự chuẩn hoá unitCode & position cho các tài khoản cũ
+        // Tự chuẩn hoá unitCode, position & canLookup cho các tài khoản cũ
         for (var i = 0; i < parsed.length; i++) {
           if (!parsed[i].unitCode) {
             parsed[i].unitCode = (parsed[i].role === "admin") ? "*" : HTNV_DEFAULT_UNIT_CODE;
           }
           parsed[i].position = normalizePosition(parsed[i].position, parsed[i].username, parsed[i].role);
+          parsed[i].canLookup = normalizeCanLookup(parsed[i]);
         }
         return parsed;
       }
@@ -12635,6 +13188,7 @@ function getAccountsList() {
       role: "admin",
       position: "lanh_dao",
       unitCode: "*",
+      canLookup: true,
       active: true,
       passHash: hashPasswordSimple("admin", "vbsp2026")
     }
@@ -12694,6 +13248,7 @@ function createSessionForUser(acc, deviceLabel) {
     position: pos,
     assignedArea: area,
     unitCode: uCode,
+    canLookup: normalizeCanLookup(acc),
     device: devLabel,
     createdAt: nowMs,
     createdAtStr: nowStr,
@@ -12715,7 +13270,8 @@ function createSessionForUser(acc, deviceLabel) {
       role: sessionObj.role,
       position: sessionObj.position,
       assignedArea: sessionObj.assignedArea,
-      unitCode: sessionObj.unitCode
+      unitCode: sessionObj.unitCode,
+      canLookup: sessionObj.canLookup
     }
   };
 }
@@ -12787,6 +13343,7 @@ function verifySessionDetailed(token) {
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
+    s.canLookup = normalizeCanLookup(acc);
     return { ok: true, session: s };
   } catch (e) {
     return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
@@ -13251,7 +13808,8 @@ function doGet(e) {
           fullname: matched.fullname,
           role: isRootChk ? "admin" : "user",
           position: normalizePosition(matched.position, matched.username, isRootChk ? "admin" : "user"),
-          unitCode: sanitizeUnitCode(matched.unitCode || (isRootChk ? "*" : HTNV_DEFAULT_UNIT_CODE)) || HTNV_DEFAULT_UNIT_CODE
+          unitCode: sanitizeUnitCode(matched.unitCode || (isRootChk ? "*" : HTNV_DEFAULT_UNIT_CODE)) || HTNV_DEFAULT_UNIT_CODE,
+          canLookup: normalizeCanLookup(matched)
         }
       }, cb);
     }
@@ -13275,6 +13833,10 @@ function doGet(e) {
     return outputJsonOrJsonp({
       status: "ok",
       username: chkSc.session.username,
+      canLookup: !!chkSc.session.canLookup,
+      position: chkSc.session.position || "tin_dung",
+      assignedArea: chkSc.session.assignedArea || "",
+      unitCode: chkSc.session.unitCode || "",
       serverNowMs: Date.now()
     }, cb);
   }
@@ -13313,7 +13875,7 @@ function doGet(e) {
     var avatarsM = getAvatarsMap();
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode, avatar: avatarsM[String(sMeta.username || "").toLowerCase()] || "" },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode, canLookup: !!sMeta.canLookup, avatar: avatarsM[String(sMeta.username || "").toLowerCase()] || "" },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -13414,6 +13976,7 @@ function doGet(e) {
           position: normalizePosition(a.position, a.username, a.role),
           assignedArea: String(a.assignedArea || "").trim(),
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+          canLookup: normalizeCanLookup(a),
           email: a.email || "",
           phone: a.phone || "",
           avatar: avatarsList[uk] || "",
@@ -13492,6 +14055,67 @@ function doGet(e) {
       message: grantProv
         ? ("🌐 Đã cấp quyền xem toàn tỉnh (không vào Quản trị TK) cho @" + pUser)
         : ("🔒 Đã chuyển @" + pUser + " về chỉ xem PGD " + provAccs[pFound].unitCode)
+    }, cb);
+  }
+
+  if (p.api === "user_set_lookup") {
+    var chkLk = verifySessionDetailed(p.tk);
+    if (!chkLk.ok) return buildAuthFailResponse(chkLk, cb);
+    var sLk = chkLk.session;
+    if (!isRootAdminSession(sLk)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản Quản trị viên mới được cấp/thu hồi quyền tra cứu thông tin khách hàng." }, cb);
+    }
+    var lkUser = String(p.u || "").trim().toLowerCase();
+    var grantLk = String(p.grant || "0") === "1";
+    var filterUcLk = sanitizeUnitCode(p.uc || "");
+    var lkAccs = getAccountsList();
+
+    if (lkUser === "__all_non_admin__") {
+      var changedCnt = 0;
+      for (var li = 0; li < lkAccs.length; li++) {
+        var lu = String(lkAccs[li].username || "").trim().toLowerCase();
+        if (lu === "admin" || lkAccs[li].role === "admin") {
+          lkAccs[li].canLookup = true;
+          continue;
+        }
+        if (filterUcLk && filterUcLk !== "*" && String(lkAccs[li].unitCode || "") !== filterUcLk) {
+          continue;
+        }
+        if (Boolean(lkAccs[li].canLookup) !== grantLk) {
+          lkAccs[li].canLookup = grantLk;
+          changedCnt++;
+        }
+      }
+      saveAccountsList(lkAccs);
+      return outputJsonOrJsonp({
+        status: "ok",
+        changedCount: changedCnt,
+        canLookup: grantLk,
+        message: grantLk
+          ? ("🔍 Đã cấp quyền Tra cứu thông tin khách hàng cho " + changedCnt + " mã cán bộ" + (filterUcLk ? (" (PGD " + filterUcLk + ")") : "") + ".")
+          : ("🔒 Đã thu hồi quyền Tra cứu thông tin khách hàng của " + changedCnt + " mã cán bộ — hiện chỉ Quản trị viên được xem.")
+      }, cb);
+    }
+
+    if (!lkUser || lkUser === "admin") {
+      return outputJsonOrJsonp({ status: "error", message: "Tài khoản Quản trị gốc (@admin) luôn mặc định có quyền tra cứu thông tin khách hàng." }, cb);
+    }
+    var lkFound = -1;
+    for (var lj = 0; lj < lkAccs.length; lj++) {
+      if (String(lkAccs[lj].username || "").toLowerCase() === lkUser) { lkFound = lj; break; }
+    }
+    if (lkFound < 0) {
+      return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy mã cán bộ @" + lkUser + "." }, cb);
+    }
+    lkAccs[lkFound].canLookup = grantLk;
+    saveAccountsList(lkAccs);
+    return outputJsonOrJsonp({
+      status: "ok",
+      username: lkUser,
+      canLookup: grantLk,
+      message: grantLk
+        ? ("🔍 Đã cấp quyền Tra cứu thông tin khách hàng cho mã cán bộ @" + lkUser + " (" + (lkAccs[lkFound].fullname || lkUser) + ").")
+        : ("🚫 Đã thu hồi quyền Tra cứu thông tin khách hàng của mã cán bộ @" + lkUser + ".")
     }, cb);
   }
 
@@ -13681,6 +14305,9 @@ function doGet(e) {
       if (p.pos !== undefined) accs[foundIdx].position = normalizePosition(p.pos, uname, accs[foundIdx].role);
       if (p.area !== undefined) accs[foundIdx].assignedArea = String(p.area || "").trim();
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
+      accs[foundIdx].canLookup = (uname === "admin")
+        ? true
+        : (p.lk !== undefined ? (String(p.lk) === "1" || String(p.lk).toLowerCase() === "true") : normalizeCanLookup(accs[foundIdx]));
       accs[foundIdx].active = p.act !== "0";
       if (p.em !== undefined) accs[foundIdx].email = uEmail;
       if (p.ph !== undefined) accs[foundIdx].phone = uPhone;
@@ -13699,6 +14326,7 @@ function doGet(e) {
         position: normalizePosition(p.pos, uname, role),
         assignedArea: String(p.area || "").trim(),
         unitCode: targetUnitCode,
+        canLookup: (uname === "admin") ? true : (String(p.lk || "0") === "1" || String(p.lk || "").toLowerCase() === "true"),
         email: uEmail,
         phone: uPhone,
         active: true,
@@ -14605,8 +15233,10 @@ function doGet(e) {
         snapshotDate: (src && src.snapshotDate) || (info && info.snapshotDate) || "",
         syncedAt: (src && src.syncedAt) || (info && info.syncedAt) || "",
         hasLiveTtuq: src && src.ttuqMissingCust !== undefined && src.ttuqMissingCust !== null,
+        ttuqRuleVer: Number((src && src.ttuqRuleVer) || 0),
         totalCust: Number((src && src.ttuqTotalCust) || 0),
         missingCust: Number((src && src.ttuqMissingCust) || 0),
+        missingMarriedCust: Number((src && src.ttuqMissingMarriedCust) || 0),
         missingLoans: Number((src && src.ttuqMissingLoans) || 0),
         missingDebt: Number((src && src.ttuqMissingDebt) || 0)
       });
@@ -15038,8 +15668,10 @@ function doPost(e) {
           snapshotDate: meta.snapshotDate || "",
           syncedAt: meta.syncedAt || meta.uploadedAt,
           loanCount: meta.loanCount || 0,
+          ttuqRuleVer: meta.ttuqRuleVer !== undefined ? Number(meta.ttuqRuleVer) : undefined,
           ttuqTotalCust: meta.ttuqTotalCust !== undefined ? Number(meta.ttuqTotalCust) : undefined,
           ttuqMissingCust: meta.ttuqMissingCust !== undefined ? Number(meta.ttuqMissingCust) : undefined,
+          ttuqMissingMarriedCust: meta.ttuqMissingMarriedCust !== undefined ? Number(meta.ttuqMissingMarriedCust) : undefined,
           ttuqMissingLoans: meta.ttuqMissingLoans !== undefined ? Number(meta.ttuqMissingLoans) : undefined,
           ttuqMissingDebt: meta.ttuqMissingDebt !== undefined ? Number(meta.ttuqMissingDebt) : undefined
         };
@@ -15110,7 +15742,6 @@ function doPost(e) {
     return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
   }
 }
-
   </script>
 
   <script>
@@ -15694,6 +16325,7 @@ function doPost(e) {
     }
 
     function findCustomerByCccdForTools(query) {
+      if (!canAccessCustomerLookup()) return null;
       const raw = String(query || "").trim();
       const digits = raw.replace(/\D/g, "");
       if (!raw) return null;
@@ -15773,12 +16405,13 @@ function doPost(e) {
 
       if (reqType === "searchCustomers") {
         const q = String(payload.query || "").trim();
-        const foundList = q ? searchCustomersForTools(q).slice(0, 12).map(buildBridgeCustomerPayload) : [];
+        const allowLk = canAccessCustomerLookup();
+        const foundList = (allowLk && q) ? searchCustomersForTools(q).slice(0, 12).map(buildBridgeCustomerPayload) : [];
         try {
           if (ev.source && typeof ev.source.postMessage === "function") {
             ev.source.postMessage({
               __htnvBridgeReply: true,
-              message: { type: "searchResults", query: q, items: foundList }
+              message: { type: "searchResults", query: q, items: foundList, error: allowLk ? "" : NO_LOOKUP_PERMISSION_MSG }
             }, "*");
           }
         } catch (e) {}
@@ -15953,18 +16586,21 @@ function doPost(e) {
 
       if (reqType === "lookupCccd" || reqType === "lookupMember" || reqType === "lookupCustomer") {
         const qCccd = String(payload.cccd || payload.query || "").trim();
+        const allowLkCccd = canAccessCustomerLookup();
         const dataEmpty = (!appData || ((!appData.loans || appData.loans.length === 0) && (!appData.profiles || appData.profiles.length === 0)));
-        const found = dataEmpty ? null : findCustomerByCccdForTools(qCccd);
+        const found = (!allowLkCccd || dataEmpty) ? null : findCustomerByCccdForTools(qCccd);
         const mapped = found ? buildBridgeCustomerPayload(found) : null;
         const replyMsg = {
           type: "lookupResult",
           cccd: qCccd.replace(/\D/g, "") || qCccd,
           customer: mapped,
-          error: mapped
-            ? ""
-            : (dataEmpty
-              ? "Dữ liệu HTNV Online đang tải hoặc chưa đồng bộ — vui lòng đợi tải xong rồi bấm Tra CCCD lại."
-              : `Không tìm thấy "${qCccd}" trong dữ liệu HTNV Online (${(appData.loans.length + appData.profiles.length).toLocaleString("vi-VN")} bản ghi).`)
+          error: !allowLkCccd
+            ? NO_LOOKUP_PERMISSION_MSG
+            : (mapped
+              ? ""
+              : (dataEmpty
+                ? "Dữ liệu HTNV Online đang tải hoặc chưa đồng bộ — vui lòng đợi tải xong rồi bấm Tra CCCD lại."
+                : `Không tìm thấy "${qCccd}" trong dữ liệu HTNV Online (${(appData.loans.length + appData.profiles.length).toLocaleString("vi-VN")} bản ghi).`))
         };
         if (typeof payload.memberIndex === "number") replyMsg.memberIndex = payload.memberIndex;
         if (typeof payload.index === "number") replyMsg.index = payload.index;
@@ -16023,6 +16659,7 @@ function doPost(e) {
     }
 
     function searchCustomersForTools(qRaw) {
+      if (!canAccessCustomerLookup()) return [];
       const qNorm = normVn(qRaw).replace(/\s+/g, " ").trim();
       const qTokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
       if (qTokens.length === 0) return [];
@@ -16055,6 +16692,10 @@ function doPost(e) {
     }
 
     function onToolsCustSearchInput() {
+      if (!canAccessCustomerLookup()) {
+        showNoPermissionAlert(NO_LOOKUP_PERMISSION_MSG);
+        return;
+      }
       const q = document.getElementById("toolsCustSearch").value.trim();
       const box = document.getElementById("toolsCustSuggest");
       if (!q) { box.classList.add("hidden"); return; }
@@ -16308,6 +16949,10 @@ function doPost(e) {
     }
 
     function onWsQuickCustSearch() {
+      if (!canAccessCustomerLookup()) {
+        showNoPermissionAlert(NO_LOOKUP_PERMISSION_MSG);
+        return;
+      }
       const q = document.getElementById("wsQuickCustInput").value.trim();
       const box = document.getElementById("wsQuickCustDrop");
       if (!q) { box.classList.add("hidden"); return; }
