@@ -1194,7 +1194,7 @@
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button id="btnTtuqPrintBranch" type="button" onclick="printReportTtuqBranchSummary()" class="hidden px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In BC Tổng hợp CN</button>
+                  <button id="btnTtuqPrintBranch" type="button" onclick="printReportTtuqBranchSummary()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In BC Tổng hợp Toàn tỉnh</button>
                   <button type="button" onclick="printReportTtuqDetail()" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In Sao kê Chi tiết PGD</button>
                   <button type="button" onclick="exportReportTtuqCsv()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">📥 Xuất Excel (CSV)</button>
                   <button type="button" onclick="loadReportTtuqData(true)" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer">🔄 Đồng bộ</button>
@@ -1225,7 +1225,7 @@
               <!-- Chuyển chế độ xem + Bộ lọc chi tiết PGD -->
               <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <button id="btnTtuqViewBranch" type="button" onclick="switchReportTtuqView('branch')" data-ttuq-view="branch" class="hidden ttuq-view-btn px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">🌐 Tổng hợp Toàn Chi nhánh</button>
+                  <button id="btnTtuqViewBranch" type="button" onclick="switchReportTtuqView('branch')" data-ttuq-view="branch" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold cursor-pointer">🌐 Tổng hợp Toàn tỉnh (10 PGD)</button>
                   <button type="button" onclick="switchReportTtuqView('pgd_summary')" data-ttuq-view="pgd_summary" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Tổng hợp PGD (Xã / Tổ)</button>
                   <button type="button" onclick="switchReportTtuqView('detail')" data-ttuq-view="detail" class="ttuq-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📋 Sao kê Chi tiết (KH / Khế ước)</button>
                 </div>
@@ -6372,24 +6372,14 @@
           : "px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-extrabold";
       }
       const allowAllUnits = canSwitchAllUnits();
-      ["btnR4336ProvinceSummary", "btnTtuqPrintBranch", "btnTtuqViewBranch"].forEach(id => {
+      ["btnR4336ProvinceSummary"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle("hidden", !allowAllUnits);
       });
-      if (!allowAllUnits && typeof reportTtuqState !== "undefined" && reportTtuqState.viewMode === "branch") {
-        reportTtuqState.viewMode = "pgd_summary";
-        document.querySelectorAll(".ttuq-view-btn").forEach(btn => {
-          const active = btn.dataset.ttuqView === "pgd_summary";
-          btn.classList.toggle("bg-amber-600", active);
-          btn.classList.toggle("text-white", active);
-          btn.classList.toggle("font-extrabold", active);
-          btn.classList.toggle("bg-slate-100", !active);
-          btn.classList.toggle("text-slate-700", !active);
-          btn.classList.toggle("font-bold", !active);
-        });
-        const fBar = document.getElementById("ttuqFilterBar");
-        if (fBar) fBar.classList.remove("hidden");
-      }
+      ["btnTtuqPrintBranch", "btnTtuqViewBranch"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("hidden");
+      });
     }
 
     const TASK_POS_LABELS = {
@@ -11198,6 +11188,7 @@
         const pct3011 = b.base1011 > 0 ? (done3011 * 100 / b.base1011) : 0;
         const doneCur = Math.max(0, b.base1011 - curMissing);
         const pctCur = b.base1011 > 0 ? (doneCur * 100 / b.base1011) : 0;
+        const deltaFrom3011 = Math.max(0, b.prev3011 - curMissing);
         return {
           stt: b.stt,
           unitCode: b.unitCode,
@@ -11209,12 +11200,17 @@
           curMissing,
           doneCur,
           pctCur,
+          deltaFrom3011,
           curLoans,
           curDebt,
+          rank: 0,
           isLive,
           isCurrentUnit: b.unitCode === curUnit
         };
       });
+
+      const ranked = [...rows].sort((a, b) => (b.pctCur - a.pctCur) || (a.curMissing - b.curMissing) || (a.stt - b.stt));
+      ranked.forEach((r, idx) => { r.rank = idx + 1; });
 
       const totals = rows.reduce((acc, r) => {
         acc.base1011 += r.base1011;
@@ -11228,16 +11224,29 @@
       totals.pct3011 = totals.base1011 > 0 ? (totals.done3011 * 100 / totals.base1011) : 0;
       totals.doneCur = Math.max(0, totals.base1011 - totals.curMissing);
       totals.pctCur = totals.base1011 > 0 ? (totals.doneCur * 100 / totals.base1011) : 0;
+      totals.deltaFrom3011 = Math.max(0, totals.prev3011 - totals.curMissing);
 
-      return { rows, totals, latestDateStr };
+      return { rows, ranked, totals, latestDateStr };
+    }
+
+    async function openTtuqUnitFromProvinceTable(unitCode) {
+      const targetUc = String(unitCode || "").trim();
+      const curUc = activeUnitCode || "006310";
+      if (!targetUc) return;
+      if (targetUc === curUc) {
+        switchReportTtuqView("pgd_summary");
+        return;
+      }
+      if (canSwitchAllUnits()) {
+        await onSwitchOnlineUnit(targetUc);
+        switchReportTtuqView("pgd_summary");
+        return;
+      }
+      showToast(`📊 Đây là bảng tổng hợp toàn tỉnh (10 PGD) để cùng đánh giá; chi tiết Xã/Tổ mở riêng cho đơn vị của bạn (${getUnitDisplayLabel(curUc)}).`);
     }
 
     function switchReportTtuqView(view) {
-      let nextView = view || (canSwitchAllUnits() ? "branch" : "pgd_summary");
-      if (nextView === "branch" && !canSwitchAllUnits()) {
-        showNoPermissionAlert(`Tài khoản của bạn chỉ được phân quyền xem báo cáo của ${getUnitDisplayLabel(activeUnitCode || "006310")}!`);
-        nextView = "pgd_summary";
-      }
+      const nextView = view || "branch";
       reportTtuqState.viewMode = nextView;
       reportTtuqState.detailLimit = 150;
       document.querySelectorAll(".ttuq-view-btn").forEach(btn => {
@@ -11327,7 +11336,6 @@
       updateTasksUnitScopeUi();
       populateReportTtuqFilters();
       renderReportTtuq();
-      if (!canSwitchAllUnits()) return;
       if (!force && reportTtuqState.cloudLoaded) return;
       try {
         const res = await jsonpCall(getApiUrl(), { api: "report_ttuq_all_units", tk: sessionState.token }, 12000);
@@ -11361,41 +11369,59 @@
       const box = document.getElementById("reportTtuqBody");
       if (!box) return;
 
-      if (reportTtuqState.viewMode === "branch" && !canSwitchAllUnits()) {
-        reportTtuqState.viewMode = "pgd_summary";
-        const fBarAuto = document.getElementById("ttuqFilterBar");
-        if (fBarAuto) fBarAuto.classList.remove("hidden");
-      }
-
       if (reportTtuqState.viewMode === "branch") {
-        const { rows, totals, latestDateStr } = getTtuqBranchRows();
+        const { rows, ranked, totals, latestDateStr } = getTtuqBranchRows();
+        const myRow = rows.find(r => r.isCurrentUnit);
+        const top3Html = (ranked || []).slice(0, 3).map((r, i) => {
+          const medal = i === 0 ? "🥇" : (i === 1 ? "🥈" : "🥉");
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 font-bold text-[10.5px]">${medal} ${escapeHtml(r.name)}: <strong>${r.pctCur.toFixed(1)}%</strong> (${r.curMissing.toLocaleString("vi-VN")} KH)</span>`;
+        }).join(" ");
+        const rankBadgeHtml = (rk) => {
+          if (rk === 1) return `<span class="px-1.5 py-0.5 rounded-md bg-amber-200/90 text-amber-950 font-extrabold text-[10px]">🥇 Hạng 1</span>`;
+          if (rk === 2) return `<span class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-900 font-extrabold text-[10px]">🥈 Hạng 2</span>`;
+          if (rk === 3) return `<span class="px-1.5 py-0.5 rounded-md bg-orange-100 text-orange-950 font-extrabold text-[10px]">🥉 Hạng 3</span>`;
+          return `<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[10px]">Hạng ${rk}/10</span>`;
+        };
+        const fmtTrieuTtuq = (vnd) => Math.round((Number(vnd) || 0) / 1e6).toLocaleString("vi-VN");
         box.innerHTML = `
           <div class="bg-white/95 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
             <div class="px-3.5 py-2.5 bg-amber-700 text-white flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 class="text-xs sm:text-sm font-extrabold uppercase">BÁO CÁO KẾT QUẢ RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h4>
-                <div class="text-[10.5px] text-amber-100">ĐVT: Khách hàng, %, triệu đồng · Số liệu cập nhật đến ngày <strong>${escapeHtml(latestDateStr)}</strong> · Chuẩn truy vấn BCQUERY Chi nhánh (loại trừ KH độc thân 'S', vay trực tiếp &amp; CT GQVL 03, NƠXH 12)</div>
+                <h4 class="text-xs sm:text-sm font-extrabold uppercase">BÁO CÁO TỔNG HỢP TOÀN TỈNH (10 PGD) — RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h4>
+                <div class="text-[10.5px] text-amber-100">ĐVT: Khách hàng, %, triệu đồng · Số liệu cập nhật đến ngày <strong>${escapeHtml(latestDateStr)}</strong> · Chuẩn truy vấn BCQUERY Chi nhánh (mở công khai 10 PGD để toàn Chi nhánh cùng theo dõi &amp; đánh giá)</div>
               </div>
-              <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">Hoàn thành toàn CN: ${totals.pctCur.toFixed(1)}%</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">Toàn tỉnh hoàn thành: ${totals.pctCur.toFixed(1)}% (Còn ${totals.curMissing.toLocaleString("vi-VN")} KH)</span>
+              </div>
+            </div>
+            <div class="px-3.5 py-2 bg-amber-50/60 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-extrabold text-amber-950">🏆 Dẫn đầu tiến độ toàn tỉnh:</span>
+                ${top3Html}
+              </div>
+              ${myRow ? `<div class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-slate-800 font-bold">📍 Đơn vị của bạn (<strong>${escapeHtml(myRow.name)}</strong>): <strong class="text-emerald-800">${myRow.pctCur.toFixed(1)}%</strong> · Còn <strong class="text-rose-700">${myRow.curMissing.toLocaleString("vi-VN")} KH</strong> · ${rankBadgeHtml(myRow.rank)}</div>` : ""}
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-[11px] border-collapse">
                 <thead>
                   <tr class="bg-amber-50 text-amber-950 font-extrabold text-center">
                     <th rowspan="2" class="px-2 py-2 border border-slate-300 w-9">TT</th>
-                    <th rowspan="2" class="px-2.5 py-2 border border-slate-300 text-left min-w-[155px]">Đơn vị</th>
+                    <th rowspan="2" class="px-2.5 py-2 border border-slate-300 text-left min-w-[165px]">Đơn vị (PGD)</th>
                     <th class="px-2 py-1.5 border border-slate-300 bg-slate-100">Số liệu ngày:<br/>10/11/2026</th>
                     <th colspan="3" class="px-2 py-1.5 border border-slate-300 bg-sky-50">Số liệu ngày: 30/11/2026</th>
-                    <th colspan="3" class="px-2 py-1.5 border border-slate-300 bg-emerald-50">Số liệu ngày: ${escapeHtml(latestDateStr)}</th>
+                    <th colspan="6" class="px-2 py-1.5 border border-slate-300 bg-emerald-50">Số liệu ngày: ${escapeHtml(latestDateStr)} (Đánh giá toàn tỉnh)</th>
                   </tr>
                   <tr class="bg-slate-50 text-slate-800 font-bold text-center text-[10.5px]">
                     <th class="px-2 py-1.5 border border-slate-300">Số KH chưa có TTUQ</th>
-                    <th class="px-2 py-1.5 border border-slate-300">Số KH còn phải BS TTUQ</th>
-                    <th class="px-2 py-1.5 border border-slate-300">Số KH đã ĐK BS TTUQ</th>
-                    <th class="px-2 py-1.5 border border-slate-300">Tỷ lệ hoàn thành</th>
-                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Số KH còn phải BS TTUQ</th>
-                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Số KH đã ĐK BS TTUQ</th>
-                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Tỷ lệ hoàn thành</th>
+                    <th class="px-2 py-1.5 border border-slate-300">Số KH còn phải BS</th>
+                    <th class="px-2 py-1.5 border border-slate-300">Số KH đã ĐK BS</th>
+                    <th class="px-2 py-1.5 border border-slate-300">Tỷ lệ HT</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Số KH còn phải BS</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70">Số KH đã ĐK BS</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-emerald-50/70 min-w-[105px]">Tỷ lệ hoàn thành</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-amber-50/60">Số KU thiếu</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-amber-50/60">Dư nợ thiếu (tr.đ)</th>
+                    <th class="px-2 py-1.5 border border-slate-300 bg-amber-50/60">Xếp hạng</th>
                   </tr>
                   <tr class="bg-white text-[10px] italic text-slate-500 text-center">
                     <td class="border border-slate-300 py-0.5">1</td>
@@ -11407,33 +11433,58 @@
                     <td class="border border-slate-300 py-0.5">7</td>
                     <td class="border border-slate-300 py-0.5">8=3-7</td>
                     <td class="border border-slate-300 py-0.5">9=8/3</td>
+                    <td class="border border-slate-300 py-0.5">10</td>
+                    <td class="border border-slate-300 py-0.5">11</td>
+                    <td class="border border-slate-300 py-0.5">12</td>
                   </tr>
                 </thead>
                 <tbody>
-                  ${rows.map(r => `
-                    <tr class="${r.isCurrentUnit ? 'bg-amber-50/80 font-semibold' : 'hover:bg-slate-50'}">
+                  ${rows.map(r => {
+                    const barColor = r.pctCur >= 80 ? "bg-emerald-600" : (r.pctCur >= 60 ? "bg-sky-600" : (r.pctCur >= 40 ? "bg-amber-500" : "bg-rose-600"));
+                    const pctWidth = Math.min(100, Math.max(0, r.pctCur)).toFixed(1);
+                    return `
+                    <tr onclick="openTtuqUnitFromProvinceTable('${escapeHtml(r.unitCode)}')" class="${r.isCurrentUnit ? 'bg-amber-50/90 font-semibold' : 'hover:bg-slate-50'} cursor-pointer transition" title="Bấm để xem tổng hợp Xã/Tổ của PGD">
                       <td class="px-2 py-1.5 border border-slate-300 text-center">${r.stt}</td>
                       <td class="px-2.5 py-1.5 border border-slate-300 font-bold text-slate-900">
-                        ${escapeHtml(r.name)}
-                        ${r.isCurrentUnit ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9.5px] font-extrabold">Đang xem</span>` : ""}
+                        <div class="flex flex-wrap items-center gap-1">
+                          <span>${escapeHtml(r.name)}</span>
+                          <span class="text-[9.5px] font-mono text-slate-400">(${escapeHtml(r.unitCode)})</span>
+                          ${r.isCurrentUnit ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9.5px] font-extrabold">Đơn vị đang xem</span>` : ""}
+                        </div>
                       </td>
                       <td class="px-2 py-1.5 border border-slate-300 text-right">${r.base1011.toLocaleString("vi-VN")}</td>
                       <td class="px-2 py-1.5 border border-slate-300 text-right">${r.prev3011.toLocaleString("vi-VN")}</td>
                       <td class="px-2 py-1.5 border border-slate-300 text-right">${r.done3011.toLocaleString("vi-VN")}</td>
                       <td class="px-2 py-1.5 border border-slate-300 text-right font-semibold">${r.pct3011.toFixed(1)}%</td>
-                      <td class="px-2 py-1.5 border border-slate-300 text-right font-extrabold text-rose-700">${r.curMissing.toLocaleString("vi-VN")}</td>
-                      <td class="px-2 py-1.5 border border-slate-300 text-right font-bold text-emerald-800">${r.doneCur.toLocaleString("vi-VN")}</td>
-                      <td class="px-2 py-1.5 border border-slate-300 text-right font-extrabold ${r.pctCur >= 60 ? 'text-emerald-700 bg-emerald-50' : (r.pctCur < 40 ? 'text-rose-700 bg-rose-50' : 'text-amber-800')}">${r.pctCur.toFixed(1)}%</td>
-                    </tr>`).join("")}
-                  <tr class="bg-emerald-100/80 font-extrabold text-emerald-950">
-                    <td colspan="2" class="px-2.5 py-2 border border-slate-300 text-center">Tổng cộng</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right font-extrabold ${r.curMissing === 0 ? 'text-emerald-700' : 'text-rose-700'}">${r.curMissing.toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right">
+                        <div class="font-bold text-emerald-800">${r.doneCur.toLocaleString("vi-VN")}</div>
+                        ${r.deltaFrom3011 > 0 ? `<div class="text-[9.5px] text-sky-700 font-semibold">+${r.deltaFrom3011.toLocaleString("vi-VN")} từ 30/11</div>` : ""}
+                      </td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right ${r.pctCur >= 80 ? 'bg-emerald-50/80' : (r.pctCur < 50 ? 'bg-rose-50/70' : '')}">
+                        <div class="font-extrabold ${r.pctCur >= 80 ? 'text-emerald-800' : (r.pctCur < 50 ? 'text-rose-700' : 'text-amber-900')}">${r.pctCur.toFixed(1)}%</div>
+                        <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden mt-0.5"><div class="h-full ${barColor}" style="width:${pctWidth}%"></div></div>
+                      </td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right font-semibold text-slate-700">${(r.curLoans || 0).toLocaleString("vi-VN")}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-right font-semibold text-slate-700">${fmtTrieuTtuq(r.curDebt)}</td>
+                      <td class="px-2 py-1.5 border border-slate-300 text-center whitespace-nowrap">${rankBadgeHtml(r.rank)}</td>
+                    </tr>`;
+                  }).join("")}
+                  <tr class="bg-emerald-100/85 font-extrabold text-emerald-950">
+                    <td colspan="2" class="px-2.5 py-2 border border-slate-300 text-center">Tổng cộng Toàn tỉnh (10 PGD)</td>
                     <td class="px-2 py-2 border border-slate-300 text-right">${totals.base1011.toLocaleString("vi-VN")}</td>
                     <td class="px-2 py-2 border border-slate-300 text-right">${totals.prev3011.toLocaleString("vi-VN")}</td>
                     <td class="px-2 py-2 border border-slate-300 text-right">${totals.done3011.toLocaleString("vi-VN")}</td>
                     <td class="px-2 py-2 border border-slate-300 text-right">${totals.pct3011.toFixed(1)}%</td>
                     <td class="px-2 py-2 border border-slate-300 text-right text-rose-800">${totals.curMissing.toLocaleString("vi-VN")}</td>
-                    <td class="px-2 py-2 border border-slate-300 text-right text-emerald-900">${totals.doneCur.toLocaleString("vi-VN")}</td>
-                    <td class="px-2 py-2 border border-slate-300 text-right">${totals.pctCur.toFixed(1)}%</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right text-emerald-900">
+                      <div>${totals.doneCur.toLocaleString("vi-VN")}</div>
+                      ${totals.deltaFrom3011 > 0 ? `<div class="text-[9.5px] text-sky-800">+${totals.deltaFrom3011.toLocaleString("vi-VN")} từ 30/11</div>` : ""}
+                    </td>
+                    <td class="px-2 py-2 border border-slate-300 text-right text-emerald-900">${totals.pctCur.toFixed(1)}%</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right">${(totals.curLoans || 0).toLocaleString("vi-VN")}</td>
+                    <td class="px-2 py-2 border border-slate-300 text-right">${fmtTrieuTtuq(totals.curDebt)}</td>
+                    <td class="px-2 py-2 border border-slate-300 text-center text-[10px]">Toàn CN</td>
                   </tr>
                 </tbody>
               </table>
@@ -11746,39 +11797,39 @@
     }
 
     function printReportTtuqBranchSummary() {
-      if (!canSwitchAllUnits()) {
-        showNoPermissionAlert(`Tài khoản của bạn chỉ được phân quyền xem & in báo cáo của ${getUnitDisplayLabel(activeUnitCode || "006310")}!`);
-        return;
-      }
       const { rows, totals, latestDateStr } = getTtuqBranchRows();
       const todayStr = new Date().toLocaleDateString("vi-VN");
+      const fmtTr = (vnd) => Math.round((Number(vnd) || 0) / 1e6).toLocaleString("vi-VN");
       const html = `
         <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
           <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>CHI NHÁNH TỈNH ĐIỆN BIÊN</div>
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
-        <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO KẾT QUẢ RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h2>
+        <h2 style="text-align:center;margin:12px 0 4px;font-size:13.5pt;font-weight:bold">BÁO CÁO TỔNG HỢP TOÀN TỈNH (10 PGD) — RÀ SOÁT CẬP NHẬT BỔ SUNG TT NGƯỜI UỶ QUYỀN</h2>
         <div style="text-align:right;font-style:italic;margin-bottom:6px;font-size:10.5pt">ĐVT: Khách hàng, %, triệu đồng · Ngày lập: ${todayStr}</div>
         <div style="overflow-x:auto">
-          <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
+          <table style="width:100%;border-collapse:collapse;font-size:10pt">
             <thead>
               <tr style="background:#eef2f6;text-align:center">
                 <th rowspan="2" style="border:1px solid #333;padding:5px">TT</th>
-                <th rowspan="2" style="border:1px solid #333;padding:5px">Đơn vị</th>
+                <th rowspan="2" style="border:1px solid #333;padding:5px">Đơn vị (PGD)</th>
                 <th style="border:1px solid #333;padding:4px">Số liệu ngày:<br>10/11/2026</th>
                 <th colspan="3" style="border:1px solid #333;padding:4px">Số liệu ngày: 30/11/2026</th>
-                <th colspan="3" style="border:1px solid #333;padding:4px">Số liệu ngày: ${escapeHtml(latestDateStr)}</th>
+                <th colspan="6" style="border:1px solid #333;padding:4px">Số liệu ngày: ${escapeHtml(latestDateStr)} (Đánh giá toàn tỉnh)</th>
               </tr>
               <tr style="background:#f8fafc;text-align:center">
                 <th style="border:1px solid #333;padding:4px">Số KH chưa có TTUQ</th>
-                <th style="border:1px solid #333;padding:4px">Số KH còn phải bổ sung TTUQ</th>
-                <th style="border:1px solid #333;padding:4px">Số KH đã đăng ký bổ sung TTUQ</th>
+                <th style="border:1px solid #333;padding:4px">Số KH còn phải BS</th>
+                <th style="border:1px solid #333;padding:4px">Số KH đã ĐK BS</th>
+                <th style="border:1px solid #333;padding:4px">Tỷ lệ HT</th>
+                <th style="border:1px solid #333;padding:4px">Số KH còn phải BS</th>
+                <th style="border:1px solid #333;padding:4px">Số KH đã ĐK BS</th>
                 <th style="border:1px solid #333;padding:4px">Tỷ lệ hoàn thành</th>
-                <th style="border:1px solid #333;padding:4px">Số KH còn phải bổ sung TTUQ</th>
-                <th style="border:1px solid #333;padding:4px">Số KH đã đăng ký bổ sung TTUQ</th>
-                <th style="border:1px solid #333;padding:4px">Tỷ lệ hoàn thành</th>
+                <th style="border:1px solid #333;padding:4px">Số KU thiếu</th>
+                <th style="border:1px solid #333;padding:4px">Dư nợ thiếu (tr.đ)</th>
+                <th style="border:1px solid #333;padding:4px">Xếp hạng</th>
               </tr>
-              <tr style="text-align:center;font-style:italic;font-size:9.5pt">
+              <tr style="text-align:center;font-style:italic;font-size:9pt">
                 <td style="border:1px solid #333;padding:2px">1</td>
                 <td style="border:1px solid #333;padding:2px">2</td>
                 <td style="border:1px solid #333;padding:2px">3</td>
@@ -11788,29 +11839,38 @@
                 <td style="border:1px solid #333;padding:2px">7</td>
                 <td style="border:1px solid #333;padding:2px">8=3-7</td>
                 <td style="border:1px solid #333;padding:2px">9=8/3</td>
+                <td style="border:1px solid #333;padding:2px">10</td>
+                <td style="border:1px solid #333;padding:2px">11</td>
+                <td style="border:1px solid #333;padding:2px">12</td>
               </tr>
             </thead>
             <tbody>
               ${rows.map(r => `<tr>
                 <td style="border:1px solid #333;padding:4px;text-align:center">${r.stt}</td>
-                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.name)}</td>
-                <td style="border:1px solid #333;padding:4px;text-align:right">${r.base1011.toLocaleString("en-US")}</td>
-                <td style="border:1px solid #333;padding:4px;text-align:right">${r.prev3011.toLocaleString("en-US")}</td>
-                <td style="border:1px solid #333;padding:4px;text-align:right">${r.done3011.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:4px"><b>${escapeHtml(r.name)}</b></td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.base1011.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.prev3011.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${r.done3011.toLocaleString("vi-VN")}</td>
                 <td style="border:1px solid #333;padding:4px;text-align:right">${r.pct3011.toFixed(1)}%</td>
-                <td style="border:1px solid #333;padding:4px;text-align:right">${r.curMissing.toLocaleString("en-US")}</td>
-                <td style="border:1px solid #333;padding:4px;text-align:right">${r.doneCur.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right;font-weight:bold;color:#b91c1c">${r.curMissing.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right;color:#065f46">${r.doneCur.toLocaleString("vi-VN")}</td>
                 <td style="border:1px solid #333;padding:4px;text-align:right"><b>${r.pctCur.toFixed(1)}%</b></td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${(r.curLoans || 0).toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${fmtTr(r.curDebt)}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:center"><b>Hạng ${r.rank}/10</b></td>
               </tr>`).join("")}
               <tr style="font-weight:bold;background:#f0fdf4">
-                <td colspan="2" style="border:1px solid #333;padding:5px;text-align:center">Tổng cộng</td>
-                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.base1011.toLocaleString("en-US")}</td>
-                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.prev3011.toLocaleString("en-US")}</td>
-                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.done3011.toLocaleString("en-US")}</td>
+                <td colspan="2" style="border:1px solid #333;padding:5px;text-align:center">Tổng cộng Toàn tỉnh (10 PGD)</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.base1011.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.prev3011.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.done3011.toLocaleString("vi-VN")}</td>
                 <td style="border:1px solid #333;padding:5px;text-align:right">${totals.pct3011.toFixed(1)}%</td>
-                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.curMissing.toLocaleString("en-US")}</td>
-                <td style="border:1px solid #333;padding:5px;text-align:right">${totals.doneCur.toLocaleString("en-US")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right;color:#b91c1c">${totals.curMissing.toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right;color:#065f46">${totals.doneCur.toLocaleString("vi-VN")}</td>
                 <td style="border:1px solid #333;padding:5px;text-align:right">${totals.pctCur.toFixed(1)}%</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${(totals.curLoans || 0).toLocaleString("vi-VN")}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:right">${fmtTr(totals.curDebt)}</td>
+                <td style="border:1px solid #333;padding:5px;text-align:center">Toàn CN</td>
               </tr>
             </tbody>
           </table>
@@ -11819,7 +11879,7 @@
           <td style="width:50%"><b>PHÒNG KẾ HOẠCH - NGHIỆP VỤ TÍN DỤNG</b><br><i>(Ký, ghi rõ họ tên)</i></td>
           <td style="width:50%"><b>GIÁM ĐỐC CHI NHÁNH</b><br><i>(Ký tên, đóng dấu)</i></td>
         </tr></table>`;
-      openReportPrintOverlay("Báo cáo Tổng hợp rà soát cập nhật bổ sung TT Người uỷ quyền", html);
+      openReportPrintOverlay("Báo cáo Tổng hợp Toàn tỉnh (10 PGD) — Rà soát cập nhật bổ sung TT Người uỷ quyền", html);
     }
 
     function printReportTtuqDetail() {
@@ -11907,20 +11967,15 @@
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       let csv = "\uFEFF";
       let filename = "Sao_ke_chua_co_nguoi_uy_quyen.csv";
-      if (reportTtuqState.viewMode === "branch" && !canSwitchAllUnits()) {
-        reportTtuqState.viewMode = "pgd_summary";
-        const fBarAuto = document.getElementById("ttuqFilterBar");
-        if (fBarAuto) fBarAuto.classList.remove("hidden");
-      }
 
       if (reportTtuqState.viewMode === "branch") {
         const { rows, totals, latestDateStr } = getTtuqBranchRows();
-        filename = `Tong_hop_TTUQ_Toan_CN_${latestDateStr.replace(/\//g, "")}.csv`;
-        csv += ["TT", "Mã đơn vị", "Đơn vị", "SL 10/11/2026: Chưa có TTUQ", "SL 30/11/2026: Còn phải BS", "SL 30/11/2026: Đã ĐK BS", "Tỷ lệ HT 30/11 (%)", `SL ${latestDateStr}: Còn phải BS`, `SL ${latestDateStr}: Đã ĐK BS`, `Tỷ lệ HT ${latestDateStr} (%)`].map(esc).join(",") + "\r\n";
+        filename = `Tong_hop_TTUQ_Toan_Tinh_10PGD_${latestDateStr.replace(/\//g, "")}.csv`;
+        csv += ["TT", "Mã đơn vị", "Đơn vị", "SL 10/11/2026: Chưa có TTUQ", "SL 30/11/2026: Còn phải BS", "SL 30/11/2026: Đã ĐK BS", "Tỷ lệ HT 30/11 (%)", `SL ${latestDateStr}: Còn phải BS`, `SL ${latestDateStr}: Đã ĐK BS`, `Tăng thêm từ 30/11`, `Tỷ lệ HT ${latestDateStr} (%)`, "Số khế ước thiếu", "Dư nợ chưa TTUQ (triệu đồng)", "Xếp hạng toàn tỉnh"].map(esc).join(",") + "\r\n";
         rows.forEach(r => {
-          csv += [r.stt, r.unitCode, r.name, r.base1011, r.prev3011, r.done3011, r.pct3011.toFixed(1) + "%", r.curMissing, r.doneCur, r.pctCur.toFixed(1) + "%"].map(esc).join(",") + "\r\n";
+          csv += [r.stt, r.unitCode, r.name, r.base1011, r.prev3011, r.done3011, r.pct3011.toFixed(1) + "%", r.curMissing, r.doneCur, r.deltaFrom3011, r.pctCur.toFixed(1) + "%", r.curLoans || 0, Math.round((r.curDebt || 0) / 1e6), `Hạng ${r.rank}/10`].map(esc).join(",") + "\r\n";
         });
-        csv += ["", "", "Tổng cộng", totals.base1011, totals.prev3011, totals.done3011, totals.pct3011.toFixed(1) + "%", totals.curMissing, totals.doneCur, totals.pctCur.toFixed(1) + "%"].map(esc).join(",") + "\r\n";
+        csv += ["", "", "Tổng cộng Toàn tỉnh (10 PGD)", totals.base1011, totals.prev3011, totals.done3011, totals.pct3011.toFixed(1) + "%", totals.curMissing, totals.doneCur, totals.deltaFrom3011, totals.pctCur.toFixed(1) + "%", totals.curLoans || 0, Math.round((totals.curDebt || 0) / 1e6), ""].map(esc).join(",") + "\r\n";
       } else if (reportTtuqState.detailGroupBy !== "loan") {
         const list = getFilteredTtuqLoans();
         const custRows = groupTtuqLoansByCustomer(list);
@@ -15207,20 +15262,13 @@ function doGet(e) {
   if (p.api === "report_ttuq_all_units") {
     var chkTtuq = verifySessionDetailed(p.tk);
     if (!chkTtuq.ok) return buildAuthFailResponse(chkTtuq, cb);
-    var sTtuq = chkTtuq.session;
-    var canViewAllTtuq = isRootAdminSession(sTtuq) || sTtuq.unitCode === "*";
+    // Mở bảng tổng hợp kết quả rà soát TTUQ toàn tỉnh (10 PGD - chỉ số liệu tổng hợp, không chứa thông tin cá nhân KH) cho mọi tài khoản cùng theo dõi & đánh giá
     var idxTtuq = getUnitsIndexObj();
     var propsTtuq = PropertiesService.getScriptProperties();
     var branchTtuq = getBranchUnitsList();
     var uMapTtuq = {};
     branchTtuq.forEach(function(b) { uMapTtuq[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
     Object.keys(idxTtuq).forEach(function(k) { if (!uMapTtuq[k]) uMapTtuq[k] = (idxTtuq[k] && idxTtuq[k].unitName) || ("PGD " + k); });
-    if (!canViewAllTtuq) {
-      var myOnlyUcTtuq = resolveAuthorizedUnit(sTtuq, "");
-      var onlyNameTtuq = uMapTtuq[myOnlyUcTtuq] || ("PGD " + myOnlyUcTtuq);
-      uMapTtuq = {};
-      uMapTtuq[myOnlyUcTtuq] = onlyNameTtuq;
-    }
     var ttuqList = [];
     Object.keys(uMapTtuq).sort().forEach(function(uc) {
       var info = idxTtuq[uc] || {};
@@ -15742,7 +15790,7 @@ function doPost(e) {
     return outputJsonOrJsonp({ status: "error", message: String(err) }, "");
   }
 }
-  </script>
+    </script>
 
   <script>
     // ==================== KHÓA ADMIN & COPY NHANH HTML / HTNV.GS ====================

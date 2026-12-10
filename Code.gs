@@ -160,6 +160,13 @@ function normalizePosition(pos, username, role) {
   return "tin_dung";
 }
 
+function normalizeCanLookup(acc) {
+  if (!acc) return false;
+  var uname = String(acc.username || "").trim().toLowerCase();
+  if (uname === "admin" || acc.role === "admin") return true;
+  return acc.canLookup === true;
+}
+
 var HTNV_NO_PERMISSION_MSG = "Tài khoản của bạn chưa được phân quyền nên chưa sử dụng được tính năng này!";
 
 function normVnServer(str) {
@@ -268,12 +275,13 @@ function getAccountsList() {
     try {
       var parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Tự chuẩn hoá unitCode & position cho các tài khoản cũ
+        // Tự chuẩn hoá unitCode, position & canLookup cho các tài khoản cũ
         for (var i = 0; i < parsed.length; i++) {
           if (!parsed[i].unitCode) {
             parsed[i].unitCode = (parsed[i].role === "admin") ? "*" : HTNV_DEFAULT_UNIT_CODE;
           }
           parsed[i].position = normalizePosition(parsed[i].position, parsed[i].username, parsed[i].role);
+          parsed[i].canLookup = normalizeCanLookup(parsed[i]);
         }
         return parsed;
       }
@@ -286,6 +294,7 @@ function getAccountsList() {
       role: "admin",
       position: "lanh_dao",
       unitCode: "*",
+      canLookup: true,
       active: true,
       passHash: hashPasswordSimple("admin", "vbsp2026")
     }
@@ -345,6 +354,7 @@ function createSessionForUser(acc, deviceLabel) {
     position: pos,
     assignedArea: area,
     unitCode: uCode,
+    canLookup: normalizeCanLookup(acc),
     device: devLabel,
     createdAt: nowMs,
     createdAtStr: nowStr,
@@ -366,7 +376,8 @@ function createSessionForUser(acc, deviceLabel) {
       role: sessionObj.role,
       position: sessionObj.position,
       assignedArea: sessionObj.assignedArea,
-      unitCode: sessionObj.unitCode
+      unitCode: sessionObj.unitCode,
+      canLookup: sessionObj.canLookup
     }
   };
 }
@@ -438,6 +449,7 @@ function verifySessionDetailed(token) {
     var liveUnit = sanitizeUnitCode(acc.unitCode || (uname === "admin" ? "*" : HTNV_DEFAULT_UNIT_CODE));
     if (!liveUnit) liveUnit = HTNV_DEFAULT_UNIT_CODE;
     s.unitCode = liveUnit;
+    s.canLookup = normalizeCanLookup(acc);
     return { ok: true, session: s };
   } catch (e) {
     return { ok: false, kicked: false, message: "Phiên đăng nhập đã hết hạn." };
@@ -902,7 +914,8 @@ function doGet(e) {
           fullname: matched.fullname,
           role: isRootChk ? "admin" : "user",
           position: normalizePosition(matched.position, matched.username, isRootChk ? "admin" : "user"),
-          unitCode: sanitizeUnitCode(matched.unitCode || (isRootChk ? "*" : HTNV_DEFAULT_UNIT_CODE)) || HTNV_DEFAULT_UNIT_CODE
+          unitCode: sanitizeUnitCode(matched.unitCode || (isRootChk ? "*" : HTNV_DEFAULT_UNIT_CODE)) || HTNV_DEFAULT_UNIT_CODE,
+          canLookup: normalizeCanLookup(matched)
         }
       }, cb);
     }
@@ -926,6 +939,10 @@ function doGet(e) {
     return outputJsonOrJsonp({
       status: "ok",
       username: chkSc.session.username,
+      canLookup: !!chkSc.session.canLookup,
+      position: chkSc.session.position || "tin_dung",
+      assignedArea: chkSc.session.assignedArea || "",
+      unitCode: chkSc.session.unitCode || "",
       serverNowMs: Date.now()
     }, cb);
   }
@@ -964,7 +981,7 @@ function doGet(e) {
     var avatarsM = getAvatarsMap();
     return outputJsonOrJsonp({
       status: "ok",
-      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode, avatar: avatarsM[String(sMeta.username || "").toLowerCase()] || "" },
+      user: { username: sMeta.username, fullname: sMeta.fullname, role: sMeta.role, position: sMeta.position || "tin_dung", assignedArea: sMeta.assignedArea || "", unitCode: sMeta.unitCode, canLookup: !!sMeta.canLookup, avatar: avatarsM[String(sMeta.username || "").toLowerCase()] || "" },
       activeUnit: activeUnitM,
       availableUnits: getAvailableUnitsArray(sMeta),
       branchUnits: sMeta.role === "admin" ? getBranchUnitsList() : [],
@@ -1065,6 +1082,7 @@ function doGet(e) {
           position: normalizePosition(a.position, a.username, a.role),
           assignedArea: String(a.assignedArea || "").trim(),
           unitCode: a.unitCode || HTNV_DEFAULT_UNIT_CODE,
+          canLookup: normalizeCanLookup(a),
           email: a.email || "",
           phone: a.phone || "",
           avatar: avatarsList[uk] || "",
@@ -1143,6 +1161,67 @@ function doGet(e) {
       message: grantProv
         ? ("🌐 Đã cấp quyền xem toàn tỉnh (không vào Quản trị TK) cho @" + pUser)
         : ("🔒 Đã chuyển @" + pUser + " về chỉ xem PGD " + provAccs[pFound].unitCode)
+    }, cb);
+  }
+
+  if (p.api === "user_set_lookup") {
+    var chkLk = verifySessionDetailed(p.tk);
+    if (!chkLk.ok) return buildAuthFailResponse(chkLk, cb);
+    var sLk = chkLk.session;
+    if (!isRootAdminSession(sLk)) {
+      return outputJsonOrJsonp({ status: "error", message: "Chỉ tài khoản Quản trị viên mới được cấp/thu hồi quyền tra cứu thông tin khách hàng." }, cb);
+    }
+    var lkUser = String(p.u || "").trim().toLowerCase();
+    var grantLk = String(p.grant || "0") === "1";
+    var filterUcLk = sanitizeUnitCode(p.uc || "");
+    var lkAccs = getAccountsList();
+
+    if (lkUser === "__all_non_admin__") {
+      var changedCnt = 0;
+      for (var li = 0; li < lkAccs.length; li++) {
+        var lu = String(lkAccs[li].username || "").trim().toLowerCase();
+        if (lu === "admin" || lkAccs[li].role === "admin") {
+          lkAccs[li].canLookup = true;
+          continue;
+        }
+        if (filterUcLk && filterUcLk !== "*" && String(lkAccs[li].unitCode || "") !== filterUcLk) {
+          continue;
+        }
+        if (Boolean(lkAccs[li].canLookup) !== grantLk) {
+          lkAccs[li].canLookup = grantLk;
+          changedCnt++;
+        }
+      }
+      saveAccountsList(lkAccs);
+      return outputJsonOrJsonp({
+        status: "ok",
+        changedCount: changedCnt,
+        canLookup: grantLk,
+        message: grantLk
+          ? ("🔍 Đã cấp quyền Tra cứu thông tin khách hàng cho " + changedCnt + " mã cán bộ" + (filterUcLk ? (" (PGD " + filterUcLk + ")") : "") + ".")
+          : ("🔒 Đã thu hồi quyền Tra cứu thông tin khách hàng của " + changedCnt + " mã cán bộ — hiện chỉ Quản trị viên được xem.")
+      }, cb);
+    }
+
+    if (!lkUser || lkUser === "admin") {
+      return outputJsonOrJsonp({ status: "error", message: "Tài khoản Quản trị gốc (@admin) luôn mặc định có quyền tra cứu thông tin khách hàng." }, cb);
+    }
+    var lkFound = -1;
+    for (var lj = 0; lj < lkAccs.length; lj++) {
+      if (String(lkAccs[lj].username || "").toLowerCase() === lkUser) { lkFound = lj; break; }
+    }
+    if (lkFound < 0) {
+      return outputJsonOrJsonp({ status: "error", message: "Không tìm thấy mã cán bộ @" + lkUser + "." }, cb);
+    }
+    lkAccs[lkFound].canLookup = grantLk;
+    saveAccountsList(lkAccs);
+    return outputJsonOrJsonp({
+      status: "ok",
+      username: lkUser,
+      canLookup: grantLk,
+      message: grantLk
+        ? ("🔍 Đã cấp quyền Tra cứu thông tin khách hàng cho mã cán bộ @" + lkUser + " (" + (lkAccs[lkFound].fullname || lkUser) + ").")
+        : ("🚫 Đã thu hồi quyền Tra cứu thông tin khách hàng của mã cán bộ @" + lkUser + ".")
     }, cb);
   }
 
@@ -1332,6 +1411,9 @@ function doGet(e) {
       if (p.pos !== undefined) accs[foundIdx].position = normalizePosition(p.pos, uname, accs[foundIdx].role);
       if (p.area !== undefined) accs[foundIdx].assignedArea = String(p.area || "").trim();
       accs[foundIdx].unitCode = (uname === "admin") ? "*" : targetUnitCode;
+      accs[foundIdx].canLookup = (uname === "admin")
+        ? true
+        : (p.lk !== undefined ? (String(p.lk) === "1" || String(p.lk).toLowerCase() === "true") : normalizeCanLookup(accs[foundIdx]));
       accs[foundIdx].active = p.act !== "0";
       if (p.em !== undefined) accs[foundIdx].email = uEmail;
       if (p.ph !== undefined) accs[foundIdx].phone = uPhone;
@@ -1350,6 +1432,7 @@ function doGet(e) {
         position: normalizePosition(p.pos, uname, role),
         assignedArea: String(p.area || "").trim(),
         unitCode: targetUnitCode,
+        canLookup: (uname === "admin") ? true : (String(p.lk || "0") === "1" || String(p.lk || "").toLowerCase() === "true"),
         email: uEmail,
         phone: uPhone,
         active: true,
@@ -2230,20 +2313,13 @@ function doGet(e) {
   if (p.api === "report_ttuq_all_units") {
     var chkTtuq = verifySessionDetailed(p.tk);
     if (!chkTtuq.ok) return buildAuthFailResponse(chkTtuq, cb);
-    var sTtuq = chkTtuq.session;
-    var canViewAllTtuq = isRootAdminSession(sTtuq) || sTtuq.unitCode === "*";
+    // Mở bảng tổng hợp kết quả rà soát TTUQ toàn tỉnh (10 PGD - chỉ số liệu tổng hợp, không chứa thông tin cá nhân KH) cho mọi tài khoản cùng theo dõi & đánh giá
     var idxTtuq = getUnitsIndexObj();
     var propsTtuq = PropertiesService.getScriptProperties();
     var branchTtuq = getBranchUnitsList();
     var uMapTtuq = {};
     branchTtuq.forEach(function(b) { uMapTtuq[b.unitCode] = b.unitName || ("PGD " + b.unitCode); });
     Object.keys(idxTtuq).forEach(function(k) { if (!uMapTtuq[k]) uMapTtuq[k] = (idxTtuq[k] && idxTtuq[k].unitName) || ("PGD " + k); });
-    if (!canViewAllTtuq) {
-      var myOnlyUcTtuq = resolveAuthorizedUnit(sTtuq, "");
-      var onlyNameTtuq = uMapTtuq[myOnlyUcTtuq] || ("PGD " + myOnlyUcTtuq);
-      uMapTtuq = {};
-      uMapTtuq[myOnlyUcTtuq] = onlyNameTtuq;
-    }
     var ttuqList = [];
     Object.keys(uMapTtuq).sort().forEach(function(uc) {
       var info = idxTtuq[uc] || {};
@@ -2256,8 +2332,10 @@ function doGet(e) {
         snapshotDate: (src && src.snapshotDate) || (info && info.snapshotDate) || "",
         syncedAt: (src && src.syncedAt) || (info && info.syncedAt) || "",
         hasLiveTtuq: src && src.ttuqMissingCust !== undefined && src.ttuqMissingCust !== null,
+        ttuqRuleVer: Number((src && src.ttuqRuleVer) || 0),
         totalCust: Number((src && src.ttuqTotalCust) || 0),
         missingCust: Number((src && src.ttuqMissingCust) || 0),
+        missingMarriedCust: Number((src && src.ttuqMissingMarriedCust) || 0),
         missingLoans: Number((src && src.ttuqMissingLoans) || 0),
         missingDebt: Number((src && src.ttuqMissingDebt) || 0)
       });
@@ -2689,8 +2767,10 @@ function doPost(e) {
           snapshotDate: meta.snapshotDate || "",
           syncedAt: meta.syncedAt || meta.uploadedAt,
           loanCount: meta.loanCount || 0,
+          ttuqRuleVer: meta.ttuqRuleVer !== undefined ? Number(meta.ttuqRuleVer) : undefined,
           ttuqTotalCust: meta.ttuqTotalCust !== undefined ? Number(meta.ttuqTotalCust) : undefined,
           ttuqMissingCust: meta.ttuqMissingCust !== undefined ? Number(meta.ttuqMissingCust) : undefined,
+          ttuqMissingMarriedCust: meta.ttuqMissingMarriedCust !== undefined ? Number(meta.ttuqMissingMarriedCust) : undefined,
           ttuqMissingLoans: meta.ttuqMissingLoans !== undefined ? Number(meta.ttuqMissingLoans) : undefined,
           ttuqMissingDebt: meta.ttuqMissingDebt !== undefined ? Number(meta.ttuqMissingDebt) : undefined
         };
