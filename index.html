@@ -984,6 +984,9 @@
           </div>
         </div>
 
+        <!-- Báo cáo tổng hợp Giao nhận Chứng từ (Theo Ngày / Tháng / Năm) -->
+        <div id="handoverSummaryPanel" class="hidden space-y-3"></div>
+
         <!-- Tasks / Handover / Reports List -->
         <div id="tasksListContainer" class="space-y-2.5"></div>
 
@@ -1605,6 +1608,24 @@
         <input type="hidden" id="tfKind" value="giao_viec" />
         <div>
           <label class="block font-bold text-slate-700 mb-1">Tiêu đề / Tên công việc / Tên báo cáo *</label>
+          <div id="tfDocTitlePresetWrap" class="hidden mb-1.5 space-y-1.5">
+            <select id="tfDocTitlePreset" onchange="applyHandoverTitlePreset(this.value)"
+              class="w-full px-3 py-2 rounded-xl border border-teal-300 bg-teal-50/60 text-teal-950 text-xs font-bold">
+              <option value="">-- Chọn nhanh mẫu bàn giao hoặc tự nhập tay bên dưới --</option>
+              <option value="Bàn giao Bảng kê theo dõi GDX mẫu 03/GDX">📋 Bàn giao Bảng kê theo dõi GDX mẫu 03/GDX</option>
+              <option value="Bàn giao Bảng kê giao, nhận, tiêu huỷ Biên Lai">🧾 Bàn giao Bảng kê giao, nhận, tiêu huỷ Biên Lai</option>
+            </select>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyHandoverTitlePreset('Bàn giao Bảng kê theo dõi GDX mẫu 03/GDX')"
+                class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 text-[11px] font-bold cursor-pointer">
+                📋 Mẫu 03/GDX
+              </button>
+              <button type="button" onclick="applyHandoverTitlePreset('Bàn giao Bảng kê giao, nhận, tiêu huỷ Biên Lai')"
+                class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold cursor-pointer">
+                🧾 Bảng kê Biên Lai
+              </button>
+            </div>
+          </div>
           <input id="tfTitle" type="text" required placeholder="VD: Rà soát hồ sơ vay quá hạn xã Mường Luân..."
             class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold" />
         </div>
@@ -1616,6 +1637,10 @@
           <div id="tfStartDateWrap">
             <label class="block font-bold text-slate-700 mb-1">Từ ngày bắt đầu</label>
             <input id="tfStartDate" type="date" onchange="updateTaskReminderPreview()" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-xs font-semibold bg-white" />
+          </div>
+          <div id="tfDocFromXaWrap" class="hidden">
+            <label class="block font-bold text-slate-700 mb-1">🏘️ Nhận từ Xã nào về</label>
+            <select id="tfDocFromXa" class="w-full px-3 py-2 rounded-xl border border-teal-300 text-xs font-semibold bg-white"></select>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -7322,19 +7347,23 @@
       });
       const isReportsHub = sub === "bao_cao_4336";
       const isMonthly = sub === "lich_su_thang";
+      const isHandover = sub === "chung_tu";
       const listEl = document.getElementById("tasksListContainer");
       const filterBar = document.getElementById("tasksStandardFilterBar");
       const hubEl = document.getElementById("reportsHubPanel");
       const monthlyEl = document.getElementById("tasksMonthlyPanel");
+      const hoPanel = document.getElementById("handoverSummaryPanel");
       if (listEl) listEl.classList.toggle("hidden", isReportsHub || isMonthly);
       if (filterBar) filterBar.classList.toggle("hidden", isReportsHub || isMonthly);
       if (hubEl) hubEl.classList.toggle("hidden", !isReportsHub);
       if (monthlyEl) monthlyEl.classList.toggle("hidden", !isMonthly);
+      if (hoPanel) hoPanel.classList.toggle("hidden", !isHandover);
       if (isReportsHub) {
         switchReportCatalog(activeReportCatalog || "bieu_1_4336");
       } else if (isMonthly) {
         renderMonthlyWorkReport();
       } else {
+        if (isHandover && typeof renderHandoverSummaryReport === "function") renderHandoverSummaryReport();
         renderTasksList();
       }
     }
@@ -7345,7 +7374,10 @@
       if (!force && tasksState.loadedUnit === unit && tasksState.items.length > 0) {
         updateTasksUnitScopeUi();
         if (tasksState.subTab === "lich_su_thang") renderMonthlyWorkReport();
-        else renderTasksList();
+        else {
+          if (tasksState.subTab === "chung_tu" && typeof renderHandoverSummaryReport === "function") renderHandoverSummaryReport();
+          renderTasksList();
+        }
         evaluateMyTaskNotifications(false);
         return;
       }
@@ -7396,7 +7428,10 @@
       updateTasksUnitScopeUi();
       evaluateMyTaskNotifications(false);
       if (tasksState.subTab === "lich_su_thang") renderMonthlyWorkReport();
-      else renderTasksList();
+      else {
+        if (tasksState.subTab === "chung_tu" && typeof renderHandoverSummaryReport === "function") renderHandoverSummaryReport();
+        renderTasksList();
+      }
     }
 
     function isTaskOverdue(it) {
@@ -7446,7 +7481,7 @@
           if (!mine) return false;
         }
         if (q) {
-          const hay = normVn(`${it.title} ${it.desc} ${it.createdByName} ${it.assigneeName} ${it.subAssigneeName} ${it.docCode} ${it.period}`);
+          const hay = normVn(`${it.title} ${it.desc} ${it.createdByName} ${it.assigneeName} ${it.subAssigneeName} ${it.docCode} ${it.fromXa} ${it.period}`);
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -7520,8 +7555,9 @@
             </div>
           </div>
 
-          ${it.kind === "chung_tu" && (it.docCode || it.docQty) ? `
+          ${it.kind === "chung_tu" && (it.fromXa || it.docCode || it.docQty || it.confirmedBy) ? `
             <div class="flex flex-wrap gap-2 text-[11px] bg-sky-50/70 border border-sky-200 rounded-lg px-2.5 py-1.5 text-sky-950">
+              ${it.fromXa ? `<span>🏘️ Nhận từ: <strong>${escapeHtml(it.fromXa)}</strong></span>` : ""}
               ${it.docCode ? `<span>📄 Chứng từ: <strong>${escapeHtml(it.docCode)}</strong></span>` : ""}
               ${it.docQty ? `<span>📦 Số lượng: <strong>${escapeHtml(it.docQty)}</strong></span>` : ""}
               ${it.confirmedBy ? `<span class="text-emerald-800 font-bold">✅ Đã ký nhận bởi ${escapeHtml(it.confirmedBy)} (${escapeHtml(it.confirmedAt || "")})</span>` : ""}
@@ -7610,6 +7646,10 @@
       const isDoc = kind === "chung_tu";
       const isRep = kind === "bao_cao";
 
+      if (isDoc) {
+        document.getElementById("tfDueDate").value = todayIso;
+      }
+
       document.getElementById("taskFormModalTitle").textContent = isDoc
         ? "📦 Lập Phiếu Giao nhận Chứng từ"
         : (isRep ? "📊 Soạn & Gửi Báo cáo" : "➕ Giao việc mới");
@@ -7623,6 +7663,12 @@
         : (isRep ? "Gửi báo cáo tới (Lãnh đạo / Trưởng BP)"
           : (tasksState.myPosition === "lanh_dao" ? "Giao cho (Trưởng BP hoặc Cán bộ)" : "Giao cho (Cán bộ thực hiện)"));
       document.getElementById("tfDueDateLabel").textContent = isDoc ? "Ngày bàn giao" : (isRep ? "Ngày báo cáo" : "Đến ngày (Hạn hoàn thành)");
+
+      document.getElementById("tfDocTitlePresetWrap")?.classList.toggle("hidden", !isDoc);
+      const presetSel = document.getElementById("tfDocTitlePreset");
+      if (presetSel) presetSel.value = "";
+      document.getElementById("tfDocFromXaWrap")?.classList.toggle("hidden", !isDoc);
+      if (isDoc) populateHandoverFromXaDropdown("tfDocFromXa", false);
 
       document.getElementById("tfStartDateWrap")?.classList.toggle("hidden", !isJob);
       document.getElementById("tfReminderPctWrap")?.classList.toggle("hidden", !isJob);
@@ -7670,6 +7716,344 @@
       showToast("⚡ Đã chèn nhanh số liệu PGD từ HTNV Online vào báo cáo!");
     }
 
+    const HANDOVER_TITLE_PRESETS = [
+      "Bàn giao Bảng kê theo dõi GDX mẫu 03/GDX",
+      "Bàn giao Bảng kê giao, nhận, tiêu huỷ Biên Lai"
+    ];
+
+    let handoverReportState = {
+      mode: "month", // "day" | "month" | "year" | "all"
+      day: "",
+      month: "",
+      year: "",
+      xa: "",
+      type: ""
+    };
+
+    function applyHandoverTitlePreset(val) {
+      const inp = document.getElementById("tfTitle");
+      const sel = document.getElementById("tfDocTitlePreset");
+      if (val && inp) {
+        inp.value = val;
+        inp.focus();
+      }
+      if (sel && val && Array.from(sel.options).some(o => o.value === val)) {
+        sel.value = val;
+      }
+    }
+
+    function getUnitCommunesForHandover(unitCode) {
+      const uc = unitCode || activeUnitCode || "006310";
+      const list = [];
+      const seen = new Set();
+      const catalog = (typeof DIEN_BIEN_UNIT_AREAS_CATALOG === "object" && DIEN_BIEN_UNIT_AREAS_CATALOG[uc]) ? DIEN_BIEN_UNIT_AREAS_CATALOG[uc] : [];
+      catalog.forEach(item => {
+        const name = String(item && item.xa || "").trim();
+        if (name && !seen.has(name.toLowerCase())) {
+          seen.add(name.toLowerCase());
+          list.push(name);
+        }
+      });
+      if (appData && Array.isArray(appData.loans)) {
+        appData.loans.forEach(r => {
+          const xaRaw = String((r && r[1]) || "").trim();
+          if (xaRaw && !seen.has(xaRaw.toLowerCase())) {
+            seen.add(xaRaw.toLowerCase());
+            list.push(xaRaw);
+          }
+        });
+      }
+      return list;
+    }
+
+    function populateHandoverFromXaDropdown(selectId, includeAllOption, selectedValue) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const communes = getUnitCommunesForHandover(activeUnitCode || "006310");
+      const opts = [includeAllOption
+        ? `<option value="">-- Tất cả các Xã --</option>`
+        : `<option value="">-- Chọn Xã nhận chứng từ về --</option>`];
+      communes.forEach(xa => {
+        opts.push(`<option value="${escapeHtml(xa)}">${escapeHtml(xa)}</option>`);
+      });
+      opts.push(`<option value="Tại trụ sở PGD / Khác">Tại trụ sở PGD / Khác</option>`);
+      sel.innerHTML = opts.join("");
+      if (selectedValue !== undefined && selectedValue !== null) {
+        sel.value = selectedValue;
+      }
+    }
+
+    function getHandoverDateIso(it) {
+      const d = String((it && it.dueDate) || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const c = String((it && it.createdAt) || "").trim();
+      const m = c.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      return "";
+    }
+
+    function formatIsoToVnDate(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return iso || "—";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function classifyHandoverDocType(it) {
+      const hay = normVn(`${(it && it.title) || ""} ${(it && it.docCode) || ""}`);
+      if (hay.includes("03/gdx") || hay.includes("03 gdx") || hay.includes("theo doi gdx")) return "03_gdx";
+      if (hay.includes("bien lai") || hay.includes("tieu huy")) return "bien_lai";
+      return "khac";
+    }
+
+    function getFilteredHandoverReportRows() {
+      const todayIso = getTodayIsoLocal();
+      if (!handoverReportState.day) handoverReportState.day = todayIso;
+      if (!handoverReportState.month) handoverReportState.month = todayIso.slice(0, 7);
+      if (!handoverReportState.year) handoverReportState.year = todayIso.slice(0, 4);
+
+      const curUnit = activeUnitCode || "006310";
+      const docs = (tasksState.items || []).filter(it => it && it.kind === "chung_tu" && (!it.unitCode || it.unitCode === curUnit));
+      return docs.filter(it => {
+        const iso = getHandoverDateIso(it);
+        if (handoverReportState.mode === "day" && handoverReportState.day && iso !== handoverReportState.day) return false;
+        if (handoverReportState.mode === "month" && handoverReportState.month && !iso.startsWith(handoverReportState.month)) return false;
+        if (handoverReportState.mode === "year" && handoverReportState.year && !iso.startsWith(handoverReportState.year)) return false;
+        if (handoverReportState.xa && String(it.fromXa || "") !== handoverReportState.xa) return false;
+        if (handoverReportState.type && classifyHandoverDocType(it) !== handoverReportState.type) return false;
+        return true;
+      }).sort((a, b) => getHandoverDateIso(b).localeCompare(getHandoverDateIso(a)));
+    }
+
+    function getHandoverPeriodLabel() {
+      if (handoverReportState.mode === "day") return `Ngày ${formatIsoToVnDate(handoverReportState.day)}`;
+      if (handoverReportState.mode === "month") {
+        const [y, m] = String(handoverReportState.month || "").split("-");
+        return (y && m) ? `Tháng ${m}/${y}` : "Theo tháng";
+      }
+      if (handoverReportState.mode === "year") return `Năm ${handoverReportState.year || new Date().getFullYear()}`;
+      return "Tất cả thời gian";
+    }
+
+    function onHandoverReportFilterChange() {
+      handoverReportState.mode = document.getElementById("hoRepMode")?.value || "month";
+      handoverReportState.day = document.getElementById("hoRepDate")?.value || handoverReportState.day || getTodayIsoLocal();
+      handoverReportState.month = document.getElementById("hoRepMonth")?.value || handoverReportState.month || getTodayIsoLocal().slice(0, 7);
+      handoverReportState.year = document.getElementById("hoRepYear")?.value || handoverReportState.year || getTodayIsoLocal().slice(0, 4);
+      handoverReportState.xa = document.getElementById("hoRepXaFilter")?.value || "";
+      handoverReportState.type = document.getElementById("hoRepTypeFilter")?.value || "";
+      renderHandoverSummaryReport();
+    }
+
+    function renderHandoverSummaryReport() {
+      const panel = document.getElementById("handoverSummaryPanel");
+      if (!panel) return;
+      const todayIso = getTodayIsoLocal();
+      if (!handoverReportState.day) handoverReportState.day = todayIso;
+      if (!handoverReportState.month) handoverReportState.month = todayIso.slice(0, 7);
+      if (!handoverReportState.year) handoverReportState.year = todayIso.slice(0, 4);
+
+      const rows = getFilteredHandoverReportRows();
+      const totalCount = rows.length;
+      const confirmedCount = rows.filter(r => r.status === "da_nhan").length;
+      const waitingCount = rows.filter(r => r.status === "cho_nhan").length;
+      const count03 = rows.filter(r => classifyHandoverDocType(r) === "03_gdx").length;
+      const countBl = rows.filter(r => classifyHandoverDocType(r) === "bien_lai").length;
+      const xaMap = new Map();
+      rows.forEach(r => {
+        const k = String(r.fromXa || "Chưa chọn Xã");
+        xaMap.set(k, (xaMap.get(k) || 0) + 1);
+      });
+      const xaSummaryChips = Array.from(xaMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([xa, cnt]) => `<span class="px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-[10.5px] font-bold">🏘️ ${escapeHtml(xa)}: ${cnt} lượt</span>`)
+        .join("");
+
+      const curYearNum = Number(todayIso.slice(0, 4)) || 2026;
+      const yearOptions = [curYearNum + 1, curYearNum, curYearNum - 1, curYearNum - 2]
+        .map(y => `<option value="${y}" ${String(handoverReportState.year) === String(y) ? "selected" : ""}>Năm ${y}</option>`)
+        .join("");
+
+      const communes = getUnitCommunesForHandover(activeUnitCode || "006310");
+      const xaOptions = [`<option value="">-- Tất cả Xã --</option>`]
+        .concat(communes.map(x => `<option value="${escapeHtml(x)}" ${handoverReportState.xa === x ? "selected" : ""}>${escapeHtml(x)}</option>`))
+        .concat([`<option value="Tại trụ sở PGD / Khác" ${handoverReportState.xa === "Tại trụ sở PGD / Khác" ? "selected" : ""}>Tại trụ sở PGD / Khác</option>`])
+        .join("");
+
+      const tableRowsHtml = rows.length === 0
+        ? `<tr><td colspan="8" class="px-3 py-5 text-center text-slate-400 italic">Không có lần giao nhận chứng từ nào trong kỳ <strong>${escapeHtml(getHandoverPeriodLabel())}</strong>.</td></tr>`
+        : rows.map((it, idx) => {
+            const st = TASK_STATUS_META[it.status] || { label: it.status, cls: "bg-slate-100 text-slate-700" };
+            return `<tr class="border-t border-slate-100 hover:bg-teal-50/30">
+              <td class="px-2 py-1.5 text-center font-bold text-slate-500">${idx + 1}</td>
+              <td class="px-2 py-1.5 text-center font-mono text-[11px]">${escapeHtml(formatIsoToVnDate(getHandoverDateIso(it)))}</td>
+              <td class="px-2 py-1.5 font-bold text-teal-900">${escapeHtml(it.fromXa || "—")}</td>
+              <td class="px-2 py-1.5 font-semibold text-slate-800">${escapeHtml(it.title)}</td>
+              <td class="px-2 py-1.5 text-slate-700">${escapeHtml(it.docCode || "—")}${it.docQty ? ` <span class="text-slate-500">(${escapeHtml(it.docQty)})</span>` : ""}</td>
+              <td class="px-2 py-1.5 text-slate-700">${escapeHtml(it.createdByName || it.createdBy || "—")}</td>
+              <td class="px-2 py-1.5 text-sky-900 font-semibold">${escapeHtml(it.assigneeName || it.assignee || "—")}</td>
+              <td class="px-2 py-1.5 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.cls}">${st.label}</span></td>
+            </tr>`;
+          }).join("");
+
+      panel.innerHTML = `
+        <div class="bg-white/95 rounded-2xl border border-teal-200 shadow-sm p-3.5 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-teal-950">📊 Báo cáo Tổng hợp Giao nhận Chứng từ — ${escapeHtml(getHandoverPeriodLabel())}</h3>
+              <p class="text-[11px] text-slate-500">Tổng hợp toàn bộ lượt giao nhận chứng từ theo Ngày · Tháng · Năm để theo dõi &amp; in báo cáo</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="printHandoverSummaryReport()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ In / Xuất PDF báo cáo</button>
+              <button type="button" onclick="exportHandoverSummaryExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">📊 Xuất Excel</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 bg-teal-50/60 border border-teal-100 rounded-xl p-2.5">
+            <select id="hoRepMode" onchange="onHandoverReportFilterChange()" class="px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-bold text-teal-950">
+              <option value="day" ${handoverReportState.mode === "day" ? "selected" : ""}>📅 Theo Ngày</option>
+              <option value="month" ${handoverReportState.mode === "month" ? "selected" : ""}>🗓️ Theo Tháng</option>
+              <option value="year" ${handoverReportState.mode === "year" ? "selected" : ""}>📆 Theo Năm</option>
+              <option value="all" ${handoverReportState.mode === "all" ? "selected" : ""}>📚 Tất cả</option>
+            </select>
+            <input id="hoRepDate" type="date" value="${escapeHtml(handoverReportState.day)}" onchange="onHandoverReportFilterChange()" class="${handoverReportState.mode === "day" ? "" : "hidden"} px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-semibold" />
+            <input id="hoRepMonth" type="month" value="${escapeHtml(handoverReportState.month)}" onchange="onHandoverReportFilterChange()" class="${handoverReportState.mode === "month" ? "" : "hidden"} px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-semibold" />
+            <select id="hoRepYear" onchange="onHandoverReportFilterChange()" class="${handoverReportState.mode === "year" ? "" : "hidden"} px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-semibold">${yearOptions}</select>
+            <select id="hoRepXaFilter" onchange="onHandoverReportFilterChange()" class="px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-semibold">${xaOptions}</select>
+            <select id="hoRepTypeFilter" onchange="onHandoverReportFilterChange()" class="px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white text-xs font-semibold">
+              <option value="" ${handoverReportState.type === "" ? "selected" : ""}>-- Tất cả loại bàn giao --</option>
+              <option value="03_gdx" ${handoverReportState.type === "03_gdx" ? "selected" : ""}>📋 Mẫu 03/GDX</option>
+              <option value="bien_lai" ${handoverReportState.type === "bien_lai" ? "selected" : ""}>🧾 Bảng kê Biên Lai</option>
+              <option value="khac" ${handoverReportState.type === "khac" ? "selected" : ""}>📄 Chứng từ khác</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="rounded-xl bg-teal-50/70 border border-teal-200 p-2">
+              <div class="text-[10px] font-bold text-teal-800 uppercase">Tổng lượt giao nhận</div>
+              <div class="text-lg font-extrabold text-teal-950">${totalCount}</div>
+              <div class="text-[10px] text-slate-500">03/GDX: ${count03} · Biên lai: ${countBl}</div>
+            </div>
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2">
+              <div class="text-[10px] font-bold text-emerald-800 uppercase">Đã ký nhận</div>
+              <div class="text-lg font-extrabold text-emerald-900">${confirmedCount}</div>
+              <div class="text-[10px] text-slate-500">${totalCount > 0 ? Math.round((confirmedCount * 100) / totalCount) : 0}% hoàn tất</div>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-2">
+              <div class="text-[10px] font-bold text-amber-800 uppercase">Chờ xác nhận</div>
+              <div class="text-lg font-extrabold text-amber-900">${waitingCount}</div>
+              <div class="text-[10px] text-slate-500">Đang chờ người nhận tích</div>
+            </div>
+            <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-2">
+              <div class="text-[10px] font-bold text-sky-800 uppercase">Số Xã phát sinh</div>
+              <div class="text-lg font-extrabold text-sky-900">${xaMap.size}</div>
+              <div class="text-[10px] text-slate-500">Theo kỳ ${escapeHtml(getHandoverPeriodLabel())}</div>
+            </div>
+          </div>
+
+          ${xaSummaryChips ? `<div class="flex flex-wrap gap-1.5">${xaSummaryChips}</div>` : ""}
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-64 overflow-y-auto">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-slate-100 text-slate-700 font-extrabold sticky top-0">
+                <tr>
+                  <th class="px-2 py-1.5 text-center w-9">STT</th>
+                  <th class="px-2 py-1.5 text-center w-24">Ngày BG</th>
+                  <th class="px-2 py-1.5">Nhận từ Xã</th>
+                  <th class="px-2 py-1.5">Tiêu đề bàn giao</th>
+                  <th class="px-2 py-1.5">Số hiệu / Loại &amp; SL</th>
+                  <th class="px-2 py-1.5">Người giao</th>
+                  <th class="px-2 py-1.5">Người nhận</th>
+                  <th class="px-2 py-1.5 text-center">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>${tableRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function buildHandoverSummaryPrintHtml() {
+      const rows = getFilteredHandoverReportRows();
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const periodLbl = getHandoverPeriodLabel();
+      const xaLbl = handoverReportState.xa ? ` · Xã: ${handoverReportState.xa}` : "";
+      const totalCount = rows.length;
+      const confirmedCount = rows.filter(r => r.status === "da_nhan").length;
+      const waitingCount = rows.filter(r => r.status === "cho_nhan").length;
+      const count03 = rows.filter(r => classifyHandoverDocType(r) === "03_gdx").length;
+      const countBl = rows.filter(r => classifyHandoverDocType(r) === "bien_lai").length;
+
+      const bodyRows = rows.length === 0
+        ? `<tr><td colspan="9" style="border:1px solid #444;padding:8px;text-align:center;font-style:italic">Không có lần giao nhận chứng từ nào trong kỳ ${escapeHtml(periodLbl)}.</td></tr>`
+        : rows.map((it, i) => `
+          <tr>
+            <td style="border:1px solid #444;padding:5px 6px;text-align:center">${i + 1}</td>
+            <td style="border:1px solid #444;padding:5px 6px;text-align:center">${escapeHtml(formatIsoToVnDate(getHandoverDateIso(it)))}</td>
+            <td style="border:1px solid #444;padding:5px 6px">${escapeHtml(it.fromXa || "—")}</td>
+            <td style="border:1px solid #444;padding:5px 6px"><b>${escapeHtml(it.title || "")}</b>${it.desc ? `<br><span style="font-size:10pt;color:#444">${escapeHtml(it.desc)}</span>` : ""}</td>
+            <td style="border:1px solid #444;padding:5px 6px">${escapeHtml(it.docCode || "—")}</td>
+            <td style="border:1px solid #444;padding:5px 6px;text-align:center">${escapeHtml(it.docQty || "—")}</td>
+            <td style="border:1px solid #444;padding:5px 6px">${escapeHtml(it.createdByName || it.createdBy || "—")}</td>
+            <td style="border:1px solid #444;padding:5px 6px">${escapeHtml(it.assigneeName || it.assignee || "—")}</td>
+            <td style="border:1px solid #444;padding:5px 6px;text-align:center">${it.status === "da_nhan" ? `Đã nhận${it.confirmedAt ? `<br><span style="font-size:9.5pt">(${escapeHtml(it.confirmedAt)})</span>` : ""}` : "Chờ xác nhận"}</td>
+          </tr>`).join("");
+
+      return `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
+          <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
+          <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+        </div>
+        <h2 style="text-align:center;margin:14px 0 4px;font-size:14pt;font-weight:bold">BÁO CÁO TỔNG HỢP GIAO NHẬN CHỨNG TỪ</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:10px">Kỳ báo cáo: ${escapeHtml(periodLbl)}${escapeHtml(xaLbl)}</div>
+        <div style="margin-bottom:10px;font-size:11pt">
+          <b>Tổng số lượt giao nhận:</b> ${totalCount} lượt (Mẫu 03/GDX: ${count03} · Bảng kê Biên lai: ${countBl} · Khác: ${Math.max(0, totalCount - count03 - countBl)})
+          &nbsp;|&nbsp; <b>Đã ký nhận:</b> ${confirmedCount} &nbsp;|&nbsp; <b>Chờ xác nhận:</b> ${waitingCount}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
+          <thead>
+            <tr style="background:#e6f4ef;font-weight:bold;text-align:center">
+              <th style="border:1px solid #444;padding:6px">STT</th>
+              <th style="border:1px solid #444;padding:6px">Ngày bàn giao</th>
+              <th style="border:1px solid #444;padding:6px">Nhận từ Xã</th>
+              <th style="border:1px solid #444;padding:6px">Tiêu đề / Nội dung bàn giao</th>
+              <th style="border:1px solid #444;padding:6px">Số hiệu / Loại chứng từ</th>
+              <th style="border:1px solid #444;padding:6px">Số lượng</th>
+              <th style="border:1px solid #444;padding:6px">Người giao</th>
+              <th style="border:1px solid #444;padding:6px">Người nhận</th>
+              <th style="border:1px solid #444;padding:6px">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+        <table style="width:100%;margin-top:24px;text-align:center"><tr>
+          <td style="width:33%;vertical-align:top"><b>NGƯỜI LẬP BIỂU</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><b>${escapeHtml(tasksState.myFullname || "")}</b></td>
+          <td style="width:33%;vertical-align:top"><b>TRƯỞNG BỘ PHẬN KẾ TOÁN</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br></td>
+          <td style="width:33%;vertical-align:top"><b>GIÁM ĐỐC PGD</b><br><i>(Ký, đóng dấu)</i><br><br><br></td>
+        </tr></table>`;
+    }
+
+    function printHandoverSummaryReport() {
+      const title = `Báo cáo Tổng hợp Giao nhận Chứng từ (${getHandoverPeriodLabel()})`;
+      openReportPrintOverlay(title, buildHandoverSummaryPrintHtml());
+    }
+
+    function exportHandoverSummaryExcel() {
+      const title = `Bao_cao_Giao_nhan_Chung_tu_${getHandoverPeriodLabel()}`;
+      const html = buildHandoverSummaryPrintHtml();
+      const excelHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:'Times New Roman',serif;font-size:11pt;}td,th{border:1px solid #333;padding:4px;}</style></head>
+<body>${html}</body></html>`;
+      const blob = new Blob(["\ufeff" + excelHtml], { type: "application/vnd.ms-excel;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (normVn(title).replace(/[^a-z0-9]+/g, "_") || "bao_cao_giao_nhan_chung_tu") + ".xls";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      showToast("📊 Đã xuất Excel Báo cáo Tổng hợp Giao nhận Chứng từ!");
+    }
+
     async function submitTaskForm(ev) {
       ev.preventDefault();
       if (!hasAssignedOfficerPermission()) {
@@ -7690,6 +8074,7 @@
       const priority = document.getElementById("tfPriority").value;
       const docCode = document.getElementById("tfDocCode").value.trim();
       const docQty = document.getElementById("tfDocQty").value.trim();
+      const fromXa = (kind === "chung_tu" && document.getElementById("tfDocFromXa")) ? document.getElementById("tfDocFromXa").value.trim() : "";
       const period = document.getElementById("tfPeriod").value.trim();
       const attachUrl = document.getElementById("tfAttachUrl").value.trim();
 
@@ -7735,6 +8120,7 @@
           priority,
           docCode,
           docQty,
+          fromXa,
           period,
           attachUrl,
           attachmentsJson: JSON.stringify(attachmentsMeta)
@@ -8779,6 +9165,7 @@
         <table style="width:100%;border-collapse:collapse;margin:10px 0">
           <tr><td style="border:1px solid #444;padding:6px 8px;width:28%"><b>Người giao / lập:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.createdByName || it.createdBy)} (${escapeHtml(it.createdAt || "")})</td></tr>
           <tr><td style="border:1px solid #444;padding:6px 8px"><b>Người nhận:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.assigneeName || it.assignee || "—")}${it.subAssigneeName ? (" ➜ Cán bộ thực hiện: " + escapeHtml(it.subAssigneeName)) : ""}</td></tr>
+          ${it.fromXa ? `<tr><td style="border:1px solid #444;padding:6px 8px"><b>Nhận từ Xã:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.fromXa)}</td></tr>` : ""}
           ${it.docCode ? `<tr><td style="border:1px solid #444;padding:6px 8px"><b>Loại / Số hiệu chứng từ:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.docCode)} — Số lượng: ${escapeHtml(it.docQty || "—")}</td></tr>` : ""}
           ${it.period ? `<tr><td style="border:1px solid #444;padding:6px 8px"><b>Kỳ báo cáo:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.period)}</td></tr>` : ""}
           <tr><td style="border:1px solid #444;padding:6px 8px"><b>Hạn / Ngày:</b></td><td style="border:1px solid #444;padding:6px 8px">${escapeHtml(it.dueDate || "—")} · <b>Tiến độ:</b> ${Number(it.progress) || 0}%</td></tr>
@@ -15980,6 +16367,7 @@ function doGet(e) {
         reminderPct: remPct,
         docCode: String(p.docCode || "").trim(),
         docQty: String(p.docQty || "").trim(),
+        fromXa: String(p.fromXa || "").trim(),
         period: String(p.period || "").trim(),
         attachUrl: String(p.attachUrl || "").trim(),
         attachments: parsedAtts || [],
