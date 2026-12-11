@@ -1741,6 +1741,7 @@ function doGet(e) {
         reminderPct: remPct,
         docCode: String(p.docCode || "").trim(),
         docQty: String(p.docQty || "").trim(),
+        fromXa: String(p.fromXa || "").trim(),
         period: String(p.period || "").trim(),
         attachUrl: String(p.attachUrl || "").trim(),
         attachments: parsedAtts || [],
