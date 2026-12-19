@@ -13250,7 +13250,75 @@
               <span class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">Hiện ${shown.length.toLocaleString("vi-VN")} / ${list.length.toLocaleString("vi-VN")} TV</span>
             </div>
             ${grpBanner}
-            <div class="overflow-x-auto">
+            <!-- GIAO DIỆN THẺ MOBILE (HIỂN THỊ ĐẦY ĐỦ TRẠNG THÁI ĐÃ NHẬN / CHƯA NHẬN & GHI CHÚ TRÊN 1 MÀN HÌNH, KHÔNG CẦN CUỘN NGANG) -->
+            <div class="md:hidden divide-y divide-slate-200 bg-slate-50/50">
+              ${shown.length === 0
+                ? `<div class="p-6 text-center text-xs text-slate-400">Không có tổ viên nào khớp điều kiện lọc hiện tại.</div>`
+                : shown.map((m, idx) => {
+                    const ck = checks[m.maKh];
+                    const isRec = !!(ck && ck.received);
+                    const note = (ck && ck.note) ? String(ck.note).trim() : "";
+                    const canEdit = canEdit01TgtvMember(m.tenXa, m.tenDiemGd);
+                    const cardBorder = isRec ? "border-l-4 border-l-emerald-500 bg-emerald-50/35" : (note ? "border-l-4 border-l-amber-500 bg-amber-50/45" : "border-l-4 border-l-rose-400 bg-white");
+                    const statusPill = isRec
+                      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold whitespace-nowrap shadow-xs">✅ ĐÃ NHẬN</span>`
+                      : `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold whitespace-nowrap shadow-xs">🔴 CHƯA NHẬN</span>`;
+                    const phoneLink = m.sdt ? `<a href="tel:${escapeHtml(String(m.sdt).replace(/[^0-9+]/g, ''))}" class="text-sky-700 font-bold underline">📞 ${escapeHtml(m.sdt)}</a>` : `<span class="text-slate-400">Chưa có SĐT</span>`;
+                    return `
+                    <div class="p-3 space-y-2 ${cardBorder}">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-mono font-extrabold">#${idx + 1}</span>
+                            <span class="font-extrabold text-[13.5px] text-emerald-950 leading-tight">${escapeHtml(m.hoTen)}</span>
+                            ${m.duNo <= 0 && m.laiTon <= 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-bold">Hết nợ</span>` : ""}
+                          </div>
+                          ${selGroup ? "" : `<div class="text-[11px] text-slate-600 mt-0.5">👥 Tổ: <strong class="text-slate-800">${escapeHtml(m.tenToTruong)}</strong> <span class="font-mono text-slate-500">(${escapeHtml(m.maTo)})</span> · ${escapeHtml(m.tenXa)}</div>`}
+                        </div>
+                        <div class="flex-shrink-0">${statusPill}</div>
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
+                        <span>Mã KH: <strong class="font-mono text-slate-800">${escapeHtml(m.maKh)}</strong></span>
+                        ${m.cccd ? `<span>CCCD: <strong class="font-mono text-slate-800">${escapeHtml(m.cccd)}</strong></span>` : ""}
+                        <span>${phoneLink}</span>
+                      </div>
+
+                      <div class="grid grid-cols-2 gap-2 text-[11px] bg-white/90 rounded-xl border border-slate-200/80 px-2.5 py-1.5">
+                        <div>
+                          <div class="text-[9.5px] text-slate-500 uppercase font-bold">Dư nợ</div>
+                          <div class="font-mono font-extrabold ${m.duNo > 0 ? 'text-slate-900' : 'text-slate-400'}">${Math.round(m.duNo).toLocaleString("vi-VN")} đ</div>
+                        </div>
+                        <div class="text-right">
+                          <div class="text-[9.5px] text-slate-500 uppercase font-bold">Số dư tiền gửi</div>
+                          <div class="font-mono font-extrabold text-teal-800">${Math.round(m.soDuTienGui).toLocaleString("vi-VN")} đ</div>
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-2 gap-2 pt-0.5">
+                        <button type="button" onclick="toggleReport01TgtvCheck('${escapeHtml(m.maKh)}', true)"
+                          class="py-1.5 px-2 rounded-xl border text-xs font-extrabold transition flex items-center justify-center gap-1 ${canEdit ? 'cursor-pointer' : 'opacity-55 cursor-not-allowed'} ${isRec ? 'bg-emerald-600 border-emerald-700 text-white shadow-xs' : 'bg-white text-emerald-800 border-emerald-300'}">
+                          <span>${isRec ? "✓" : "☐"}</span><span>Đã nhận 01/TGTV</span>
+                        </button>
+                        <button type="button" onclick="toggleReport01TgtvCheck('${escapeHtml(m.maKh)}', false)"
+                          class="py-1.5 px-2 rounded-xl border text-xs font-extrabold transition flex items-center justify-center gap-1 ${canEdit ? 'cursor-pointer' : 'opacity-55 cursor-not-allowed'} ${!isRec ? 'bg-rose-600 border-rose-700 text-white shadow-xs' : 'bg-white text-rose-700 border-rose-300'}">
+                          <span>${!isRec ? "✓" : "☐"}</span><span>Chưa nhận</span>
+                        </button>
+                      </div>
+
+                      <div>
+                        <button type="button" onclick="openReport01TgtvNoteModal('${escapeHtml(m.maKh)}')"
+                          class="w-full text-left px-2.5 py-1.5 rounded-xl border text-[11px] transition cursor-pointer ${note ? 'bg-amber-100/90 border-amber-400 text-amber-950 font-bold' : (canEdit ? 'bg-white border-dashed border-slate-300 text-slate-500' : 'bg-slate-50 border-slate-200 text-slate-400')}">
+                          ${note ? `📝 Thiếu sót: ${escapeHtml(note)}` : (canEdit ? "📝 + Ghi chú thiếu sót 01/TGTV..." : "📝 Không có ghi chú")}
+                        </button>
+                        ${ck && ck.updatedAt ? `<div class="text-[9.5px] text-slate-400 mt-0.5 px-1">Cập nhật: ${escapeHtml(ck.updatedBy || "")} · ${escapeHtml(ck.updatedAt)}${ck.source === "desktop" ? " (Desktop)" : ""}</div>` : ""}
+                      </div>
+                    </div>`;
+                  }).join("")}
+            </div>
+
+            <!-- GIAO DIỆN BẢNG DESKTOP -->
+            <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-[11px] border-collapse">
                 <thead>
                   <tr class="bg-teal-50 text-teal-950 font-extrabold text-center">
@@ -13331,7 +13399,32 @@
               </div>
               <span class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">Hiện ${shown.length}/${list.length}</span>
             </div>
-            <div class="overflow-x-auto">
+            <!-- GIAO DIỆN THẺ MOBILE MẪU 02/TV -->
+            <div class="md:hidden divide-y divide-amber-100 bg-amber-50/20">
+              ${shown.length === 0
+                ? `<div class="p-6 text-center text-xs text-slate-400">Không có tổ viên nào hết dư nợ (gốc, lãi) còn trong tổ theo bộ lọc hiện tại.</div>`
+                : shown.map((m, idx) => {
+                    const isRec = !!(checks[m.maKh] && checks[m.maKh].received);
+                    return `
+                    <div class="p-3 space-y-1.5 bg-white border-l-4 ${isRec ? 'border-l-emerald-500' : 'border-l-rose-400'}">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center gap-1.5">
+                            <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-mono font-extrabold">#${idx + 1}</span>
+                            <span class="font-extrabold text-[13px] text-emerald-950">${escapeHtml(m.hoTen)}</span>
+                          </div>
+                          ${selGroup ? "" : `<div class="text-[11px] text-slate-600 mt-0.5">👥 ${escapeHtml(m.tenToTruong)} <span class="font-mono">(${escapeHtml(m.maTo)})</span> · ${escapeHtml(m.tenXa)}</div>`}
+                        </div>
+                        <div class="flex-shrink-0">${isRec ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✅ Đã nhận</span>` : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">🔴 Chưa nhận</span>`}</div>
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-100">
+                        <div class="text-slate-600">Mã KH: <strong class="font-mono text-slate-800">${escapeHtml(m.maKh)}</strong>${m.sdt ? ` · 📞 ${escapeHtml(m.sdt)}` : ""}</div>
+                        <div class="font-mono font-extrabold text-amber-900">TG: ${Math.round(m.soDuTienGui).toLocaleString("vi-VN")} đ</div>
+                      </div>
+                    </div>`;
+                  }).join("")}
+            </div>
+            <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-[11px] border-collapse">
                 <thead>
                   <tr class="bg-amber-50 text-amber-950 font-extrabold text-center">
@@ -13392,7 +13485,34 @@
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-white/15 font-bold">Hiện ${shown.length}/${list.length}</span>
           </div>
-          <div class="overflow-x-auto">
+          <!-- GIAO DIỆN THẺ MOBILE MẪU 03/TV -->
+          <div class="md:hidden divide-y divide-sky-100 bg-sky-50/20">
+            ${shown.length === 0
+              ? `<div class="p-6 text-center text-xs text-slate-400">Không có biến động tổ viên vào / ra tổ trong kỳ đang xem.</div>`
+              : shown.map((c, idx) => `
+                <div class="p-3 space-y-1.5 border-l-4 ${c.loaiBienDong === 'VAO' ? 'border-l-emerald-500 bg-emerald-50/30' : 'border-l-rose-500 bg-rose-50/30'}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-mono font-extrabold">#${idx + 1}</span>
+                        <span class="font-extrabold text-[13px] text-emerald-950">${escapeHtml(c.hoTen)}</span>
+                      </div>
+                      ${selGroup ? "" : `<div class="text-[11px] text-slate-600 mt-0.5">👥 ${escapeHtml(c.tenToTruong)} <span class="font-mono">(${escapeHtml(c.maTo)})</span> · ${escapeHtml(c.tenXa)}</div>`}
+                    </div>
+                    <div class="flex-shrink-0">
+                      ${c.loaiBienDong === 'VAO'
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">➕ Vào tổ</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">➖ Ra tổ</span>`}
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-200/70">
+                    <span class="text-slate-600">Mã KH: <strong class="font-mono text-slate-800">${escapeHtml(c.maKh)}</strong></span>
+                    <span class="font-bold ${c.loaiBienDong === 'VAO' ? 'text-emerald-800' : 'text-rose-700'}">${c.loaiBienDong === 'VAO' ? `Tháng vào: ${escapeHtml(c.ngayVaoTo || "—")}` : `Tháng ra: ${escapeHtml(c.ngayRaKhoiTo || "—")}`}</span>
+                  </div>
+                  ${c.ghiChu ? `<div class="text-[10.5px] text-slate-600">${escapeHtml(c.ghiChu)}</div>` : ""}
+                </div>`).join("")}
+          </div>
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-[11px] border-collapse">
               <thead>
                 <tr class="bg-sky-50 text-sky-950 font-extrabold text-center">
