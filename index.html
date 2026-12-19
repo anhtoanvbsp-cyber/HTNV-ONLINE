@@ -386,7 +386,8 @@
           <button id="navDesktopLookup" onclick="switchTab('lookup')" data-tab="lookup" class="desktop-tab tab-pill-active px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">🔍 Tra cứu KH &amp; Món vay</button>
           <button onclick="switchTab('summary')" data-tab="summary" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📊 Tổng hợp Dư nợ</button>
           <button onclick="switchTab('overdue')" data-tab="overdue" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">⚠️ Quá hạn &amp; Đến hạn</button>
-          <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab relative px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Báo cáo, Giao việc <span id="navTasksBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">0</span></button>
+          <button onclick="switchTab('reports')" data-tab="reports" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📑 Báo cáo</button>
+          <button onclick="switchTab('tasks')" data-tab="tasks" class="desktop-tab relative px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-50 hover:bg-white/15 cursor-pointer transition">📋 Giao việc <span id="navTasksBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-extrabold">0</span></button>
           <button onclick="switchTab('chat')" data-tab="chat" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-sky-100 hover:bg-white/15 cursor-pointer transition">💬 Tin nhắn <span id="navChatOnlineDot" class="inline-block w-2 h-2 rounded-full bg-emerald-400 ml-0.5 align-middle"></span></button>
           <button onclick="switchTab('tools')" data-tab="tools" class="desktop-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-100 hover:bg-white/15 cursor-pointer transition">🧰 Tiện ích Hồ sơ &amp; TK</button>
           <button id="navDesktopAdmin" onclick="switchTab('admin')" data-tab="admin" class="desktop-tab hidden ml-auto px-3.5 py-1.5 rounded-lg text-xs font-bold text-amber-200 hover:bg-white/15 cursor-pointer transition">⚙️ Quản trị TK</button>
@@ -905,67 +906,65 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 7: BÁO CÁO, GIAO VIỆC & GIAO NHẬN CHỨNG TỪ ==================== -->
+      <!-- ==================== TAB 7: GIAO VIỆC & GIAO NHẬN CHỨNG TỪ ==================== -->
       <section id="tabTasks" class="tab-panel hidden space-y-3">
-        <!-- Header & Quick Action Bar -->
+        <!-- Header & Quick Action Bar (Gọn gàng: gộp Phiếu chứng từ & Lập báo cáo vào đúng mục con bên dưới) -->
         <div class="bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-extrabold text-emerald-950">📋 Báo cáo, Giao việc &amp; Giao nhận Chứng từ</h2>
+                <h2 class="text-base font-extrabold text-emerald-950">📋 Giao việc, Chứng từ &amp; Tiến độ</h2>
                 <span id="tasksActiveUnitBadge" class="px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-950 text-[11px] font-extrabold">🏛️ PGD Điện Biên Đông (006310)</span>
                 <span id="tasksMyRoleBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold">👤 Cán bộ quản lý</span>
               </div>
               <p class="text-[11.5px] text-slate-600 mt-0.5">
-                Phân quyền riêng theo từng Phòng Giao dịch (PGD nào xem dữ liệu của PGD đó) · Phân cấp: <strong>👑 Lãnh đạo → 🧭 Trưởng bộ phận → 👤 Cán bộ quản lý</strong>.
+                Phân quyền riêng theo từng Phòng Giao dịch · Phân cấp: <strong>👑 Lãnh đạo → 🧭 Trưởng bộ phận → 👤 Cán bộ quản lý</strong>.
               </p>
               <div id="tasksReadOnlyBanner" class="hidden mt-1.5 rounded-xl bg-amber-50 border border-amber-300 px-3 py-1.5 text-[11px] font-bold text-amber-950">
-                👁️ Chế độ Chỉ xem: Tài khoản của bạn chưa được phân quyền nên chỉ xem được báo cáo/công việc/chứng từ của PGD, chưa tích chọn hoặc giao nhận được.
+                👁️ Chế độ Chỉ xem: Tài khoản của bạn chưa được phân quyền nên chỉ xem được công việc/chứng từ của PGD, chưa tích chọn hoặc giao nhận được.
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="openTaskCreateModal('giao_viec')" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-bold cursor-pointer shadow-xs">➕ Giao việc mới</button>
-              <button type="button" onclick="switchTasksSubTab('bao_cao_4336')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shadow-xs">📑 Báo cáo</button>
-              <button type="button" onclick="openTaskCreateModal('chung_tu')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer shadow-xs">📦 Phiếu chứng từ</button>
-              <button type="button" onclick="openTaskCreateModal('bao_cao')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shadow-xs">📊 Lập báo cáo</button>
+              <button type="button" onclick="openTaskCreateModal('giao_viec')" class="px-3.5 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Giao việc mới</button>
               <button type="button" onclick="loadTasksData(true)" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer" title="Tải lại danh sách mới nhất">🔄</button>
             </div>
           </div>
 
-          <!-- 4 KPI Cards -->
+          <!-- 4 KPI Cards (Bấm trực tiếp để lọc nhanh) -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2.5">
+            <div onclick="switchTasksSubTab('giao_viec')" class="rounded-xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 p-2.5 cursor-pointer transition">
               <div class="text-[10.5px] font-bold text-emerald-800 uppercase">🎯 Đang thực hiện</div>
               <div id="kpiTasksActive" class="text-xl font-extrabold text-emerald-950 mt-0.5">0</div>
               <div id="kpiTasksTotalSub" class="text-[10.5px] text-slate-500">0 tổng công việc</div>
             </div>
-            <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-2.5">
+            <div onclick="switchTasksSubTab('giao_viec')" class="rounded-xl bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200 p-2.5 cursor-pointer transition">
               <div class="text-[10.5px] font-bold text-rose-800 uppercase">⏳ Quá hạn / Chờ duyệt</div>
               <div id="kpiTasksPending" class="text-xl font-extrabold text-rose-900 mt-0.5">0</div>
               <div class="text-[10.5px] text-slate-500">Cần xử lý sớm</div>
             </div>
-            <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-2.5">
+            <div onclick="switchTasksSubTab('chung_tu')" class="rounded-xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200 p-2.5 cursor-pointer transition">
               <div class="text-[10.5px] font-bold text-sky-800 uppercase">📦 Chứng từ chờ nhận</div>
               <div id="kpiTasksDocs" class="text-xl font-extrabold text-sky-950 mt-0.5">0</div>
               <div id="kpiTasksDocsSub" class="text-[10.5px] text-slate-500">0 phiếu giao nhận</div>
             </div>
-            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-2.5">
-              <div class="text-[10.5px] font-bold text-amber-800 uppercase">📊 Báo cáo</div>
+            <div onclick="switchTasksSubTab('bao_cao')" class="rounded-xl bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200 p-2.5 cursor-pointer transition">
+              <div class="text-[10.5px] font-bold text-amber-800 uppercase">📝 Báo cáo công việc</div>
               <div id="kpiTasksReports" class="text-xl font-extrabold text-amber-950 mt-0.5">0</div>
               <div id="kpiTasksReportsSub" class="text-[10.5px] text-slate-500">0 đã duyệt</div>
             </div>
           </div>
 
-          <!-- Sub-tabs & Filters -->
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-100">
+          <!-- Sub-tabs & Filters (Tách gọn hoàn toàn khỏi mục Báo cáo nghiệp vụ) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-emerald-100">
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="switchTasksSubTab('giao_viec')" data-task-sub="giao_viec" class="task-sub-btn px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">🎯 Giao việc &amp; Tiến độ</button>
-              <button type="button" onclick="switchTasksSubTab('lich_su_thang')" data-task-sub="lich_su_thang" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">🏅 Lịch sử &amp; Đánh giá tháng</button>
-              <button type="button" onclick="switchTasksSubTab('bao_cao_4336')" data-task-sub="bao_cao_4336" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 Báo cáo (Biểu 1, 2…)</button>
               <button type="button" onclick="switchTasksSubTab('chung_tu')" data-task-sub="chung_tu" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📦 Giao nhận Chứng từ</button>
-              <button type="button" onclick="switchTasksSubTab('bao_cao')" data-task-sub="bao_cao" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Làm &amp; Xem Báo cáo</button>
+              <button type="button" onclick="switchTasksSubTab('bao_cao')" data-task-sub="bao_cao" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📝 Báo cáo công việc</button>
+              <button type="button" onclick="switchTasksSubTab('lich_su_thang')" data-task-sub="lich_su_thang" class="task-sub-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">🏅 Lịch sử &amp; Đánh giá tháng</button>
             </div>
             <div id="tasksStandardFilterBar" class="flex flex-wrap items-center gap-1.5">
+              <button id="btnSubCreateChungTu" type="button" onclick="openTaskCreateModal('chung_tu')" class="hidden px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Tạo Phiếu chứng từ</button>
+              <button id="btnSubCreateBaoCao" type="button" onclick="openTaskCreateModal('bao_cao')" class="hidden px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Lập báo cáo mới</button>
               <input id="tasksSearchInput" type="search" oninput="renderTasksList()" placeholder="🔍 Tìm tiêu đề, người nhận..."
                 class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs bg-white w-44" />
               <select id="tasksStatusFilter" onchange="renderTasksList()" class="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-xs font-semibold bg-white">
@@ -994,27 +993,73 @@
 
         <!-- ==================== MỤC LỊCH SỬ LÀM VIỆC & ĐÁNH GIÁ KẾT QUẢ THÁNG ==================== -->
         <div id="tasksMonthlyPanel" class="hidden space-y-3"></div>
+      </section>
 
-        <!-- ==================== MỤC BÁO CÁO TỔNG HỢP (BIỂU 1, BIỂU 2, ...) ==================== -->
-        <div id="reportsHubPanel" class="hidden space-y-3">
-          <div class="bg-white/95 rounded-2xl border border-emerald-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-emerald-950">📑 DANH MỤC BIỂU BÁO CÁO:</div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="switchReportCatalog('bieu_1_4336')" data-report-item="bieu_1_4336"
-                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold cursor-pointer transition shadow-xs">
-                📑 Biểu 1: Kiện toàn &amp; Sáp nhập Tổ TK&amp;VV (VB 4336)
+      <!-- ==================== TAB 7B: TRUNG TÂM BÁO CÁO NGHIỆP VỤ (TÁCH RIÊNG CÔNG THÁI HỌC) ==================== -->
+      <section id="tabReports" class="tab-panel hidden space-y-3">
+        <div id="reportsHubPanel" class="space-y-3">
+          <!-- Header & Bộ chọn 4 Biểu báo cáo dạng thẻ trực quan dễ tìm -->
+          <div class="bg-white/95 rounded-2xl border border-emerald-200/80 shadow-sm p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-base font-extrabold text-emerald-950">📑 Trung tâm Báo cáo Nghiệp vụ</h2>
+                  <span id="reportsActiveUnitBadge" class="px-2.5 py-0.5 rounded-full bg-sky-100 border border-sky-300 text-sky-950 text-[11px] font-extrabold">🏛️ PGD Điện Biên Đông (006310)</span>
+                  <span id="reportsMyRoleBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold">👤 Cán bộ quản lý</span>
+                </div>
+                <p class="text-[11.5px] text-slate-600 mt-0.5">
+                  Chọn nhanh biểu báo cáo bên dưới để xem số liệu, tích theo dõi tiến độ và xuất in chuẩn biểu mẫu NHCSXH.
+                </p>
+                <div id="reportsReadOnlyBanner" class="hidden mt-1.5 rounded-xl bg-amber-50 border border-amber-300 px-3 py-1.5 text-[11px] font-bold text-amber-950">
+                  👁️ Chế độ Chỉ xem: Tài khoản của bạn chưa được phân quyền tích chọn nên chỉ xem được báo cáo của PGD.
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="reportCatalogSearchInput" type="search" oninput="filterReportCatalogCards(this.value)" placeholder="🔍 Tìm nhanh tên báo cáo..."
+                  class="px-3 py-1.5 rounded-xl border border-emerald-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400 w-48 sm:w-56" />
+              </div>
+            </div>
+
+            <!-- 4 Thẻ Biểu Báo Cáo Công Thái Học -->
+            <div id="reportCatalogCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <button type="button" onclick="switchReportCatalog('bieu_1_4336')" data-report-item="bieu_1_4336" data-report-keywords="kien toan sap nhap to tkvv vb 4336 ho so bieu 1"
+                class="report-catalog-btn text-left p-3 rounded-xl border-2 border-sky-600 bg-sky-50/90 shadow-xs cursor-pointer transition flex items-start gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs">📑</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wide text-sky-700">Biểu 1 · VB 4336</div>
+                  <div class="text-xs font-extrabold text-slate-900 leading-snug mt-0.5">Kiện toàn &amp; Sáp nhập Tổ TK&amp;VV</div>
+                  <div class="text-[10.5px] text-slate-500 mt-0.5 line-clamp-1">Tích hồ sơ sáp nhập, kiện toàn, đóng mã tổ cũ</div>
+                </div>
               </button>
-              <button type="button" onclick="switchReportCatalog('bieu_2_kehoach')" data-report-item="bieu_2_kehoach"
-                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 text-xs font-bold cursor-pointer transition">
-                🎯 Biểu 2: Kế hoạch thực hiện
+
+              <button type="button" onclick="switchReportCatalog('bieu_2_kehoach')" data-report-item="bieu_2_kehoach" data-report-keywords="ke hoach thuc hien chi tieu du no tang truong bieu 2"
+                class="report-catalog-btn text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50/60 hover:border-emerald-300 cursor-pointer transition flex items-start gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs">🎯</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">Biểu 2 · Chỉ tiêu</div>
+                  <div class="text-xs font-extrabold text-slate-900 leading-snug mt-0.5">Kế hoạch thực hiện</div>
+                  <div class="text-[10.5px] text-slate-500 mt-0.5 line-clamp-1">Tiến độ thực hiện chỉ tiêu tăng trưởng theo xã</div>
+                </div>
               </button>
-              <button type="button" onclick="switchReportCatalog('bieu_3_ttuq')" data-report-item="bieu_3_ttuq"
-                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-700 text-xs font-bold cursor-pointer transition">
-                📝 Biểu 3: Món vay chưa có Người uỷ quyền
+
+              <button type="button" onclick="switchReportCatalog('bieu_3_ttuq')" data-report-item="bieu_3_ttuq" data-report-keywords="nguoi uy quyen ttuq mon vay chua co bieu 3"
+                class="report-catalog-btn text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-amber-50/60 hover:border-amber-300 cursor-pointer transition flex items-start gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs">📝</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wide text-amber-700">Biểu 3 · TTUQ</div>
+                  <div class="text-xs font-extrabold text-slate-900 leading-snug mt-0.5">Món vay chưa có Người uỷ quyền</div>
+                  <div class="text-[10.5px] text-slate-500 mt-0.5 line-clamp-1">Rà soát thiếu TTUQ theo PGD &amp; toàn tỉnh</div>
+                </div>
               </button>
-              <button type="button" onclick="switchReportCatalog('bieu_4_01tgtv')" data-report-item="bieu_4_01tgtv"
-                class="report-catalog-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 text-xs font-bold cursor-pointer transition">
-                📂 Biểu 4: Quản lý mẫu 01/TGTV (01/02/03-TV)
+
+              <button type="button" onclick="switchReportCatalog('bieu_4_01tgtv')" data-report-item="bieu_4_01tgtv" data-report-keywords="01 tgtv 01/tgtv to vien het du no bien dong 01 02 03 tv bieu 4"
+                class="report-catalog-btn text-left p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-teal-50/60 hover:border-teal-300 cursor-pointer transition flex items-start gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center text-base flex-shrink-0 shadow-xs">📂</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wide text-teal-700">Biểu 4 · 01/TGTV</div>
+                  <div class="text-xs font-extrabold text-slate-900 leading-snug mt-0.5">Quản lý mẫu 01/TGTV (01/02/03-TV)</div>
+                  <div class="text-[10.5px] text-slate-500 mt-0.5 line-clamp-1">DS tổ viên, hết dư nợ trong tổ, biến động vào/ra</div>
+                </div>
               </button>
             </div>
           </div>
@@ -1505,8 +1550,11 @@
       <button onclick="switchTab('overdue')" data-tab="overdue" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
         <span class="text-base leading-none">⚠️</span><span class="whitespace-nowrap">Quá hạn</span>
       </button>
-      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab relative flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
-        <span class="text-base leading-none">📋</span><span class="whitespace-nowrap">Báo cáo</span>
+      <button onclick="switchTab('reports')" data-tab="reports" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">📑</span><span class="whitespace-nowrap">Báo cáo</span>
+      </button>
+      <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-tab relative flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1 py-0.5 cursor-pointer">
+        <span class="text-base leading-none">📋</span><span class="whitespace-nowrap">Giao việc</span>
         <span id="navMobileTasksBadge" class="hidden absolute -top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
       </button>
       <button onclick="switchTab('chat')" data-tab="chat" class="mobile-tab flex flex-col items-center gap-0.5 text-[10px] text-slate-500 px-1.5 py-0.5 cursor-pointer">
@@ -3276,7 +3324,7 @@
       if (typeof updateTasksUnitScopeUi === "function") updateTasksUnitScopeUi();
       try {
         if (typeof buildReport4336GroupsFromLoans === "function") {
-          const rHub = document.getElementById("reportsHubPanel");
+          const rHub = document.getElementById("tabReports");
           const rPanel = document.getElementById("report4336Panel");
           const ttuqPanel = document.getElementById("reportTtuqPanel");
           const r01Panel = document.getElementById("report01TgtvPanel");
@@ -6501,8 +6549,7 @@
 
     function switchTab(tab) {
       if (tab === "plan") {
-        switchTab("tasks");
-        switchTasksSubTab("bao_cao_4336");
+        switchTab("reports");
         switchReportCatalog("bieu_2_kehoach");
         return;
       }
@@ -6516,7 +6563,7 @@
       }
       currentTab = tab;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", tasks: "tabTasks", chat: "tabChat", tools: "tabTools", admin: "tabAdmin" };
+      const panelMap = { lookup: "tabLookup", summary: "tabSummary", overdue: "tabOverdue", reports: "tabReports", tasks: "tabTasks", chat: "tabChat", tools: "tabTools", admin: "tabAdmin" };
       const target = document.getElementById(panelMap[tab]);
       if (target) target.classList.remove("hidden");
 
@@ -6524,7 +6571,14 @@
       document.querySelectorAll(".mobile-tab").forEach(b => b.classList.toggle("mobile-nav-active", b.dataset.tab === tab));
       if (tab === "admin") loadAdminUsers();
       if (tab === "tools") renderToolsHub();
-      if (tab === "tasks") loadTasksData();
+      if (tab === "reports") {
+        updateTasksUnitScopeUi();
+        switchReportCatalog(activeReportCatalog || "bieu_1_4336");
+      }
+      if (tab === "tasks") {
+        if (tasksState.subTab === "bao_cao_4336") tasksState.subTab = "giao_viec";
+        loadTasksData();
+      }
       if (tab === "chat") {
         initChatTab();
       } else {
@@ -6532,17 +6586,32 @@
       }
     }
 
+    function filterReportCatalogCards(rawQuery) {
+      const q = normVn(String(rawQuery || "").trim());
+      document.querySelectorAll("#reportCatalogCardsGrid .report-catalog-btn").forEach(btn => {
+        const hay = normVn((btn.textContent || "") + " " + (btn.dataset.reportKeywords || ""));
+        btn.classList.toggle("hidden", !!q && !hay.includes(q));
+      });
+    }
+
     function switchReportCatalog(reportKey) {
       activeReportCatalog = reportKey || "bieu_1_4336";
+      const accentMap = {
+        bieu_1_4336: { border: "border-sky-600", bg: "bg-sky-50/90" },
+        bieu_2_kehoach: { border: "border-emerald-600", bg: "bg-emerald-50/90" },
+        bieu_3_ttuq: { border: "border-amber-500", bg: "bg-amber-50/90" },
+        bieu_4_01tgtv: { border: "border-teal-600", bg: "bg-teal-50/90" }
+      };
       document.querySelectorAll(".report-catalog-btn").forEach(btn => {
-        const active = btn.dataset.reportItem === activeReportCatalog;
-        btn.classList.toggle("bg-sky-700", active);
-        btn.classList.toggle("text-white", active);
-        btn.classList.toggle("font-extrabold", active);
-        btn.classList.toggle("shadow-xs", active);
-        btn.classList.toggle("bg-slate-100", !active);
-        btn.classList.toggle("text-slate-700", !active);
-        btn.classList.toggle("font-bold", !active);
+        const key = btn.dataset.reportItem;
+        const active = key === activeReportCatalog;
+        const acc = accentMap[key] || { border: "border-sky-600", bg: "bg-sky-50/90" };
+        btn.classList.remove("border-2", "border", "border-slate-200", "bg-slate-50/70", "border-sky-600", "bg-sky-50/90", "border-emerald-600", "bg-emerald-50/90", "border-amber-500", "bg-amber-50/90", "border-teal-600", "bg-teal-50/90", "shadow-sm");
+        if (active) {
+          btn.classList.add("border-2", acc.border, acc.bg, "shadow-sm");
+        } else {
+          btn.classList.add("border", "border-slate-200", "bg-slate-50/70");
+        }
       });
       const p1 = document.getElementById("report4336Panel");
       const p2 = document.getElementById("reportPlanPanel");
@@ -6644,26 +6713,32 @@
 
     function updateTasksUnitScopeUi() {
       const unit = activeUnitCode || "006310";
-      const unitBadge = document.getElementById("tasksActiveUnitBadge");
-      if (unitBadge) {
-        unitBadge.textContent = `🏛️ ${getUnitDisplayLabel(unit)}`;
-      }
+      const unitLabelText = `🏛️ ${getUnitDisplayLabel(unit)}`;
+      ["tasksActiveUnitBadge", "reportsActiveUnitBadge"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = unitLabelText;
+      });
       const hasPerm = hasAssignedOfficerPermission();
-      const roBanner = document.getElementById("tasksReadOnlyBanner");
-      if (roBanner) {
-        roBanner.classList.toggle("hidden", !sessionState || hasPerm);
-      }
-      const roleBadge = document.getElementById("tasksMyRoleBadge");
-      if (roleBadge && sessionState && sessionState.user) {
+      ["tasksReadOnlyBanner", "reportsReadOnlyBanner"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", !sessionState || hasPerm);
+      });
+      if (sessionState && sessionState.user) {
         const myPos = getCurrentUserPosition();
         const myName = tasksState.myFullname || sessionState.user.fullname || sessionState.user.username || "";
         const lbl = hasPerm
           ? (TASK_POS_LABELS[myPos] || "👤 Cán bộ quản lý")
           : "👁️ Chưa phân quyền (Chỉ xem)";
-        roleBadge.textContent = `${lbl} · ${myName}`;
-        roleBadge.className = hasPerm
+        const cls = hasPerm
           ? "px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-extrabold"
           : "px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-extrabold";
+        ["tasksMyRoleBadge", "reportsMyRoleBadge"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.textContent = `${lbl} · ${myName}`;
+            el.className = cls;
+          }
+        });
       }
       const allowAllUnits = canSwitchAllUnits();
       ["btnR4336ProvinceSummary"].forEach(id => {
@@ -7453,9 +7528,13 @@
     }
 
     function switchTasksSubTab(sub) {
-      tasksState.subTab = sub;
+      if (sub === "bao_cao_4336") {
+        switchTab("reports");
+        return;
+      }
+      tasksState.subTab = sub || "giao_viec";
       document.querySelectorAll(".task-sub-btn").forEach(btn => {
-        const active = btn.dataset.taskSub === sub;
+        const active = btn.dataset.taskSub === tasksState.subTab;
         btn.classList.toggle("bg-emerald-700", active);
         btn.classList.toggle("text-white", active);
         btn.classList.toggle("font-extrabold", active);
@@ -7463,22 +7542,22 @@
         btn.classList.toggle("text-slate-700", !active);
         btn.classList.toggle("font-bold", !active);
       });
-      const isReportsHub = sub === "bao_cao_4336";
-      const isMonthly = sub === "lich_su_thang";
-      const isHandover = sub === "chung_tu";
+      const isMonthly = tasksState.subTab === "lich_su_thang";
+      const isHandover = tasksState.subTab === "chung_tu";
+      const isWorkReport = tasksState.subTab === "bao_cao";
       const listEl = document.getElementById("tasksListContainer");
       const filterBar = document.getElementById("tasksStandardFilterBar");
-      const hubEl = document.getElementById("reportsHubPanel");
       const monthlyEl = document.getElementById("tasksMonthlyPanel");
       const hoPanel = document.getElementById("handoverSummaryPanel");
-      if (listEl) listEl.classList.toggle("hidden", isReportsHub || isMonthly);
-      if (filterBar) filterBar.classList.toggle("hidden", isReportsHub || isMonthly);
-      if (hubEl) hubEl.classList.toggle("hidden", !isReportsHub);
+      const btnCt = document.getElementById("btnSubCreateChungTu");
+      const btnBc = document.getElementById("btnSubCreateBaoCao");
+      if (listEl) listEl.classList.toggle("hidden", isMonthly);
+      if (filterBar) filterBar.classList.toggle("hidden", isMonthly);
       if (monthlyEl) monthlyEl.classList.toggle("hidden", !isMonthly);
       if (hoPanel) hoPanel.classList.toggle("hidden", !isHandover);
-      if (isReportsHub) {
-        switchReportCatalog(activeReportCatalog || "bieu_1_4336");
-      } else if (isMonthly) {
+      if (btnCt) btnCt.classList.toggle("hidden", !isHandover);
+      if (btnBc) btnBc.classList.toggle("hidden", !isWorkReport);
+      if (isMonthly) {
         renderMonthlyWorkReport();
       } else {
         if (isHandover && typeof renderHandoverSummaryReport === "function") renderHandoverSummaryReport();
