@@ -11671,6 +11671,13 @@
         if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
         if (q && !normVn(`${m.maKh} ${m.tenKh} ${m.cccd} ${m.sdt} ${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode}`).includes(q)) return false;
         return true;
+      }).sort((a, b) => {
+        const ka = String(a.maKh || "").trim();
+        const kb = String(b.maKh || "").trim();
+        const na = Number(ka);
+        const nb = Number(kb);
+        if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return na - nb;
+        return ka.localeCompare(kb, "vi", { numeric: true });
       });
     }
 
