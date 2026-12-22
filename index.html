@@ -1119,6 +1119,7 @@
                   <button type="button" onclick="switchReport4336View('checklist')" data-r4336-view="checklist" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-sky-700 text-white text-xs font-extrabold cursor-pointer">📋 Tích hồ sơ theo Xã → Điểm GD</button>
                   <button type="button" onclick="switchReport4336View('summary')" data-r4336-view="summary" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📊 Biểu tổng hợp 4336</button>
                   <button type="button" onclick="switchReport4336View('mergers')" data-r4336-view="mergers" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">📑 BC phụ: DS Tổ Sáp nhập (<span id="r4336SubMergeCount">0</span>)</button>
+                  <button type="button" onclick="switchReport4336View('merger_members')" data-r4336-view="merger_members" class="r4336-view-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">👥 Chi tiết TV chuyển tổ SN (<span id="r4336MergerMemberCount">0</span>)</button>
                   <input id="r4336MergerCsvInput" type="file" accept=".csv,.txt,.json" onchange="handleReport4336MergerImport(event)" class="hidden" />
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -2798,12 +2799,14 @@
         sessionState.activeUnit = activeUnitCode;
         localStorage.setItem(LS_SESSION_KEY, JSON.stringify(sessionState));
       }
-      appData = { meta: null, loans: [], profiles: [], plan: null, vb4336Mergers: [], vb4336MergerPeriod: "" };
+      appData = { meta: null, loans: [], profiles: [], plan: null, vb4336Mergers: [], vb4336MergerMembers: [], vb4336MergerPeriod: "" };
       if (typeof report4336State !== "undefined") {
         report4336State.loadedUnit = "";
         report4336State.records = {};
         report4336State.mergers = [];
         report4336State.mergerPeriod = "";
+        report4336State.mergerMemberPairFilter = null;
+        report4336State.mergerMemberNewGroupFilter = "";
         report4336State.groups = [];
         report4336State.allGroups = [];
       }
@@ -3287,6 +3290,7 @@
         orgs: orgsArr,
         plan: parsed.plan || null,
         vb4336Mergers: Array.isArray(parsed.vb4336Mergers) ? parsed.vb4336Mergers : [],
+        vb4336MergerMembers: Array.isArray(parsed.vb4336MergerMembers) ? parsed.vb4336MergerMembers : [],
         vb4336MergerPeriod: String(parsed.vb4336MergerPeriod || (rawMeta && rawMeta.vb4336MergerPeriod) || "")
       };
       // Build normalized search index once in memory for <20ms instant search (bao gồm cả Số TK CASA/TIDE)
@@ -9624,10 +9628,12 @@
 
     let report4336State = {
       loadedUnit: "",
-      viewMode: "checklist", // checklist | summary | mergers
+      viewMode: "checklist", // checklist | summary | mergers | merger_members
       records: {},
       mergers: [],
       mergerPeriod: "",
+      mergerMemberPairFilter: null,
+      mergerMemberNewGroupFilter: "",
       groups: [],
       allGroups: []
     };
@@ -10057,7 +10063,7 @@
     }
 
     function populateReport4336Filters() {
-      const useFullPgd = report4336State.viewMode === "summary" || report4336State.viewMode === "mergers";
+      const useFullPgd = report4336State.viewMode === "summary" || report4336State.viewMode === "mergers" || report4336State.viewMode === "merger_members";
       const groups = (useFullPgd && Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
         ? report4336State.allGroups
         : (report4336State.groups || []);
@@ -10947,7 +10953,7 @@
     }
 
     function renderReport4336() {
-      const isSummaryOrMergers = report4336State.viewMode === "summary" || report4336State.viewMode === "mergers";
+      const isSummaryOrMergers = report4336State.viewMode === "summary" || report4336State.viewMode === "mergers" || report4336State.viewMode === "merger_members";
       const allGroups = (isSummaryOrMergers && Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
         ? report4336State.allGroups
         : (report4336State.groups || []);
@@ -10970,6 +10976,11 @@
       setT("r4336KpiFullDocs", fullDocsCnt);
       setT("r4336KpiMissingDocs", missingDocsCnt);
       setT("r4336SubMergeCount", getActiveUnitMergerSubreport().length);
+      const allMergerMembers = getActiveUnitMergerMembers();
+      const totalMergerMembersCount = allMergerMembers.length > 0
+        ? allMergerMembers.length
+        : getActiveUnitMergerSubreport().reduce((s, r) => s + (Number(r.soSn) || 0), 0);
+      setT("r4336MergerMemberCount", totalMergerMembersCount);
 
       const box = document.getElementById("report4336Body");
       if (!box) return;
@@ -10989,6 +11000,9 @@
             return true;
           }).length;
           resBadge.textContent = rawSearch ? `Tìm thấy ${mCnt} lượt SN` : `${mCnt} lượt sáp nhập`;
+        } else if (report4336State.viewMode === "merger_members") {
+          const mmCnt = getFilteredReport4336MergerMembers().length;
+          resBadge.textContent = rawSearch ? `Tìm thấy ${mmCnt} thành viên` : `${mmCnt} TV chuyển tổ`;
         } else if (fMode === "old_merged_close") {
           const oCnt = getOldMergedGroupsToCloseList(fXa, qNorm).length;
           resBadge.textContent = rawSearch ? `Tìm thấy ${oCnt} mã tổ cũ` : `${oCnt} mã tổ cũ cần đóng`;
@@ -11009,6 +11023,11 @@
 
       if (report4336State.viewMode === "mergers") {
         renderReport4336MergersSubreport(box);
+        return;
+      }
+
+      if (report4336State.viewMode === "merger_members") {
+        renderReport4336MergerMembersView(box);
         return;
       }
 
@@ -11568,7 +11587,13 @@
                     <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(r.hdt)}</td>
                     <td class="px-2 py-1.5 border border-slate-200 text-rose-800 font-semibold">${escapeHtml(r.oldLeader)} <span class="font-mono text-[10px]">(${escapeHtml(r.oldCode)})</span></td>
                     <td class="px-2 py-1.5 border border-slate-200 text-emerald-900 font-extrabold">${escapeHtml(r.newLeader)} <span class="font-mono text-[10px]">(${escapeHtml(r.newCode)})</span></td>
-                    <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">${r.soSn}</td>
+                    <td class="px-2 py-1.5 border border-slate-200 text-right font-bold">
+                      <button type="button" onclick="openReport4336MergerMembersForPair('${escapeHtml(r.oldCode)}','${escapeHtml(r.newCode)}')"
+                        title="Bấm để xem danh sách chi tiết ${r.soSn} thành viên chuyển từ tổ ${escapeHtml(r.oldCode)} sang tổ ${escapeHtml(r.newCode)}"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-600 text-sky-900 hover:text-white font-extrabold transition cursor-pointer">
+                        <span>👥 ${r.soSn}</span>
+                      </button>
+                    </td>
                     <td class="px-2 py-1.5 border border-slate-200 text-right">${r.truocSn}</td>
                     <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-sky-900">${r.tongMoi}</td>
                     <td class="px-2 py-1.5 border border-slate-200 text-[10.5px] text-slate-600">${escapeHtml(r.note)}</td>
@@ -11585,6 +11610,311 @@
             </table>
           </div>
         </div>`;
+    }
+
+    function getActiveUnitMergerMembers() {
+      const raw = (appData && Array.isArray(appData.vb4336MergerMembers)) ? appData.vb4336MergerMembers : [];
+      if (raw.length === 0) return [];
+      const phoneByMaKh = new Map();
+      if (appData && Array.isArray(appData.profiles)) {
+        appData.profiles.forEach(p => {
+          const mk = String(p[0] || "").trim();
+          if (mk && p[4]) phoneByMaKh.set(mk, String(p[4]).trim());
+        });
+      }
+      return raw.map(m => ({
+        ...m,
+        sdt: m.sdt || phoneByMaKh.get(String(m.maKh || "").trim()) || ""
+      }));
+    }
+
+    function getFilteredReport4336MergerMembers() {
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const q = normVn((document.getElementById("r4336Search")?.value || "").trim());
+      const pair = report4336State.mergerMemberPairFilter;
+      const fNewGroup = String(report4336State.mergerMemberNewGroupFilter || "").trim();
+      const list = getActiveUnitMergerMembers();
+      return list.filter(m => {
+        if (pair) {
+          if (normalizeGroupCodeKey(m.oldCode) !== normalizeGroupCodeKey(pair.oldCode)) return false;
+          if (normalizeGroupCodeKey(m.newCode) !== normalizeGroupCodeKey(pair.newCode)) return false;
+        }
+        if (fNewGroup && normalizeGroupCodeKey(m.newCode) !== normalizeGroupCodeKey(fNewGroup)) return false;
+        if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
+        if (q && !normVn(`${m.maKh} ${m.tenKh} ${m.cccd} ${m.sdt} ${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode}`).includes(q)) return false;
+        return true;
+      });
+    }
+
+    function openReport4336MergerMembersForPair(oldCode, newCode) {
+      const sub = getActiveUnitMergerSubreport().find(m =>
+        normalizeGroupCodeKey(m.oldCode) === normalizeGroupCodeKey(oldCode) &&
+        normalizeGroupCodeKey(m.newCode) === normalizeGroupCodeKey(newCode)
+      );
+      report4336State.mergerMemberPairFilter = {
+        oldCode: String(oldCode || ""),
+        newCode: String(newCode || ""),
+        oldLeader: sub ? sub.oldLeader : "",
+        newLeader: sub ? sub.newLeader : ""
+      };
+      report4336State.mergerMemberNewGroupFilter = "";
+      switchReport4336View("merger_members");
+    }
+
+    function clearReport4336MergerMemberPairFilter() {
+      report4336State.mergerMemberPairFilter = null;
+      report4336State.mergerMemberNewGroupFilter = "";
+      renderReport4336();
+    }
+
+    function setReport4336MergerMemberNewGroupFilter(val) {
+      report4336State.mergerMemberPairFilter = null;
+      report4336State.mergerMemberNewGroupFilter = String(val || "");
+      renderReport4336();
+    }
+
+    function renderReport4336MergerMembersView(box) {
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const allList = getActiveUnitMergerMembers();
+      const rows = getFilteredReport4336MergerMembers();
+      const pair = report4336State.mergerMemberPairFilter;
+      const fNewGroup = String(report4336State.mergerMemberNewGroupFilter || "");
+
+      const uniqueOldGroups = new Set(rows.map(r => r.oldCode)).size;
+      const uniqueNewGroups = new Set(rows.map(r => r.newCode)).size;
+      const sumLoans = rows.reduce((s, r) => s + (Number(r.soMon) || 0), 0);
+      const sumDebt = rows.reduce((s, r) => s + (Number(r.duNo) || 0), 0);
+
+      // Danh sách Tổ mới tiếp nhận để lọc nhanh
+      const newGroupMap = new Map();
+      allList.forEach(m => {
+        const k = String(m.newCode || "");
+        if (!k) return;
+        if (!newGroupMap.has(k)) newGroupMap.set(k, { code: k, leader: m.newLeader || "", xa: m.tenXa || "", count: 0 });
+        newGroupMap.get(k).count++;
+      });
+      const newGroupOptions = Array.from(newGroupMap.values())
+        .sort((a, b) => b.count - a.count || a.leader.localeCompare(b.leader, "vi"));
+
+      const pairBanner = pair ? `
+        <div class="px-3.5 py-2 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+          <div>
+            🔎 Đang lọc riêng cặp sáp nhập:
+            <strong class="text-rose-800">${escapeHtml(pair.oldLeader || "Tổ cũ")} (${escapeHtml(pair.oldCode)})</strong>
+            ➜ <strong class="text-emerald-900">${escapeHtml(pair.newLeader || "Tổ mới")} (${escapeHtml(pair.newCode)})</strong>
+            · <strong>${rows.length}</strong> thành viên chuyển sang tổ mới
+          </div>
+          <button type="button" onclick="clearReport4336MergerMemberPairFilter()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold cursor-pointer">✕ Xem tất cả TV chuyển tổ</button>
+        </div>` : "";
+
+      box.innerHTML = `
+        <div class="bg-white/95 rounded-2xl border border-teal-200 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2.5 bg-gradient-to-r from-teal-800 to-sky-800 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs sm:text-sm font-extrabold">👥 Báo cáo chi tiết Thành viên chuyển tổ Sáp nhập (VB 4336) — ${escapeHtml(unitLbl)}</h4>
+              <div class="text-[10.5px] text-teal-100">Kỳ: <strong>${escapeHtml(getActiveUnitMergerPeriod())}</strong> · Hiển thị <strong>${rows.length}</strong> thành viên chuyển từ <strong>${uniqueOldGroups}</strong> tổ cũ sang <strong>${uniqueNewGroups}</strong> tổ mới · Tổng dư nợ: <strong>${fmtMoney(sumDebt)}</strong></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="switchReport4336View('mergers')" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold cursor-pointer">⬅️ Về DS Tổ SN</button>
+              <button type="button" onclick="exportReport4336MergerMembersExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">📥 Xuất Excel</button>
+              <button type="button" onclick="printReport4336MergerMembers()" class="px-3 py-1.5 rounded-xl bg-white text-teal-900 hover:bg-teal-50 text-xs font-extrabold cursor-pointer">🖨️ Xem &amp; In BC Chi tiết</button>
+            </div>
+          </div>
+
+          ${pairBanner}
+
+          <div class="p-3 bg-teal-50/50 border-b border-teal-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-[260px]">
+              <div class="rounded-xl bg-white border border-teal-200 px-2.5 py-1.5">
+                <div class="text-[10px] font-bold text-slate-500 uppercase">TV chuyển sang tổ mới</div>
+                <div class="text-base font-extrabold text-teal-900">${rows.length.toLocaleString("vi-VN")} TV</div>
+              </div>
+              <div class="rounded-xl bg-white border border-rose-200 px-2.5 py-1.5">
+                <div class="text-[10px] font-bold text-slate-500 uppercase">Từ số tổ cũ</div>
+                <div class="text-base font-extrabold text-rose-800">${uniqueOldGroups} tổ</div>
+              </div>
+              <div class="rounded-xl bg-white border border-emerald-200 px-2.5 py-1.5">
+                <div class="text-[10px] font-bold text-slate-500 uppercase">Vào số tổ mới</div>
+                <div class="text-base font-extrabold text-emerald-800">${uniqueNewGroups} tổ</div>
+              </div>
+              <div class="rounded-xl bg-white border border-sky-200 px-2.5 py-1.5">
+                <div class="text-[10px] font-bold text-slate-500 uppercase">Dư nợ chuyển theo</div>
+                <div class="text-base font-extrabold text-sky-900">${fmtMoney(sumDebt)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label class="text-[11px] font-extrabold text-teal-900 whitespace-nowrap">Lọc Tổ mới nhận:</label>
+              <select onchange="setReport4336MergerMemberNewGroupFilter(this.value)" class="px-2.5 py-1.5 rounded-xl border border-teal-300 bg-white text-xs font-semibold max-w-[260px]">
+                <option value="">-- Tất cả Tổ mới (${newGroupOptions.length}) --</option>
+                ${newGroupOptions.map(ng => `<option value="${escapeHtml(ng.code)}" ${normalizeGroupCodeKey(fNewGroup) === normalizeGroupCodeKey(ng.code) ? "selected" : ""}>${escapeHtml(ng.leader)} (${escapeHtml(ng.code)}) — ${ng.count} TV</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          ${allList.length === 0 ? `
+            <div class="p-6 text-center text-xs text-slate-600 space-y-2">
+              <div class="font-extrabold text-amber-800">⚠️ Chưa có danh sách thành viên chi tiết chuyển tổ trong gói dữ liệu đồng bộ hiện tại.</div>
+              <div>Anh hãy cập nhật <strong>HTNV Desktop phiên bản mới nhất (v2026.12.22.4+)</strong> và bấm <strong>Đồng bộ HTNV Online</strong> (tại mục Cài đặt) để hệ thống tự động đẩy đầy đủ danh sách chi tiết từng thành viên chuyển từ tổ cũ sang tổ mới lên đây.</div>
+            </div>
+          ` : `
+            <!-- Bảng Desktop -->
+            <div class="hidden sm:block overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="bg-teal-50 text-teal-950 font-extrabold">
+                    <th class="px-2 py-2 border border-teal-200 text-center w-9">STT</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">Mã KH</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">Họ tên thành viên</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">CCCD / SĐT</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">Xã / Thôn, bản</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">Hội ĐT</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">Tổ cũ bị SN (Mã cũ)</th>
+                    <th class="px-2 py-2 border border-teal-200 text-left">Chuyển sang Tổ mới (Mã mới)</th>
+                    <th class="px-2 py-2 border border-teal-200 text-center">Số món</th>
+                    <th class="px-2 py-2 border border-teal-200 text-right">Dư nợ (đ)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.length === 0
+                    ? `<tr><td colspan="10" class="p-5 text-center text-slate-500">Không có thành viên nào khớp điều kiện lọc hiện tại.</td></tr>`
+                    : rows.map((r, i) => `
+                    <tr class="hover:bg-teal-50/40">
+                      <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 font-mono font-bold text-slate-800">${escapeHtml(r.maKh)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 font-extrabold text-slate-900">${escapeHtml(r.tenKh)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 font-mono text-[10.5px]">${escapeHtml(r.cccd || "—")}${r.sdt ? `<br><span class="text-slate-500">${escapeHtml(r.sdt)}</span>` : ""}</td>
+                      <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(r.diaBan)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200">${escapeHtml(r.hdt)}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-rose-800 font-semibold">${escapeHtml(r.oldLeader)} <span class="font-mono text-[10px]">(${escapeHtml(r.oldCode)})</span></td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-emerald-900 font-extrabold">${escapeHtml(r.newLeader)} <span class="font-mono text-[10px]">(${escapeHtml(r.newCode)})</span></td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${Number(r.soMon) || 0}</td>
+                      <td class="px-2 py-1.5 border border-slate-200 text-right font-extrabold text-sky-900">${fmtMoney(r.duNo)}</td>
+                    </tr>`).join("")}
+                  <tr class="bg-teal-100/70 font-extrabold text-teal-950">
+                    <td colspan="6" class="px-2 py-2 border border-teal-200">Tổng cộng: ${rows.length.toLocaleString("vi-VN")} thành viên chuyển tổ</td>
+                    <td class="px-2 py-2 border border-teal-200">${uniqueOldGroups} tổ cũ</td>
+                    <td class="px-2 py-2 border border-teal-200">${uniqueNewGroups} tổ mới</td>
+                    <td class="px-2 py-2 border border-teal-200 text-center">${sumLoans.toLocaleString("vi-VN")}</td>
+                    <td class="px-2 py-2 border border-teal-200 text-right">${fmtMoney(sumDebt)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Thẻ Mobile -->
+            <div class="sm:hidden divide-y divide-slate-200">
+              ${rows.length === 0
+                ? `<div class="p-5 text-center text-xs text-slate-500">Không có thành viên nào khớp điều kiện lọc.</div>`
+                : rows.map((r, i) => `
+                <div class="p-3 space-y-1 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-extrabold text-slate-900">#${i + 1}. ${escapeHtml(r.tenKh)}</div>
+                    <span class="font-extrabold text-sky-900">${fmtMoney(r.duNo)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-600 font-mono">Mã KH: ${escapeHtml(r.maKh)}${r.cccd ? ` · CCCD: ${escapeHtml(r.cccd)}` : ""}${r.sdt ? ` · ${escapeHtml(r.sdt)}` : ""}</div>
+                  <div class="text-[11px] text-slate-600">📍 ${escapeHtml(r.diaBan)} · ${escapeHtml(r.hdt)} · ${Number(r.soMon) || 0} món</div>
+                  <div class="text-[11px] pt-1 flex flex-wrap items-center gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 font-semibold">${escapeHtml(r.oldLeader)} (${escapeHtml(r.oldCode)})</span>
+                    <span>➜</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-900 font-extrabold">${escapeHtml(r.newLeader)} (${escapeHtml(r.newCode)})</span>
+                  </div>
+                </div>`).join("")}
+            </div>
+          `}
+        </div>`;
+    }
+
+    function printReport4336MergerMembers() {
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const rows = getFilteredReport4336MergerMembers();
+      const sumLoans = rows.reduce((s, r) => s + (Number(r.soMon) || 0), 0);
+      const sumDebt = rows.reduce((s, r) => s + (Number(r.duNo) || 0), 0);
+      const uniqueOld = new Set(rows.map(r => r.oldCode)).size;
+      const uniqueNew = new Set(rows.map(r => r.newCode)).size;
+
+      const html = `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
+          <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
+          <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+        </div>
+        <h2 style="text-align:center;margin:10px 0 2px;font-size:13pt;font-weight:bold">DANH SÁCH CHI TIẾT THÀNH VIÊN CHUYỂN TỔ SÁP NHẬP (VB 4336)</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">Kỳ phân tích: ${escapeHtml(getActiveUnitMergerPeriod())} · Tổng số: ${rows.length} thành viên (${uniqueOld} tổ cũ ➜ ${uniqueNew} tổ mới)</div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:10pt">
+            <thead><tr style="background:#eef2f6">
+              <th style="border:1px solid #333;padding:4px">STT</th>
+              <th style="border:1px solid #333;padding:4px">Mã KH</th>
+              <th style="border:1px solid #333;padding:4px">Họ tên thành viên</th>
+              <th style="border:1px solid #333;padding:4px">CCCD</th>
+              <th style="border:1px solid #333;padding:4px">Xã / Thôn, bản</th>
+              <th style="border:1px solid #333;padding:4px">Hội ĐT</th>
+              <th style="border:1px solid #333;padding:4px">Tổ cũ bị SN</th>
+              <th style="border:1px solid #333;padding:4px">Chuyển sang Tổ mới</th>
+              <th style="border:1px solid #333;padding:4px">Số món</th>
+              <th style="border:1px solid #333;padding:4px">Dư nợ (đ)</th>
+            </tr></thead>
+            <tbody>
+              ${rows.map((r, i) => `<tr>
+                <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.maKh)}</td>
+                <td style="border:1px solid #333;padding:4px;font-weight:bold">${escapeHtml(r.tenKh)}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.cccd || "")}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.diaBan)}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.hdt)}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(r.oldLeader)} (${escapeHtml(r.oldCode)})</td>
+                <td style="border:1px solid #333;padding:4px;font-weight:bold">${escapeHtml(r.newLeader)} (${escapeHtml(r.newCode)})</td>
+                <td style="border:1px solid #333;padding:4px;text-align:center">${Number(r.soMon) || 0}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${fmtMoney(r.duNo)}</td>
+              </tr>`).join("")}
+              <tr style="font-weight:bold;background:#f3f6fa">
+                <td colspan="6" style="border:1px solid #333;padding:4px">Tổng cộng: ${rows.length} thành viên</td>
+                <td style="border:1px solid #333;padding:4px">${uniqueOld} tổ cũ</td>
+                <td style="border:1px solid #333;padding:4px">${uniqueNew} tổ mới</td>
+                <td style="border:1px solid #333;padding:4px;text-align:center">${sumLoans}</td>
+                <td style="border:1px solid #333;padding:4px;text-align:right">${fmtMoney(sumDebt)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>`;
+      openPrintModal("DS Chi tiết Thành viên chuyển tổ Sáp nhập (VB 4336)", html);
+    }
+
+    function exportReport4336MergerMembersExcel() {
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const rows = getFilteredReport4336MergerMembers();
+      if (rows.length === 0) {
+        alert("Chưa có dữ liệu thành viên chuyển tổ để xuất Excel.");
+        return;
+      }
+      const header = ["STT", "Mã KH", "Họ tên thành viên", "CCCD", "SĐT", "Xã / Thôn bản", "Hội ĐT", "Mã tổ cũ", "Tổ trưởng cũ", "Mã tổ mới", "Tổ trưởng mới", "Số món vay", "Dư nợ (đ)"];
+      const trHtml = rows.map((r, i) => `<tr>
+        <td>${i + 1}</td>
+        <td style="mso-number-format:'\\@'">${escapeHtml(r.maKh)}</td>
+        <td>${escapeHtml(r.tenKh)}</td>
+        <td style="mso-number-format:'\\@'">${escapeHtml(r.cccd || "")}</td>
+        <td style="mso-number-format:'\\@'">${escapeHtml(r.sdt || "")}</td>
+        <td>${escapeHtml(r.diaBan)}</td>
+        <td>${escapeHtml(r.hdt)}</td>
+        <td style="mso-number-format:'\\@'">${escapeHtml(r.oldCode)}</td>
+        <td>${escapeHtml(r.oldLeader)}</td>
+        <td style="mso-number-format:'\\@'">${escapeHtml(r.newCode)}</td>
+        <td>${escapeHtml(r.newLeader)}</td>
+        <td>${Number(r.soMon) || 0}</td>
+        <td>${Math.round(Number(r.duNo) || 0)}</td>
+      </tr>`).join("");
+      const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"/></head><body>
+        <h3>DANH SÁCH CHI TIẾT THÀNH VIÊN CHUYỂN TỔ SÁP NHẬP — ${escapeHtml(unitLbl)} (${escapeHtml(getActiveUnitMergerPeriod())})</h3>
+        <table border="1"><thead><tr>${header.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${trHtml}</tbody></table>
+      </body></html>`;
+      const blob = new Blob(["\ufeff", xls], { type: "application/vnd.ms-excel;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `DS_ChiTiet_TV_ChuyenTo_SN_${activeUnitCode || "PGD"}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     function printReport4336MergersSubreport() {
