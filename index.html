@@ -9486,6 +9486,8 @@
         const gXaNorm = normVn(String(groupObj.xa || "").replace(/^xã\s+/i, ""));
         if (gLeaderNorm) {
           matches = list.filter(m => {
+            // CHỈ đối chiếu theo tên khi bản ghi sáp nhập KHÔNG có mã tổ mới (tránh trùng tên gần giống như Thào A Hừ vs Thào A Hù, Lò Văn Hưng vs Lò Văn Hùng)
+            if (normalizeGroupCodeKey(m.newCode)) return false;
             if (normVn(m.newLeader) !== gLeaderNorm) return false;
             if (!gXaNorm) return true;
             return normVn(m.diaBan || m.tenXa || "").includes(gXaNorm);
@@ -9963,9 +9965,6 @@
       const oldMerged = getOldMergedGroupInfo(gcode, grp);
       if (r && typeof r === "object") {
         const d = r.docs || {};
-        const st = (r.status === "sap_nhap" || (seeded && !r.unmergedManual))
-          ? "sap_nhap"
-          : (r.status === "kien_toan" ? "kien_toan" : "chua_thuc_hien");
         const has10CKn = (d["10C_KN"] !== undefined) ? !!d["10C_KN"] : !!d["10C"];
         const has10CCr = (d["10C_CR"] !== undefined) ? !!d["10C_CR"] : !!d["10C"];
         const normDocs = {
@@ -9978,26 +9977,38 @@
           "11TD": !!d["11TD"],
           "01BG_02BG": !!d["01BG_02BG"]
         };
+        const anyDocCheckedAll = !!(normDocs["10A"] || normDocs["10B"] || normDocs["10C_KN"] || normDocs["10C_CR"] || normDocs["10D"] || normDocs["11TD"] || normDocs["01BG_02BG"]);
+        // Tự động gỡ gắn nhầm sáp nhập cũ do trùng tên bỏ dấu (VD: Thào A Hừ vs Thào A Hù, Lò Văn Hưng vs Lò Văn Hùng)
+        const isStaleFalseSeeded = !seeded
+          && r.status === "sap_nhap"
+          && !r.mergeToCode
+          && !anyDocCheckedAll
+          && (Boolean(r.isSeededNewMerger) || String(r.note || "").trim().startsWith("Nhận SN từ:"));
+        const st = isStaleFalseSeeded
+          ? "chua_thuc_hien"
+          : ((r.status === "sap_nhap" || (seeded && !r.unmergedManual))
+            ? "sap_nhap"
+            : (r.status === "kien_toan" ? "kien_toan" : "chua_thuc_hien"));
         const isNo10BVal = st === "sap_nhap" && !!r.no10B;
         const anyReqChecked = st === "kien_toan"
           ? !!(normDocs["10A"] || normDocs["11TD"])
           : (isNo10BVal
             ? !!(normDocs["10A"] || normDocs["10C_KN"] || normDocs["10C_CR"] || normDocs["10D"] || normDocs["11TD"] || normDocs["01BG_02BG"])
-            : !!(normDocs["10A"] || normDocs["10B"] || normDocs["10C_KN"] || normDocs["10C_CR"] || normDocs["10D"] || normDocs["11TD"] || normDocs["01BG_02BG"]));
+            : anyDocCheckedAll);
         const acct = !!r.acctReceived && anyReqChecked;
-        const finalSoTvSn = Number(r.soTvSapNhap) || (seeded ? Number(seeded.soSn) || 0 : 0);
+        const finalSoTvSn = isStaleFalseSeeded ? 0 : (Number(r.soTvSapNhap) || (seeded ? Number(seeded.soSn) || 0 : 0));
         const isSingleTv = finalSoTvSn === 1 || Boolean(seeded && Number(seeded.soSn) === 1);
         return {
           status: st,
           no10B: isNo10BVal,
           acctReceived: acct,
           docs: normDocs,
-          mergeToCode: r.mergeToCode || "",
-          mergeToLeader: r.mergeToLeader || (seeded ? seeded.fromText : ""),
+          mergeToCode: isStaleFalseSeeded ? "" : (r.mergeToCode || ""),
+          mergeToLeader: isStaleFalseSeeded ? "" : (r.mergeToLeader || (seeded ? seeded.fromText : "")),
           soTvSapNhap: finalSoTvSn,
-          tongTvToMoi: Number(r.tongTvToMoi) || (seeded ? seeded.tongMoi : 0),
-          mergeTo: r.mergeTo || "",
-          note: r.note || (seeded ? seeded.note : (oldMerged ? `Đã SN sang: ${oldMerged.toText} — Lưu ý đóng tổ cũ` : "")),
+          tongTvToMoi: isStaleFalseSeeded ? 0 : (Number(r.tongTvToMoi) || (seeded ? seeded.tongMoi : 0)),
+          mergeTo: isStaleFalseSeeded ? "" : (r.mergeTo || ""),
+          note: isStaleFalseSeeded ? "" : (r.note || (seeded ? seeded.note : (oldMerged ? `Đã SN sang: ${oldMerged.toText} — Lưu ý đóng tổ cũ` : ""))),
           extraNote: String(r.extraNote || "").trim(),
           extraNoteBy: String(r.extraNoteBy || "").trim(),
           extraNoteAt: String(r.extraNoteAt || "").trim(),
