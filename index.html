@@ -9568,6 +9568,11 @@
       const byOld = new Map();
       list.forEach(m => {
         if (!isRealOldGroupMergerRow(m)) return;
+        // Bỏ qua các tổ cũ đã thực hiện đóng tổ trên hệ thống Intellect (hsto.trangthai <> 'A')
+        const isClosedOnSystem = m.oldGroupClosed === true ||
+          (m.oldGroupStatus !== undefined && m.oldGroupStatus !== null && String(m.oldGroupStatus).trim() !== "" && String(m.oldGroupStatus).trim().toUpperCase() !== "A") ||
+          String(m.note || "").toLowerCase().includes("đã đóng tổ cũ trên hệ thống");
+        if (isClosedOnSystem) return;
         const oldKey = normalizeGroupCodeKey(m.oldCode);
         if (!oldKey || newKeySet.has(oldKey)) return;
         const liveG = liveMap.get(oldKey) || null;
@@ -9799,12 +9804,13 @@
               cur.bal += bal;
               if (casaCnt > cur.casaCnt) cur.casaCnt = casaCnt;
               if (duCo > cur.duCo) cur.duCo = duCo;
+              if (!cur.soTkCasa && soTkCasa) cur.soTkCasa = soTkCasa;
             } else {
-              g.activeLoanMembers.set(makh, { makh, name: custName || makh, loanCnt: 1, bal, casaCnt, duCo });
+              g.activeLoanMembers.set(makh, { makh, name: custName || makh, loanCnt: 1, bal, casaCnt, duCo, soTkCasa });
             }
           } else if (hasActiveCasa) {
             if (!g.casaCandidates.has(makh)) {
-              g.casaCandidates.set(makh, { makh, name: custName || makh, loanCnt: 0, bal: 0, casaCnt: Math.max(1, casaCnt), duCo });
+              g.casaCandidates.set(makh, { makh, name: custName || makh, loanCnt: 0, bal: 0, casaCnt: Math.max(1, casaCnt), duCo, soTkCasa });
             }
           }
         }
@@ -10912,34 +10918,77 @@
 
     function formatOldGroupActiveBreakdown(o) {
       const parts = [];
-      if (o.liveLoanMemberCount > 0) parts.push(`${o.liveLoanMemberCount} TV vay · Dư nợ ${fmtMoney(o.liveTotalBal)}`);
-      if (o.liveCasaOnlyCount > 0) parts.push(`${o.liveCasaOnlyCount} TV còn TK CASA`);
+      if (o.liveLoanMemberCount > 0) parts.push(`${o.liveLoanMemberCount} TV còn dư nợ (${fmtMoney(o.liveTotalBal)})`);
+      if (o.liveCasaOnlyCount > 0) parts.push(`${o.liveCasaOnlyCount} TV còn TK CASA hiệu lực`);
       if (parts.length === 0 && o.liveTotalBal > 0) parts.push(`Dư nợ ${fmtMoney(o.liveTotalBal)}`);
       const detailTxt = parts.length > 0 ? ` (${parts.join(" · ")})` : "";
       const list = Array.isArray(o.liveActiveMembersList) ? o.liveActiveMembersList : [];
-      const preview = list.slice(0, 6).map(m => {
-        const tag = m.loanCnt > 0
-          ? (m.casaCnt > 0 ? `${m.loanCnt} MV+CASA` : `${m.loanCnt} MV`)
-          : `CASA`;
-        return `${m.name} (${tag})`;
-      }).join(", ") + (list.length > 6 ? `, +${list.length - 6} TV khác` : "");
-      return { detailTxt, preview };
+      const preview = list.map((m, idx) => {
+        const typeLbl = m.loanCnt > 0
+          ? (m.casaCnt > 0 ? `${m.loanCnt} MV (${fmtMoney(m.bal)}) + CASA${m.soTkCasa ? " " + m.soTkCasa : ""}` : `${m.loanCnt} MV (${fmtMoney(m.bal)})`)
+          : `Còn TK CASA${m.soTkCasa ? " " + m.soTkCasa : ""}${m.duCo > 0 ? " · Dư " + fmtMoney(m.duCo) : ""}`;
+        return `${idx + 1}. ${m.name} [${m.makh}] — ${typeLbl}`;
+      });
+      return { detailTxt, list, preview };
+    }
+
+    function printOldMergedCloseWarningList() {
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
+      const oldList = getOldMergedGroupsToCloseList(fXa, qNorm);
+      const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const html = `
+        <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
+          <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
+          <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
+        </div>
+        <h2 style="text-align:center;margin:10px 0 4px;font-size:13pt;font-weight:bold">DANH SÁCH MÃ TỔ CŨ CẦN ĐÓNG &amp; THÀNH VIÊN CÒN HIỆU LỰC (VAY / CASA)</h2>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">Chỉ liệt kê tổ cũ CHƯA ĐÓNG trên hệ thống Intellect (tổ đã đóng được loại tự động) · Tổng số: ${oldList.length} mã tổ</div>
+        <table style="width:100%;border-collapse:collapse;font-size:9.8pt">
+          <thead><tr style="background:#fef3c7">
+            <th style="border:1px solid #333;padding:4px">STT</th>
+            <th style="border:1px solid #333;padding:4px">Xã / Điểm GD</th>
+            <th style="border:1px solid #333;padding:4px">Mã Tổ cũ &amp; Tổ trưởng</th>
+            <th style="border:1px solid #333;padding:4px">Đã SN sang Tổ mới</th>
+            <th style="border:1px solid #333;padding:4px">Thành viên còn dư nợ / TK CASA hiệu lực trong tổ</th>
+          </tr></thead>
+          <tbody>
+            ${oldList.map((o, i) => {
+              const bd = formatOldGroupActiveBreakdown(o);
+              return `<tr>
+                <td style="border:1px solid #333;padding:4px;text-align:center">${i + 1}</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(o.xa || o.diaBan)}<br><small>${escapeHtml(o.dgd || "")}</small></td>
+                <td style="border:1px solid #333;padding:4px"><strong>${escapeHtml(o.oldLeader)}</strong> (${escapeHtml(o.oldCode)})</td>
+                <td style="border:1px solid #333;padding:4px">${escapeHtml(o.targets.join("; "))} (${o.soSn} TV)</td>
+                <td style="border:1px solid #333;padding:4px">
+                  ${o.stillInLoans
+                    ? `<div><strong>Còn ${o.liveMemberCount} TV hiệu lực${escapeHtml(bd.detailTxt)}</strong></div>` + bd.preview.map(line => `<div style="margin-top:2px">• ${escapeHtml(line)}</div>`).join("")
+                    : `Đã hết TV còn dư nợ/CASA — Đề nghị đóng mã tổ trên Intellect`}
+                </td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>`;
+      openPrintModal("Lưu ý đóng mã tổ cũ & DS thành viên còn hiệu lực", html);
     }
 
     function renderOldMergedCloseWarningPanel(fXa, qNorm) {
       const oldList = getOldMergedGroupsToCloseList(fXa, qNorm);
       const stillOpenCnt = oldList.filter(x => x.stillInLoans).length;
       if (oldList.length === 0) {
-        return `<div class="bg-amber-50/80 rounded-2xl border border-amber-300 p-4 text-center text-xs text-amber-900">Không có mã Tổ cũ đã sáp nhập nào cần lưu ý đóng trong bộ lọc hiện tại.</div>`;
+        return `<div class="bg-emerald-50/80 rounded-2xl border border-emerald-300 p-4 text-center text-xs text-emerald-900 font-semibold">✅ Tất cả mã Tổ cũ đã sáp nhập trong phạm vi này đều đã đóng trên hệ thống Intellect (không còn tổ cần đóng).</div>`;
       }
       return `
         <div class="bg-white/95 rounded-2xl border-2 border-amber-400 shadow-sm overflow-hidden">
           <div class="px-3.5 py-2.5 bg-amber-600 text-white flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-xs sm:text-sm font-extrabold">⚠️ LƯU Ý ĐÓNG CÁC MÃ TỔ CŨ ĐÃ SÁP NHẬP (${oldList.length} mã tổ cũ)</h4>
-              <div class="text-[10.5px] text-amber-100">Chỉ đếm thành viên còn <strong>tài khoản hiệu lực</strong> (món vay còn dư nợ/lãi tồn hoặc TK CASA đang hoạt động) — ${stillOpenCnt > 0 ? `<strong class="underline">${stillOpenCnt} mã tổ cũ CÒN TV có TK hiệu lực</strong> cần xử lý &amp; đóng mã tổ!` : `đã hết TV có TK hiệu lực, đề nghị rà soát đóng mã tổ trên Intellect.`}</div>
+              <h4 class="text-xs sm:text-sm font-extrabold">⚠️ LƯU Ý ĐÓNG CÁC MÃ TỔ CŨ ĐÃ SÁP NHẬP — CHƯA ĐÓNG TRÊN HỆ THỐNG (${oldList.length} mã tổ)</h4>
+              <div class="text-[10.5px] text-amber-100">Các tổ đã đóng trên Intellect được loại tự động. Dưới đây liệt kê đầy đủ thành viên còn <strong>dư nợ vay</strong> hoặc <strong>TK CASA hiệu lực</strong> trong từng tổ chưa đóng để xử lý trước khi đóng tổ.</div>
             </div>
-            <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">${stillOpenCnt} còn TV hiệu lực · ${oldList.length - stillOpenCnt} đã hết TV</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-xl bg-white/20 text-[11px] font-extrabold">${stillOpenCnt} còn TV hiệu lực · ${oldList.length - stillOpenCnt} đã hết TV</span>
+              <button type="button" onclick="printOldMergedCloseWarningList()" class="px-3 py-1 rounded-xl bg-white text-amber-900 hover:bg-amber-50 text-[11px] font-extrabold cursor-pointer">🖨️ In DS cần đóng</button>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-[11px] border-collapse">
@@ -10949,27 +10998,57 @@
                   <th class="px-2 py-1.5 border border-amber-200 text-left">Xã / Điểm GD</th>
                   <th class="px-2 py-1.5 border border-amber-200 text-left">Mã Tổ cũ, Tổ trưởng &amp; Bản</th>
                   <th class="px-2 py-1.5 border border-amber-200 text-left">Đã sáp nhập sang Tổ mới (Mục I)</th>
-                  <th class="px-2 py-1.5 border border-amber-200 text-left">Tình trạng TV còn TK hiệu lực &amp; Lưu ý đóng tổ</th>
+                  <th class="px-2 py-1.5 border border-amber-200 text-left">Danh sách TV còn hiệu lực (Vay / CASA) &amp; Lưu ý đóng tổ</th>
                 </tr>
               </thead>
               <tbody>
                 ${oldList.map((o, i) => {
                   const bd = formatOldGroupActiveBreakdown(o);
+                  const memberRowsHtml = (o.stillInLoans && bd.list.length > 0) ? `
+                    <div class="mt-1.5 rounded-lg border border-rose-200 bg-white/90 overflow-hidden">
+                      <table class="w-full text-[10.5px] border-collapse">
+                        <thead>
+                          <tr class="bg-rose-50 text-rose-950 font-bold">
+                            <th class="px-1.5 py-1 border-b border-rose-200 text-center w-7">#</th>
+                            <th class="px-1.5 py-1 border-b border-rose-200 text-left">Mã KH</th>
+                            <th class="px-1.5 py-1 border-b border-rose-200 text-left">Họ tên thành viên</th>
+                            <th class="px-1.5 py-1 border-b border-rose-200 text-left">Tài khoản còn hiệu lực</th>
+                            <th class="px-1.5 py-1 border-b border-rose-200 text-right">Dư nợ / Dư CASA</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${bd.list.map((m, mi) => `
+                            <tr class="border-b border-rose-100 last:border-b-0">
+                              <td class="px-1.5 py-0.5 text-center text-slate-500">${mi + 1}</td>
+                              <td class="px-1.5 py-0.5 font-mono font-bold text-slate-800">${escapeHtml(m.makh)}</td>
+                              <td class="px-1.5 py-0.5 font-bold text-slate-900">${escapeHtml(m.name)}</td>
+                              <td class="px-1.5 py-0.5">
+                                ${m.loanCnt > 0 ? `<span class="inline-block px-1.5 py-0.2 rounded bg-rose-100 text-rose-900 font-bold mr-1">${m.loanCnt} món vay</span>` : ""}
+                                ${m.casaCnt > 0 ? `<span class="inline-block px-1.5 py-0.2 rounded bg-sky-100 text-sky-900 font-bold">CASA${m.soTkCasa ? ": " + escapeHtml(m.soTkCasa) : ""}</span>` : ""}
+                              </td>
+                              <td class="px-1.5 py-0.5 text-right font-mono font-bold ${m.bal > 0 ? 'text-rose-800' : 'text-sky-900'}">
+                                ${m.bal > 0 ? fmtMoney(m.bal) : (m.duCo > 0 ? fmtMoney(m.duCo) : "0 đ")}
+                              </td>
+                            </tr>
+                          `).join("")}
+                        </tbody>
+                      </table>
+                    </div>` : "";
                   return `
-                  <tr class="${o.stillInLoans ? 'bg-rose-50/70' : 'hover:bg-amber-50/40'}">
-                    <td class="px-2 py-1.5 border border-slate-200 text-center font-bold">${i + 1}</td>
-                    <td class="px-2 py-1.5 border border-slate-200"><div class="font-bold text-slate-800">${escapeHtml(o.xa || o.diaBan)}</div><div class="text-[10px] text-slate-500">${escapeHtml(o.dgd || "")}</div></td>
-                    <td class="px-2 py-1.5 border border-slate-200">
+                  <tr class="${o.stillInLoans ? 'bg-rose-50/50' : 'hover:bg-amber-50/40'}">
+                    <td class="px-2 py-1.5 border border-slate-200 text-center font-bold align-top">${i + 1}</td>
+                    <td class="px-2 py-1.5 border border-slate-200 align-top"><div class="font-bold text-slate-800">${escapeHtml(o.xa || o.diaBan)}</div><div class="text-[10px] text-slate-500">${escapeHtml(o.dgd || "")}</div></td>
+                    <td class="px-2 py-1.5 border border-slate-200 align-top">
                       <div class="font-extrabold text-amber-950">${escapeHtml(o.oldLeader)} <span class="font-mono text-rose-700">(${escapeHtml(o.oldCode)})</span></div>
                       ${o.village ? `<div class="text-[10px] text-slate-600 font-semibold">🏡 ${escapeHtml(o.village)}</div>` : ""}
                     </td>
-                    <td class="px-2 py-1.5 border border-slate-200 text-sky-900 font-bold">➜ ${escapeHtml(o.targets.join("; "))} <span class="text-[10px] font-normal text-slate-500">(${o.soSn} TV)</span></td>
-                    <td class="px-2 py-1.5 border border-slate-200">
+                    <td class="px-2 py-1.5 border border-slate-200 text-sky-900 font-bold align-top">➜ ${escapeHtml(o.targets.join("; "))} <span class="text-[10px] font-normal text-slate-500">(${o.soSn} TV)</span></td>
+                    <td class="px-2 py-1.5 border border-slate-200 align-top">
                       ${o.stillInLoans
                         ? `<span class="inline-block px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">🔴 CÒN ${o.liveMemberCount} TV CÓ TK HIỆU LỰC${escapeHtml(bd.detailTxt)} — LƯU Ý ĐÓNG TỔ</span>`
                         : `<span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-300 text-[10px] font-extrabold">✅ Đã hết TV có TK hiệu lực (0 vay · 0 CASA) — Kiểm tra đóng mã tổ cũ</span>`}
-                      ${o.stillInLoans && bd.preview ? `<div class="text-[10px] text-rose-900 font-semibold mt-0.5">👤 TV còn lại: ${escapeHtml(bd.preview)}</div>` : ""}
-                      ${o.notes.length ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(o.notes.join("; "))}</div>` : ""}
+                      ${memberRowsHtml}
+                      ${o.notes.length ? `<div class="text-[10px] text-slate-500 mt-1">${escapeHtml(o.notes.join("; "))}</div>` : ""}
                     </td>
                   </tr>`;
                 }).join("")}
