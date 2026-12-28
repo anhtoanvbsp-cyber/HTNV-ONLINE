@@ -9523,13 +9523,16 @@
 
     function isRealOldGroupMergerRow(m) {
       if (!m) return false;
-      if (m.isFullMerger === true) return true;
+      if (m.isFullMerger === true || m.oldGroupClosed === true) return true;
+      if (m.oldGroupStatus && String(m.oldGroupStatus).trim().toUpperCase() !== "A") return true;
       const noteLow = String(m.note || "").toLowerCase();
-      if (noteLow.includes("sáp nhập toàn bộ")) return true;
+      if (noteLow.includes("sáp nhập toàn bộ") || noteLow.includes("đã đóng tổ cũ")) return true;
       const soSn = Number(m.soSn) || 0;
-      if (m.soCuHienTai !== undefined && m.soCuHienTai !== null && Number(m.soCuHienTai) <= 3 && soSn >= 5) return true;
+      const soCuTruoc = Number(m.soCuTruoc) || 0;
+      if (soCuTruoc > 0 && soSn >= 5 && soSn >= soCuTruoc * 0.5) return true;
+      if (m.soCuHienTai !== undefined && m.soCuHienTai !== null && Number(m.soCuHienTai) <= 5 && soSn >= 5) return true;
       const remMatch = noteLow.match(/tổ cũ còn\s*(\d+)\s*tv/i);
-      if (remMatch && Number(remMatch[1]) <= 3 && soSn >= 5) return true;
+      if (remMatch && Number(remMatch[1]) <= 5 && soSn >= 5) return true;
       return false;
     }
 
@@ -9970,11 +9973,11 @@
           totalBal: g.totalBal
         };
       }).filter(g => {
-        // Loại trừ tuyệt đối mọi Tổ TK&VV đã đóng (không còn hoạt động trên hệ thống Intellect) khỏi tất cả Báo cáo Chia tách Sáp nhập!
+        // Loại trừ tuyệt đối mọi Tổ TK&VV đã đóng / hết sạch dư nợ vay (chỉ còn lịch sử cũ hoặc CASA cũ) khỏi toàn bộ Báo cáo Chia tách Sáp nhập!
         const gKey = g.codeKey || normalizeGroupCodeKey(g.code);
         if (activeGroupCodeSet && gKey && !activeGroupCodeSet.has(gKey)) return false;
         if (gKey && closedOldGroupKeys.has(gKey)) return false;
-        if (g.activeLoanMemberCount <= 0 && g.totalBal <= 0 && g.activeCasaOnlyCount <= 0 && !(g.syntheticMemberCount > 0)) return false;
+        if (g.activeLoanMemberCount <= 0 && g.totalBal <= 0 && !(g.syntheticMemberCount > 0)) return false;
         return true;
       }).sort((a, b) =>
         a.xa.localeCompare(b.xa, "vi") ||
