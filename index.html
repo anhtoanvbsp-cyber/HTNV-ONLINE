@@ -2801,7 +2801,7 @@
         sessionState.activeUnit = activeUnitCode;
         localStorage.setItem(LS_SESSION_KEY, JSON.stringify(sessionState));
       }
-      appData = { meta: null, loans: [], profiles: [], plan: null, vb4336Mergers: [], vb4336MergerMembers: [], vb4336MergerPeriod: "" };
+      appData = { meta: null, loans: [], profiles: [], plan: null, activeGroupCodes: [], vb4336Mergers: [], vb4336MergerMembers: [], vb4336MergerPeriod: "" };
       if (typeof report4336State !== "undefined") {
         report4336State.loadedUnit = "";
         report4336State.records = {};
@@ -3291,6 +3291,7 @@
         profiles: profilesArr,
         orgs: orgsArr,
         plan: parsed.plan || null,
+        activeGroupCodes: Array.isArray(parsed.activeGroupCodes) ? parsed.activeGroupCodes : [],
         vb4336Mergers: Array.isArray(parsed.vb4336Mergers) ? parsed.vb4336Mergers : [],
         vb4336MergerMembers: Array.isArray(parsed.vb4336MergerMembers) ? parsed.vb4336MergerMembers : [],
         vb4336MergerPeriod: String(parsed.vb4336MergerPeriod || (rawMeta && rawMeta.vb4336MergerPeriod) || "")
@@ -11662,8 +11663,13 @@
       const baseAll = (Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
         ? report4336State.allGroups
         : (report4336State.groups || []);
+      const activeSetPrint = typeof getActiveGroupCodeSet4336 === "function" ? getActiveGroupCodeSet4336() : null;
       const groups = (printFull ? baseAll : getFilteredReport4336Groups(true))
-        .filter(g => !getReport4336Record(g.code, g).isOldMergedToClose);
+        .filter(g => {
+          const gKey = normalizeGroupCodeKey(g.code);
+          if (activeSetPrint && gKey && !activeSetPrint.has(gKey)) return false;
+          return !getReport4336Record(g.code, g).isOldMergedToClose;
+        });
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const todayStr = new Date().toLocaleDateString("vi-VN");
       const pointRows = buildReport4336PointRows(groups);
