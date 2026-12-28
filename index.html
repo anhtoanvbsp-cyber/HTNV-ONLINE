@@ -9454,14 +9454,21 @@
 
     function getActiveUnitMergerSubreport() {
       const unit = activeUnitCode || "006310";
+      let rawList = [];
       if (Array.isArray(report4336State.mergers) && report4336State.mergers.length > 0) {
-        return report4336State.mergers;
+        rawList = report4336State.mergers;
+      } else if (appData && Array.isArray(appData.vb4336Mergers) && appData.vb4336Mergers.length > 0) {
+        rawList = appData.vb4336Mergers;
+      } else if (unit === "006310") {
+        rawList = VB4336_MERGER_SUBREPORT_006310;
       }
-      if (appData && Array.isArray(appData.vb4336Mergers) && appData.vb4336Mergers.length > 0) {
-        return appData.vb4336Mergers;
-      }
-      if (unit === "006310") return VB4336_MERGER_SUBREPORT_006310;
-      return [];
+      const activeSet = typeof getActiveGroupCodeSet4336 === "function" ? getActiveGroupCodeSet4336() : null;
+      if (!activeSet) return rawList;
+      // Loại bỏ các dòng có tổ mới nhận sáp nhập đã đóng (không còn trạng thái 'A' trên Intellect)
+      return rawList.filter(m => {
+        const nk = normalizeGroupCodeKey(m && m.newCode);
+        return !nk || activeSet.has(nk);
+      });
     }
 
     function getActiveUnitMergerPeriod() {
@@ -9567,16 +9574,18 @@
         const k = normalizeGroupCodeKey(g.code);
         if (k) liveMap.set(k, g);
       });
+      const activeSet = typeof getActiveGroupCodeSet4336 === "function" ? getActiveGroupCodeSet4336() : null;
       const byOld = new Map();
       list.forEach(m => {
         if (!isRealOldGroupMergerRow(m)) return;
         // Bỏ qua các tổ cũ đã thực hiện đóng tổ trên hệ thống Intellect (hsto.trangthai <> 'A')
+        const oldKey = normalizeGroupCodeKey(m.oldCode);
+        if (!oldKey || newKeySet.has(oldKey)) return;
         const isClosedOnSystem = m.oldGroupClosed === true ||
+          (activeSet && !activeSet.has(oldKey)) ||
           (m.oldGroupStatus !== undefined && m.oldGroupStatus !== null && String(m.oldGroupStatus).trim() !== "" && String(m.oldGroupStatus).trim().toUpperCase() !== "A") ||
           String(m.note || "").toLowerCase().includes("đã đóng tổ cũ trên hệ thống");
         if (isClosedOnSystem) return;
-        const oldKey = normalizeGroupCodeKey(m.oldCode);
-        if (!oldKey || newKeySet.has(oldKey)) return;
         const liveG = liveMap.get(oldKey) || null;
         if (!byOld.has(oldKey)) {
           const parts = String(m.diaBan || "").split(" - ").map(s => s.trim()).filter(Boolean);
@@ -9589,11 +9598,34 @@
             const normXa = normalizeDbdCommuneClient(xaName, m.diaBan || dgdName);
             if (normXa) xaName = normXa;
           }
-          const activeCnt = liveG ? (Number(liveG.activeAccountMemberCount) || 0) : 0;
-          const loanMemCnt = liveG ? (Number(liveG.activeLoanMemberCount) || 0) : 0;
-          const casaOnlyCnt = liveG ? (Number(liveG.activeCasaOnlyCount) || 0) : 0;
-          const activeMemList = (liveG && Array.isArray(liveG.activeAccountMembersList)) ? liveG.activeAccountMembersList : [];
-          const liveBal = liveG ? (Number(liveG.totalBal) || 0) : 0;
+          // Ưu tiên 100% danh sách thành viên còn hiệu lực (LOANS / CASA gắn đúng mã tổ cũ) lấy trực tiếp từ Oracle Intellect!
+          const hasOracleRemaining = Array.isArray(m.remainingMembers);
+          const oracleMemList = hasOracleRemaining
+            ? m.remainingMembers.map(rm => ({
+                makh: String(rm.makh || "").trim(),
+                name: String(rm.name || rm.makh || "").trim(),
+                loanCnt: Number(rm.loanCnt) || 0,
+                bal: Number(rm.bal) || 0,
+                casaCnt: Number(rm.casaCnt) || 0,
+                duCo: Number(rm.duCo) || 0,
+                soTkCasa: String(rm.soTkCasa || "").trim()
+              })).sort((a, b) => a.makh.localeCompare(b.makh, "vi"))
+            : null;
+          const activeMemList = oracleMemList !== null
+            ? oracleMemList
+            : ((liveG && Array.isArray(liveG.activeAccountMembersList)) ? liveG.activeAccountMembersList : []);
+          const loanMemCnt = oracleMemList !== null
+            ? oracleMemList.filter(x => x.loanCnt > 0).length
+            : (liveG ? (Number(liveG.activeLoanMemberCount) || 0) : 0);
+          const casaOnlyCnt = oracleMemList !== null
+            ? oracleMemList.filter(x => x.loanCnt <= 0 && x.casaCnt > 0).length
+            : (liveG ? (Number(liveG.activeCasaOnlyCount) || 0) : 0);
+          const activeCnt = oracleMemList !== null
+            ? oracleMemList.length
+            : (liveG ? (Number(liveG.activeAccountMemberCount) || 0) : 0);
+          const liveBal = oracleMemList !== null
+            ? oracleMemList.reduce((s, x) => s + (Number(x.bal) || 0), 0)
+            : (liveG ? (Number(liveG.totalBal) || 0) : 0);
           byOld.set(oldKey, {
             oldCode: String(m.oldCode || "").trim(),
             oldLeader: String(m.oldLeader || "").trim(),
@@ -9668,11 +9700,32 @@
       return String(raw).split(/[,;|]/).map(stripAreaPrefixVn).filter(Boolean);
     }
 
+    function getActiveGroupCodeSet4336() {
+      const arr = appData && Array.isArray(appData.activeGroupCodes) ? appData.activeGroupCodes : null;
+      if (!arr || arr.length === 0) return null;
+      const set = new Set();
+      arr.forEach(c => {
+        const k = normalizeGroupCodeKey(c);
+        if (k) set.add(k);
+      });
+      return set.size > 0 ? set : null;
+    }
+
     function buildReport4336GroupsFromLoans() {
       const loans = (appData && Array.isArray(appData.loans)) ? appData.loans : [];
       const map = new Map();
       const unitIsDbdLoans = (activeUnitCode || "006310") === "006310";
       const subMergers = getActiveUnitMergerSubreport();
+      const activeGroupCodeSet = getActiveGroupCodeSet4336();
+      const closedOldGroupKeys = new Set();
+      if (Array.isArray(subMergers)) {
+        subMergers.forEach(m => {
+          const ok = normalizeGroupCodeKey(m.oldCode);
+          if (!ok) return;
+          const isClosed = m.oldGroupClosed === true || (m.oldGroupStatus && String(m.oldGroupStatus).trim().toUpperCase() !== "A");
+          if (isClosed) closedOldGroupKeys.add(ok);
+        });
+      }
 
       // Ánh xạ tên bản chuẩn từ báo cáo phụ Sáp nhập (nếu có)
       const mergerVillageByCode = new Map();
@@ -9900,18 +9953,27 @@
 
         return {
           code: g.code,
+          codeKey: gKey,
           leader: g.leader,
           xa: g.xa,
           dgd: g.dgd,
           village: bestVillage,
           hdt: g.hdt,
           memberCount: activeLoanMemberCount > 0 ? activeLoanMemberCount : (activeAccountMemberCount > 0 ? activeAccountMemberCount : (g.syntheticMemberCount || 0)),
+          syntheticMemberCount: g.syntheticMemberCount || 0,
           activeLoanMemberCount,
           activeCasaOnlyCount,
           activeAccountMemberCount,
           activeAccountMembersList,
           totalBal: g.totalBal
         };
+      }).filter(g => {
+        // Loại trừ tuyệt đối mọi Tổ TK&VV đã đóng (không còn hoạt động trên hệ thống Intellect) khỏi tất cả Báo cáo Chia tách Sáp nhập!
+        const gKey = g.codeKey || normalizeGroupCodeKey(g.code);
+        if (activeGroupCodeSet && gKey && !activeGroupCodeSet.has(gKey)) return false;
+        if (gKey && closedOldGroupKeys.has(gKey)) return false;
+        if (g.activeLoanMemberCount <= 0 && g.totalBal <= 0 && g.activeCasaOnlyCount <= 0 && !(g.syntheticMemberCount > 0)) return false;
+        return true;
       }).sort((a, b) =>
         a.xa.localeCompare(b.xa, "vi") ||
         a.dgd.localeCompare(b.dgd, "vi") ||
