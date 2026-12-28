@@ -2551,7 +2551,8 @@
       btn.textContent = "⏳ Đang xác thực...";
 
       try {
-        const res = await jsonpCall(url, { api: "login", u, p, dev: getShortDeviceLabel() }, 15000);
+        const isMobileSlot = /Android|iPhone|iPad|iPod|Mobile|wv|APK/i.test(navigator.userAgent || "") || (window.matchMedia && window.matchMedia("(max-width: 820px)").matches && ("ontouchstart" in window));
+        const res = await jsonpCall(url, { api: "login", u, p, dev: getShortDeviceLabel(), slot: isMobileSlot ? "mobile" : "web" }, 15000);
         if (!res || res.status !== "ok" || !res.token) {
           throw new Error((res && res.message) || "Đăng nhập thất bại.");
         }
