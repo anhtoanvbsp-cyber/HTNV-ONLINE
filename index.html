@@ -1079,7 +1079,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="openReport4336MergePicker('')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">➕ Nhặt Tổ Sáp nhập (4336)</button>
                 <button id="btnR4336ProvinceSummary" type="button" onclick="openReport4336ProvinceSummary()" class="hidden px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer shadow-xs">🌐 Tổng hợp Toàn Chi nhánh</button>
-                <button type="button" onclick="printReport4336(true)" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336 (Toàn PGD)</button>
+                <button id="btnPrintReport4336" type="button" onclick="printReport4336(false)" class="px-3 py-1.5 rounded-xl btn-fresh-green text-white text-xs font-extrabold cursor-pointer shadow-xs">🖨️ Xem &amp; In Báo cáo 4336 (Toàn PGD)</button>
                 <button type="button" onclick="loadReport4336Data(true)" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold cursor-pointer">🔄 Đồng bộ <span class="text-[9.5px] opacity-70">v1225</span></button>
                 <button type="button" onclick="restoreReport4336FromCloudRevisions()" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold cursor-pointer shadow-xs" title="Quét các bản lưu lịch sử trên Google Drive để khôi phục các tổ đã tích bị mất do ghi đè">🩹 Khôi phục tích từ Cloud</button>
                 <span id="r4336SyncStatusBadge" class="hidden px-2.5 py-1 rounded-xl text-[11px] font-extrabold"></span>
@@ -9569,7 +9569,27 @@
       return !!(fClean && hay.includes(fClean));
     }
 
-    function getOldMergedGroupsToCloseList(fXa, qNorm) {
+    function matchesReport4336Dgd(itemDgd, itemDiaBan, fDgd, groupCodes) {
+      if (!fDgd) return true;
+      const fNorm = normVn(fDgd);
+      if (Array.isArray(groupCodes) && groupCodes.length > 0 && Array.isArray(report4336State.allGroups)) {
+        for (const gc of groupCodes) {
+          const gk = normalizeGroupCodeKey(gc);
+          if (!gk) continue;
+          const live = report4336State.allGroups.find(g => normalizeGroupCodeKey(g.code) === gk);
+          if (live && live.dgd) {
+            if (normVn(live.dgd) === fNorm) return true;
+          }
+        }
+      }
+      const dNorm = normVn(itemDgd || "");
+      if (dNorm && dNorm === fNorm) return true;
+      const fClean = typeof stripAreaPrefixVn === "function" ? stripAreaPrefixVn(fDgd) : fNorm;
+      const hay = normVn(`${itemDgd || ""} ${itemDiaBan || ""}`);
+      return !!(fClean && hay.includes(fClean));
+    }
+
+    function getOldMergedGroupsToCloseList(fXa, qNorm, fDgd) {
       const list = getActiveUnitMergerSubreport();
       if (!list || list.length === 0) return [];
       const unitIsDbd = (activeUnitCode || "006310") === "006310";
@@ -9657,6 +9677,7 @@
       });
       return Array.from(byOld.values()).filter(item => {
         if (fXa && !matchesReport4336Xa(item.xa, item.diaBan, fXa)) return false;
+        if (fDgd && !matchesReport4336Dgd(item.dgd, item.diaBan, fDgd, [item.oldCode])) return false;
         if (qNorm && !normVn(`${item.oldCode} ${item.oldLeader} ${item.xa} ${item.dgd} ${item.village || ""} ${item.diaBan} ${item.targets.join(" ")} ${item.notes.join(" ")}`).includes(qNorm)) return false;
         return true;
       }).sort((a, b) => (b.stillInLoans ? 1 : 0) - (a.stillInLoans ? 1 : 0) || (b.liveMemberCount - a.liveMemberCount) || a.xa.localeCompare(b.xa, "vi") || a.oldLeader.localeCompare(b.oldLeader, "vi"));
@@ -11111,16 +11132,18 @@
 
     function printOldMergedCloseWarningList() {
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const fDgd = document.getElementById("r4336FilterDgd")?.value || "";
       const qNorm = normVn((document.getElementById("r4336Search")?.value || "").trim());
-      const oldList = getOldMergedGroupsToCloseList(fXa, qNorm);
+      const oldList = getOldMergedGroupsToCloseList(fXa, qNorm, fDgd);
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
+      const scopeTxt = [fXa, fDgd ? ("Điểm GD: " + fDgd) : ""].filter(Boolean).join(" · ");
       const html = `
         <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
           <div>NGÂN HÀNG CHÍNH SÁCH XÃ HỘI<br>${escapeHtml(unitLbl)}</div>
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
         <h2 style="text-align:center;margin:10px 0 4px;font-size:13pt;font-weight:bold">DANH SÁCH MÃ TỔ CŨ CẦN ĐÓNG &amp; THÀNH VIÊN CÒN HIỆU LỰC (VAY / CASA)</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:8px">Chỉ liệt kê tổ cũ CHƯA ĐÓNG trên hệ thống Intellect (tổ đã đóng được loại tự động) · Tổng số: ${oldList.length} mã tổ</div>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">${scopeTxt ? `Phạm vi: ${escapeHtml(scopeTxt)} · ` : ""}Chỉ liệt kê tổ cũ CHƯA ĐÓNG trên hệ thống Intellect (tổ đã đóng được loại tự động) · Tổng số: ${oldList.length} mã tổ</div>
         <table style="width:100%;border-collapse:collapse;font-size:9.8pt">
           <thead><tr style="background:#fef3c7">
             <th style="border:1px solid #333;padding:4px">STT</th>
@@ -11149,8 +11172,8 @@
       openPrintModal("Lưu ý đóng mã tổ cũ & DS thành viên còn hiệu lực", html);
     }
 
-    function renderOldMergedCloseWarningPanel(fXa, qNorm) {
-      const oldList = getOldMergedGroupsToCloseList(fXa, qNorm);
+    function renderOldMergedCloseWarningPanel(fXa, qNorm, fDgd) {
+      const oldList = getOldMergedGroupsToCloseList(fXa, qNorm, fDgd);
       const stillOpenCnt = oldList.filter(x => x.stillInLoans).length;
       if (oldList.length === 0) {
         return `<div class="bg-emerald-50/80 rounded-2xl border border-emerald-300 p-4 text-center text-xs text-emerald-900 font-semibold">✅ Tất cả mã Tổ cũ đã sáp nhập trong phạm vi này đều đã đóng trên hệ thống Intellect (không còn tổ cần đóng).</div>`;
@@ -11269,8 +11292,17 @@
       if (!box) return;
       const fMode = document.getElementById("r4336FilterMode")?.value || "all";
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const fDgd = document.getElementById("r4336FilterDgd")?.value || "";
       const rawSearch = (document.getElementById("r4336Search")?.value || "").trim();
       const qNorm = normVn(rawSearch);
+      const printBtn = document.getElementById("btnPrintReport4336");
+      if (printBtn) {
+        const scopeParts = [];
+        if (fXa) scopeParts.push(fXa);
+        if (fDgd) scopeParts.push(`ĐGD ${fDgd}`);
+        const scopeTxt = scopeParts.length > 0 ? scopeParts.join(" · ") : "Toàn PGD";
+        printBtn.textContent = `🖨️ Xem & In Báo cáo 4336 (${scopeTxt})`;
+      }
       const filtered = getFilteredReport4336Groups(isSummaryOrMergers);
       const clearBtn = document.getElementById("r4336SearchClear");
       if (clearBtn) clearBtn.classList.toggle("hidden", !rawSearch);
@@ -11279,6 +11311,7 @@
         if (report4336State.viewMode === "mergers") {
           const mCnt = getActiveUnitMergerSubreport().filter(m => {
             if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
+            if (fDgd && !matchesReport4336Dgd(m.tenThon || "", m.diaBan || "", fDgd, [m.newCode, m.oldCode])) return false;
             if (qNorm && !normVn(`${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode} ${m.note}`).includes(qNorm)) return false;
             return true;
           }).length;
@@ -11287,7 +11320,7 @@
           const mmCnt = getFilteredReport4336MergerMembers().length;
           resBadge.textContent = rawSearch ? `Tìm thấy ${mmCnt} thành viên` : `${mmCnt} TV chuyển tổ`;
         } else if (fMode === "old_merged_close") {
-          const oCnt = getOldMergedGroupsToCloseList(fXa, qNorm).length;
+          const oCnt = getOldMergedGroupsToCloseList(fXa, qNorm, fDgd).length;
           resBadge.textContent = rawSearch ? `Tìm thấy ${oCnt} mã tổ cũ` : `${oCnt} mã tổ cũ cần đóng`;
         } else {
           resBadge.textContent = rawSearch ? `Tìm thấy ${filtered.length} / ${activeTotalCnt} tổ` : `Hiển thị ${filtered.length} / ${activeTotalCnt} tổ`;
@@ -11315,7 +11348,7 @@
       }
 
       if (fMode === "old_merged_close") {
-        box.innerHTML = renderOldMergedCloseWarningPanel(fXa, qNorm);
+        box.innerHTML = renderOldMergedCloseWarningPanel(fXa, qNorm, fDgd);
         return;
       }
 
@@ -11334,7 +11367,7 @@
 
       const canCheck = canAccountantCheck4336();
       let html = "";
-      const oldStillOpen = getOldMergedGroupsToCloseList(fXa, qNorm).filter(x => x.stillInLoans);
+      const oldStillOpen = getOldMergedGroupsToCloseList(fXa, qNorm, fDgd).filter(x => x.stillInLoans);
       if (oldStillOpen.length > 0 && (fMode === "all" || fMode === "sap_nhap")) {
         html += `
           <div class="rounded-2xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
@@ -11652,28 +11685,39 @@
           </div>
         </div>
         ${fMode === "kien_toan" ? "" : renderGroupTable("I. Danh sách Tổ trưởng Đã Sáp nhập (Nhặt theo DS Sáp nhập VB 4336 — Đủ 7 mẫu; ko 10B: 6 mẫu)", "bg-sky-50 text-sky-950", mergedList, true)}
-        ${fMode === "kien_toan" ? "" : renderOldMergedCloseWarningPanel(fXa, qNorm)}
+        ${fMode === "kien_toan" ? "" : renderOldMergedCloseWarningPanel(fXa, qNorm, fDgd)}
         ${(fMode === "sap_nhap" || fMode === "sap_nhap_no10b") ? "" : renderGroupTable("II. Danh sách Tổ trưởng Đã Kiện toàn (Chỉ nhận 2 mẫu: 10A và 11/TD — Không gồm tổ đã sáp nhập)", "bg-indigo-50 text-indigo-950", consList, false)}
         ${renderGroupTable("III. Danh sách Tổ TK&VV Chưa nhận / Còn thiếu hồ sơ (Báo đỏ)", "bg-rose-50 text-rose-900", missingList, false)}
       `;
     }
 
     function printReport4336(forceFullPgd) {
-      const printFull = forceFullPgd !== false;
+      const printFull = forceFullPgd === true;
       const fXa = printFull ? "" : (document.getElementById("r4336FilterXa")?.value || "");
       const fDgd = printFull ? "" : (document.getElementById("r4336FilterDgd")?.value || "");
-      const rawSearch = printFull ? "" : (document.getElementById("r4336Search")?.value || "").trim();
-      const qNorm = printFull ? "" : normVn(rawSearch);
+      const fMode = printFull ? "all" : (document.getElementById("r4336FilterMode")?.value || "all");
       const baseAll = (Array.isArray(report4336State.allGroups) && report4336State.allGroups.length > 0)
         ? report4336State.allGroups
         : (report4336State.groups || []);
       const activeSetPrint = typeof getActiveGroupCodeSet4336 === "function" ? getActiveGroupCodeSet4336() : null;
-      const groups = (printFull ? baseAll : getFilteredReport4336Groups(true))
-        .filter(g => {
-          const gKey = normalizeGroupCodeKey(g.code);
-          if (activeSetPrint && gKey && !activeSetPrint.has(gKey)) return false;
-          return !getReport4336Record(g.code, g).isOldMergedToClose;
-        });
+      const groups = baseAll.filter(g => {
+        const gKey = normalizeGroupCodeKey(g.code);
+        if (activeSetPrint && gKey && !activeSetPrint.has(gKey)) return false;
+        const rec = getReport4336Record(g.code, g);
+        if (rec.isOldMergedToClose) return false;
+        if (!printFull) {
+          if (fXa && g.xa !== fXa) return false;
+          if (fDgd && g.dgd !== fDgd) return false;
+          const st = getReport4336DocStats(rec);
+          if (fMode === "sap_nhap" && rec.status !== "sap_nhap") return false;
+          if (fMode === "sap_nhap_no10b" && !(rec.status === "sap_nhap" && rec.no10B)) return false;
+          if (fMode === "chua_sap_nhap" && (rec.status === "sap_nhap" || rec.status === "kien_toan" || rec.isSeededNewMerger)) return false;
+          if (fMode === "kien_toan" && !(rec.status === "kien_toan" && (!rec.isSeededNewMerger || rec.isSingleMemberTransfer))) return false;
+          if (fMode === "da_nhan_du" && !st.isFull) return false;
+          if (fMode === "thieu_ho_so" && st.isFull) return false;
+        }
+        return true;
+      });
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const todayStr = new Date().toLocaleDateString("vi-VN");
       const pointRows = buildReport4336PointRows(groups);
@@ -11691,14 +11735,18 @@
       const mergedList = groups.filter(g => getReport4336Record(g.code, g).status === "sap_nhap");
       const consList = groups.filter(g => {
         const r = getReport4336Record(g.code, g);
-        return r.status === "kien_toan" && !r.isSeededNewMerger && !r.isOldMergedToClose;
+        return r.status === "kien_toan" && (!r.isSeededNewMerger || r.isSingleMemberTransfer) && !r.isOldMergedToClose;
       });
       const missingList = groups.filter(g => !getReport4336DocStats(getReport4336Record(g.code, g)).isFull);
-      const oldCloseList = getOldMergedGroupsToCloseList(fXa, qNorm);
+      const oldCloseList = getOldMergedGroupsToCloseList(fXa, "", fDgd);
 
-      const scopeNote = printFull
+      const modeLblPrint = fMode !== "all"
+        ? (document.querySelector(`#r4336FilterMode option[value="${fMode}"]`)?.textContent || fMode)
+        : "";
+      const isFullScope = printFull || (!fXa && !fDgd && fMode === "all");
+      const scopeNote = isFullScope
         ? `Phạm vi: Toàn PGD (${uniqueXaCount} Xã · ${pointRows.length} Điểm GD)`
-        : `Phạm vi lọc: ${[fXa, fDgd, rawSearch ? ('Tìm "' + rawSearch + '"') : ""].filter(Boolean).join(" · ") || "Theo bộ lọc hiện tại"}`;
+        : `Phạm vi lọc: ${[fXa, fDgd ? ("Điểm GD: " + fDgd) : "", modeLblPrint].filter(Boolean).join(" · ")}`;
 
       const pointSummaryRowsHtml = pointRows.length === 0
         ? `<tr><td colspan="8" style="border:1px solid #333;padding:6px;text-align:center;font-style:italic;color:#666">Chưa có dữ liệu</td></tr>`
@@ -11833,11 +11881,13 @@
 
     function renderReport4336MergersSubreport(box) {
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const fDgd = document.getElementById("r4336FilterDgd")?.value || "";
       const q = normVn((document.getElementById("r4336Search")?.value || "").trim());
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
       const baseList = getActiveUnitMergerSubreport();
       const rows = baseList.filter(m => {
         if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
+        if (fDgd && !matchesReport4336Dgd(m.tenThon || "", m.diaBan || "", fDgd, [m.newCode, m.oldCode])) return false;
         if (q && !normVn(`${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode} ${m.note}`).includes(q)) return false;
         return true;
       });
@@ -11930,6 +11980,7 @@
 
     function getFilteredReport4336MergerMembers() {
       const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const fDgd = document.getElementById("r4336FilterDgd")?.value || "";
       const q = normVn((document.getElementById("r4336Search")?.value || "").trim());
       const pair = report4336State.mergerMemberPairFilter;
       const fNewGroup = String(report4336State.mergerMemberNewGroupFilter || "").trim();
@@ -11941,6 +11992,7 @@
         }
         if (fNewGroup && normalizeGroupCodeKey(m.newCode) !== normalizeGroupCodeKey(fNewGroup)) return false;
         if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
+        if (fDgd && !matchesReport4336Dgd(m.tenThon || "", m.diaBan || "", fDgd, [m.newCode, m.oldCode])) return false;
         if (q && !normVn(`${m.maKh} ${m.tenKh} ${m.cccd} ${m.sdt} ${m.diaBan} ${m.hdt} ${m.oldLeader} ${m.oldCode} ${m.newLeader} ${m.newCode}`).includes(q)) return false;
         return true;
       }).sort((a, b) => {
@@ -12244,11 +12296,18 @@
 
     function printReport4336MergersSubreport() {
       const unitLbl = getUnitDisplayLabel(activeUnitCode || "006310");
-      const rows = getActiveUnitMergerSubreport();
+      const fXa = document.getElementById("r4336FilterXa")?.value || "";
+      const fDgd = document.getElementById("r4336FilterDgd")?.value || "";
+      const rows = getActiveUnitMergerSubreport().filter(m => {
+        if (fXa && !matchesReport4336Xa(m.tenXa || "", m.diaBan || "", fXa)) return false;
+        if (fDgd && !matchesReport4336Dgd(m.tenThon || "", m.diaBan || "", fDgd, [m.newCode, m.oldCode])) return false;
+        return true;
+      });
       const sumSn = rows.reduce((s, r) => s + r.soSn, 0);
       const sumTruoc = rows.reduce((s, r) => s + r.truocSn, 0);
       const sumMoi = rows.reduce((s, r) => s + r.tongMoi, 0);
       const uniqueNewCount = new Set(rows.map(r => r.newCode)).size;
+      const scopeTxt = [fXa, fDgd ? ("Điểm GD: " + fDgd) : ""].filter(Boolean).join(" · ");
 
       const html = `
         <div style="display:flex;justify-content:space-between;text-align:center;font-weight:bold;gap:12px">
@@ -12256,7 +12315,7 @@
           <div>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span style="text-decoration:underline">Độc lập - Tự do - Hạnh phúc</span></div>
         </div>
         <h2 style="text-align:center;margin:10px 0 2px;font-size:13.5pt;font-weight:bold">DANH SÁCH TỔ TRƯỞNG SÁP NHẬP TỔ TIẾT KIỆM VÀ VAY VỐN</h2>
-        <div style="text-align:center;font-style:italic;margin-bottom:8px">(Thực hiện theo Văn bản số 4336/NHCS-TDNN về Quy chế hoạt động của Tổ TK&amp;VV) · Kỳ phân tích: ${escapeHtml(getActiveUnitMergerPeriod())}</div>
+        <div style="text-align:center;font-style:italic;margin-bottom:8px">(Thực hiện theo Văn bản số 4336/NHCS-TDNN về Quy chế hoạt động của Tổ TK&amp;VV)${scopeTxt ? ` · Phạm vi: ${escapeHtml(scopeTxt)}` : ""} · Kỳ phân tích: ${escapeHtml(getActiveUnitMergerPeriod())}</div>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:10.5pt">
             <thead><tr style="background:#eef2f6">
